@@ -35,12 +35,14 @@ A social rating site for YouTube videos. The working name is **Matinee**, set in
   - `watch/[id]`, `search`, `people`, `settings`, `how-it-works`, `privacy`, `terms`, `security`.
   - `saved`: watch later, with "Got 20 minutes?", the reel, and length and mood filters. `share`: the Android share target.
   - `polls`, `polls/[slug]` (nominations, then the ballot), `polls/[slug]/results` (public, server-rendered).
+    - `?nominate=<id>&category=<slug>` opens one video above the hero, ready to second (signed-out visitors sign in and come back to it). `?v=<id>` points at a nominee on the ballot.
   - `diary`: tabs for rated, history and import.
   - `profile/[id]`: `me` works as the id.
   - `rate`: the bookmarklet popup.
 - `pages/api/`:
   - `rate`, `my-ratings`, `recommendations`, `community`, `feed`, `favorites`, `privacy`, `profile/[id]`, `me`.
   - `saved`, `moods`, `polls/[slug]` (plus `nominate`, `moderate`, `results`), `human` (the Turnstile pass), `security-txt`.
+  - `og/poll`: the poll's link-preview image (edge runtime, `next/og`, fonts from `@fontsource`).
   - `follow`, `followers`, `following`, `users/search`.
   - `video-details`, `video/[id]/stats`.
   - `youtube/search`: cached and on a budget.
@@ -51,7 +53,8 @@ A social rating site for YouTube videos. The working name is **Matinee**, set in
   - `Today`, `Landing`, `Legal`.
   - `Entry`: `FeatureEntry`, `CardEntry`, `RowEntry`, `FriendEntry`.
   - `Player`, `RatingStrip` (with `Meter`), `Score` (with `Histogram`), `Still`, `Avatar`, `Toast`.
-  - `SaveButton`, `MoodTap`, `Poll` (phase line, nomination slots, ballot, results), `Human` (the "are you a person?" check and `useSignIn`).
+  - `SaveButton`, `MoodTap`, `Poll` (phase line, nomination slots, ballot, results, `PollNote`, `nomineeLink`), `Human` (the "are you a person?" check and `useSignIn`).
+  - `StoryCard` (1080 × 1920 cards drawn on a canvas), `SharePanel` (the card, Web Share or save, and the link), `SocialMeta` (a page's link-preview tags; the defaults are keyed in `_app`).
 - `contexts/LibraryContext.js`: the client's view of your ratings.
   - The database is the source of truth.
   - localStorage holds only the imported Takeout history and a cache.
@@ -60,7 +63,7 @@ A social rating site for YouTube videos. The working name is **Matinee**, set in
   - `format.js`: `describeReason`, `withArticle` ("an 8"), and dates.
   - `quota.ts`: the search and lookup budgets, and Pacific-day helpers. `budget.ts`: atomic daily counters, `spendLookup`.
   - `videoCache.js`: per-tab video cache and today's pick order.
-  - `brand.js`: name, disclaimer, contact.
+  - `brand.js`: name, disclaimer, contact. `site.js`: `siteOrigin()`, the public address for links and previews (`NEXTAUTH_URL`, else Vercel's production URL).
   - `polls.ts`: poll definitions, phases, eligibility, the ballot and results maths (client-safe). `pollStore.ts`, `pollView.ts`: the database side.
   - `saved.ts`, `moods.ts`: filters, "Got N minutes?", the crowd's moods (client-safe).
   - `account.ts`: which account a Google sign-in belongs to. `human.ts`: Turnstile and signed passes. `rateLimit.ts`: limits shared through Upstash Redis. `flags.ts`: rating bursts. `admin.ts`.
@@ -73,6 +76,7 @@ A social rating site for YouTube videos. The working name is **Matinee**, set in
 - Use three typefaces: Newsreader, Schibsted Grotesk and IBM Plex Mono.
 - Use one accent colour (amber), and hairlines instead of boxes.
 - No shadows, gradients or emoji. Use the tokens only, and check both themes.
+- Share cards and link previews are typographic: never draw a YouTube still into one.
 - Less is more:
   - Give each card one job and at most one number.
   - Don't scatter uppercase labels.

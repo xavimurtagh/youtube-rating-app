@@ -105,6 +105,18 @@ width `--measure` 37rem.
   pick, a nomination, a winner) comes up like a print in the tray.
 - **Chips** — filters and choices are 2px-cornered hairline rectangles that
   invert (ink, paper text) when pressed. Never pills.
+- **Story cards** — 1080 × 1920, drawn on a canvas in the member's theme
+  (`components/StoryCard.js`, shown in `SharePanel`): a mono label, the poster
+  numeral, the headline in Newsreader, the sprocket strip lit by phase, then
+  the call to action and the address. Typographic only: never draw a YouTube
+  still into a card. The image would be YouTube's, and a cross-origin image
+  would stop the canvas from saving.
+- **The link preview** — 1200 × 630 (`/api/og/poll`), the same composition on
+  paper. The image renderer needs WOFF or TTF files, so it loads Newsreader and
+  Plex Mono from `@fontsource`. Its palette copies the light tokens: change
+  them together.
+- On cards and previews the poster numeral is debossed (a fill one step darker
+  than the paper), because image renderers can't outline text.
 
 ## Review loop
 
