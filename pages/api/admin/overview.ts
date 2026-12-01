@@ -1,0 +1,51 @@
+import type { NextApiRequest, NextApiResponse } from 'next'
+import { prisma } from '../../../lib/prisma'
+import { getUser } from '../../../lib/auth'
+import { isAdmin } from '../../../lib/admin'
+import { enforceRateLimit } from '../../../lib/rateLimit'
+
+/**
+ * For admins: new members by day and by the tagged link they joined from, and a
+ * few totals. Nothing here names a member.
+ */
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  if (req.method !== 'GET') {
+    res.setHeader('Allow', 'GET')
+    return res.status(405).json({ error: 'Method not allowed' })
+  }
+  const me = await getUser(req, res)
+  if (!me || !isAdmin(me)) return res.status(404).json({ error: 'Not found' })
+  if (!(await enforceRateLimit(req, res, { id: `admin-overview:${me.id}`, limit: 30, windowMs: 60_000 }))) return
+
+  try {
+    const since = new Date(Date.now() - 30 * 864e5)
+    const [joined, members, ratingsWeek, lists, fives, nominations] = await Promise.all([
+      prisma.user.findMany({ where: { createdAt: { gte: since } }, select: { createdAt: true, signupSource: true }, take: 20000 }),
+      prisma.user.count(),
+      prisma.rating.count({ where: { ratedAt: { gte: new Date(Date.now() - 7 * 864e5) } } }),
+      prisma.list.count(),
+      prisma.topPick.groupBy({ by: ['userId'], _count: true }).then((rows) => rows.length),
+      prisma.pollNomination.count(),
+    ])
+
+    const days = new Map<string, number>()
+    for (let i = 13; i >= 0; i--) days.set(new Date(Date.now() - i * 864e5).toISOString().slice(0, 10), 0)
+    const sources = new Map<string, number>()
+    for (const u of joined) {
+      const day = u.createdAt.toISOString().slice(0, 10)
+      if (days.has(day)) days.set(day, (days.get(day) || 0) + 1)
+      const s = u.signupSource || 'untagged'
+      sources.set(s, (sources.get(s) || 0) + 1)
+    }
+
+    return res.status(200).json({
+      byDay: [...days].map(([day, count]) => ({ day, count })),
+      bySource: [...sources].map(([source, count]) => ({ source, count })).sort((a, b) => b.count - a.count),
+      joined30: joined.length,
+      totals: { members, ratingsWeek, lists, fives, nominations },
+    })
+  } catch (error) {
+    console.error('admin overview failed:', error)
+    return res.status(500).json({ error: 'Something went wrong' })
+  }
+}

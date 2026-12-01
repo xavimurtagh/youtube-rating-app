@@ -4,6 +4,7 @@ import { useLibrary } from '../contexts/LibraryContext';
 import { useToast } from './Toast';
 import { FeatureEntry, CardEntry, RowEntry, FriendEntry } from './Entry';
 import { PollNote } from './Poll';
+import { FiveNudge, HomeScreenTip, SinceLastVisit } from './Return';
 import RatingStrip, { Meter } from './RatingStrip';
 import Still from './Still';
 import { dateline, describeReason, plural, spelled } from '../lib/format';
@@ -92,7 +93,11 @@ function QuickRate({ items, total, onRate, onSkip }) {
 function StartHere() {
   return (
     <section className="section">
-      <div className="doors">
+      <div className="doors doors--three">
+        <Link href="/five" className="door">
+          <span className="door__title">Choose your five</span>
+          <span className="prose">The videos you’d make anyone watch. Rate them, and your picks begin.</span>
+        </Link>
         <Link href="/diary?tab=import" className="door">
           <span className="door__title">Import your watch history</span>
           <span className="prose">From Google Takeout. It stays in your browser.</span>
@@ -329,6 +334,7 @@ export default function Today() {
         <p className="dateline">{today || ' '}</p>
         <h1 className="h1">{hi}</h1>
         {lede}
+        <SinceLastVisit activity={activity} />
       </header>
 
       {feature && <FeatureEntry rec={feature} />}
@@ -356,6 +362,13 @@ export default function Today() {
       <PollNote />
 
       {activity && <Friends items={friends} />}
+
+      {!waiting && (
+        <div className="doors today-doors">
+          <FiveNudge />
+          <HomeScreenTip ratedCount={lib.ratedCount} />
+        </div>
+      )}
 
       {!waiting && (
         <footer className="today-end">

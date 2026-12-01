@@ -9,6 +9,8 @@
  *   nominee  one nominee: "Nominated · Video essay", for creators and fans
  */
 
+import { categoriesWord, pollConfig } from '../lib/polls';
+
 const W = 1080;
 const H = 1920;
 const PAD = 96;
@@ -22,7 +24,7 @@ const SERIF = '"Newsreader Variable", Newsreader, Georgia, serif';
 const MONO = '"IBM Plex Mono", ui-monospace, monospace';
 const SANS = '"Schibsted Grotesk Variable", system-ui, sans-serif';
 
-async function fontsReady() {
+export async function fontsReady() {
   try {
     await Promise.all([
       document.fonts.load(`400 80px ${SERIF}`),
@@ -36,7 +38,7 @@ async function fontsReady() {
 }
 
 /** Break text into at most `max` lines that fit `width`, ending with … if cut. */
-function wrap(ctx, text, width, max) {
+export function wrap(ctx, text, width, max) {
   const words = String(text || '').split(/\s+/).filter(Boolean);
   const lines = [];
   let line = '';
@@ -57,7 +59,7 @@ function wrap(ctx, text, width, max) {
   return kept;
 }
 
-function text(ctx, value, x, y, { font, color, spacing = '0px', align = 'left' }) {
+export function text(ctx, value, x, y, { font, color, spacing = '0px', align = 'left' }) {
   ctx.font = font;
   ctx.fillStyle = color;
   ctx.textAlign = align;
@@ -77,18 +79,18 @@ function sprockets(ctx, x, y, lit, p) {
   }
 }
 
-function frame(ctx, p, { year, label }) {
+function frame(ctx, p, { year, label, numeral }) {
   ctx.fillStyle = p.paper;
   ctx.fillRect(0, 0, W, H);
-  // The poster numeral, debossed into the paper.
-  text(ctx, `’${String(year).slice(2)}`, W + 60, 700, { font: `italic 400 760px ${SERIF}`, color: p.deboss, align: 'right', spacing: '-30px' });
+  // The poster numeral, debossed into the paper: the year, or for a list, how many are on it.
+  text(ctx, numeral != null ? String(numeral) : `’${String(year).slice(2)}`, W + 60, 700, { font: `italic 400 760px ${SERIF}`, color: p.deboss, align: 'right', spacing: '-30px' });
   text(ctx, label, PAD, 170, { font: `500 30px ${MONO}`, color: p.ink3, spacing: '5px' });
 }
 
-function footer(ctx, p, { lit, cta, host, slug, note }) {
+function footer(ctx, p, { lit, cta, host, slug, note, path }) {
   sprockets(ctx, PAD, H - 420, lit, p);
   text(ctx, cta, PAD, H - 280, { font: `italic 400 64px ${SERIF}`, color: p.ink });
-  text(ctx, `${host}/polls/${slug}`, PAD, H - 200, { font: `500 36px ${MONO}`, color: p.ink2 });
+  text(ctx, path || `${host}/polls/${slug}`, PAD, H - 200, { font: `500 36px ${MONO}`, color: p.ink2 });
   if (note) text(ctx, note, PAD, H - 140, { font: `400 32px ${SANS}`, color: p.ink3 });
 }
 
@@ -103,6 +105,7 @@ export async function drawStoryCard(data) {
   canvas.height = H;
   const ctx = canvas.getContext('2d');
   const p = PALETTES[data.theme === 'dark' ? 'dark' : 'light'];
+  if (data.kind === 'list') return drawListCard(ctx, canvas, p, data);
   const label = `${data.pollName.toUpperCase()} · ${data.year}`;
   const lit = { upcoming: 2, nominations: 5, voting: 8, counting: 9, results: 10 }[data.phase] || 5;
   const width = W - PAD * 2;
@@ -157,7 +160,9 @@ export async function drawStoryCard(data) {
     text(ctx, String(data.year), PAD, 880, { font: `italic 400 150px ${SERIF}`, color: p.ink, spacing: '-4px' });
     ctx.font = `400 46px ${SERIF}`;
     let y = 1020;
-    for (const line of wrap(ctx, 'Five categories, chosen by members. Every vote is a rating.', width, 3)) {
+    const config = pollConfig(data.slug);
+    const count = config ? categoriesWord(config) : 'Seven categories';
+    for (const line of wrap(ctx, `${count}, chosen by members. Every vote is a rating.`, width, 3)) {
       text(ctx, line, PAD, y, { font: `400 46px ${SERIF}`, color: p.ink2 });
       y += 60;
     }
@@ -165,5 +170,40 @@ export async function drawStoryCard(data) {
     footer(ctx, p, { lit, cta, host: data.host, slug: data.slug, note: data.closes });
   }
 
+  return new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('The card could not be drawn'))), 'image/png'));
+}
+
+/** A list's card: its title, who made it, how long it runs, and the start of its running order. */
+function drawListCard(ctx, canvas, p, data) {
+  const l = data.list;
+  const width = W - PAD * 2;
+  frame(ctx, p, { year: data.year, label: `${String(data.brand || '').toUpperCase()} · A LIST`, numeral: l.count });
+  ctx.font = `400 104px ${SERIF}`;
+  const titleLines = wrap(ctx, l.title, width, 4);
+  let y = 430;
+  for (const line of titleLines) {
+    text(ctx, line, PAD, y, { font: `400 104px ${SERIF}`, color: p.ink, spacing: '-2px' });
+    y += 112;
+  }
+  if (l.by) {
+    text(ctx, `by ${l.by}`, PAD, y + 10, { font: `italic 400 52px ${SERIF}`, color: p.ink2 });
+    y += 70;
+  }
+  text(ctx, l.meta, PAD, y + 40, { font: `500 30px ${MONO}`, color: p.ink3, spacing: '2px' });
+  y += 140;
+  const room = H - 470 - y;
+  const rowH = 66;
+  const shown = l.titles.slice(0, Math.max(0, Math.floor(room / rowH)));
+  shown.forEach((title, i) => {
+    text(ctx, String(i + 1), PAD, y, { font: `italic 400 44px ${SERIF}`, color: p.accent });
+    ctx.font = `400 42px ${SERIF}`;
+    const [line] = wrap(ctx, title, width - 80, 1);
+    text(ctx, line, PAD + 80, y, { font: `400 42px ${SERIF}`, color: p.ink });
+    y += rowH;
+  });
+  if (l.count > shown.length && shown.length) {
+    text(ctx, `and ${l.count - shown.length} more`, PAD + 80, y, { font: `italic 400 40px ${SERIF}`, color: p.ink2 });
+  }
+  footer(ctx, p, { lit: 10, cta: 'Watch the list', path: data.path, note: 'Save it to your lists' });
   return new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('The card could not be drawn'))), 'image/png'));
 }

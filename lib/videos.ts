@@ -38,9 +38,15 @@ export function detailsData(v: any, now: Date = new Date()) {
     ...(v.category ? { category: v.category } : {}),
     duration: v.duration || null,
     publishedAt: v.publishedAt ? new Date(v.publishedAt) : null,
+    channelId: typeof v.channelId === 'string' ? v.channelId.slice(0, 32) : null,
     available: true,
     refreshedAt: now,
   }
+}
+
+/** What's left of a video YouTube no longer serves: its id, and nothing of YouTube's. */
+export function unavailableData(now: Date = new Date()) {
+  return { available: false, title: 'Unavailable video', channel: '', thumbnail: null, channelId: null, refreshedAt: now }
 }
 
 export type EnsureResult = 'ok' | 'missing' | 'limited'
@@ -78,7 +84,7 @@ export async function ensureVideo(
       if (!v) {
         await prisma.video.update({
           where: { id },
-          data: { available: false, title: 'Unavailable video', channel: '', thumbnail: null, refreshedAt: new Date() },
+          data: unavailableData(),
         })
         return 'missing'
       }

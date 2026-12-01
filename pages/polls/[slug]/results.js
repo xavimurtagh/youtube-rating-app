@@ -7,7 +7,7 @@ import { useToast } from '../../../components/Toast';
 import { getUser } from '../../../lib/auth';
 import { resultsView } from '../../../lib/pollView';
 import { siteOrigin } from '../../../lib/site';
-import { pollConfig, pollDay, pollName } from '../../../lib/polls';
+import { categoriesWord, pollConfig, pollDay, pollName } from '../../../lib/polls';
 import { BRAND } from '../../../lib/brand';
 
 /**
@@ -61,7 +61,7 @@ export default function Results({ slug, origin, initial }) {
     <>
       <Head>
         <title>{`The results — ${name} ${config.year}`}</title>
-        <meta name="description" content={`${config.title}, as members rated it: the winners in five categories.`} />
+        <meta name="description" content={`${config.title}, as members rated it: the winners in ${categoriesWord(config, { lower: true })}.`} />
       </Head>
       <SocialMeta
         title={`${name} ${config.year}: the results`}

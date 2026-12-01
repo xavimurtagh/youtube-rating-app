@@ -56,15 +56,29 @@ export const POLLS: PollConfig[] = [
     publishedAt: '2027-02-08T12:00:00Z',
     eligibleFrom: '2026-01-01T00:00:00Z',
     eligibleUntil: '2027-01-01T00:00:00Z',
+    // Order matters: a video nominated equally in two categories goes to the
+    // earlier one, so Music video and Comedy come before Short.
     categories: [
       { slug: 'video-essay', title: 'Video essay', blurb: 'An argument you couldn’t stop thinking about.' },
       { slug: 'live-performance', title: 'Live performance', blurb: 'Sessions, sets and concerts that felt like being in the room.' },
+      { slug: 'music-video', title: 'Music video', blurb: 'A song and the film made for it, from a bedroom or a soundstage.' },
       { slug: 'explainer', title: 'Explainer', blurb: 'Science, maths and technology, made clear at last.' },
       { slug: 'documentary', title: 'Documentary and long-form', blurb: 'Deep dives worth every minute, however many there are.' },
+      { slug: 'comedy', title: 'Comedy', blurb: 'Sketches, stand-up and series that made you laugh out loud.' },
       { slug: 'short', title: 'Short', blurb: 'Under ten minutes, and not a second wasted.', maxSeconds: 599 },
     ],
   },
 ]
+
+const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve']
+
+/** "Seven categories", from the poll's own list, for copy that counts them. */
+export function categoriesWord(poll: { categories: unknown[] }, { lower = false } = {}): string {
+  const n = poll.categories.length
+  const word = COUNT_WORDS[n] || String(n)
+  const phrase = `${word} ${n === 1 ? 'category' : 'categories'}`
+  return lower ? phrase.toLowerCase() : phrase
+}
 
 export const POLL_RULES = {
   nominationsPerCategory: 3,

@@ -5,7 +5,7 @@ import { cleanVideoId } from '../../utils/videoUtils';
 import { enforceRateLimit, clientIp } from '../../lib/rateLimit';
 import { REFRESH_AFTER_DAYS } from '../../lib/quota';
 import { spendLookup } from '../../lib/budget';
-import { detailsData } from '../../lib/videos';
+import { detailsData, unavailableData } from '../../lib/videos';
 
 const MAX_IDS = 50;
 
@@ -83,7 +83,7 @@ export default async function handler(req, res) {
           if (!byId.has(id)) return null; // only rows members have rated or saved are stored
           const data = v
             ? detailsData(v, now)
-            : { available: false, title: 'Unavailable video', channel: '', thumbnail: null, refreshedAt: now };
+            : unavailableData(now);
           return prisma.video.update({ where: { id }, data }).catch(() => null);
         })
       );

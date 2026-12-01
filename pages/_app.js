@@ -12,6 +12,7 @@ import Layout from '../components/Layout';
 import { ToastProvider } from '../components/Toast';
 import { HumanProvider } from '../components/Human';
 import { LibraryProvider } from '../contexts/LibraryContext';
+import Analytics from '../components/Analytics';
 import { BRAND } from '../lib/brand';
 
 export default function App({ Component, pageProps: { session, ...pageProps } }) {
@@ -33,6 +34,7 @@ export default function App({ Component, pageProps: { session, ...pageProps } })
                 <meta property="og:description" content={BRAND.description} key="og:description" />
               </Head>
               {Component.bare ? page : <Layout>{page}</Layout>}
+              <Analytics />
             </LibraryProvider>
           </HumanProvider>
         </ToastProvider>

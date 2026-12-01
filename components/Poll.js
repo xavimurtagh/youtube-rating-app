@@ -9,7 +9,7 @@ import { useToast } from './Toast';
 import { useLibrary } from '../contexts/LibraryContext';
 import { cleanVideoId } from '../utils/videoUtils';
 import { durationSeconds, minutesLabel, spelled, withArticle } from '../lib/format';
-import { POLL_RULES, currentPoll, phaseOf, pollDay, pollName } from '../lib/polls';
+import { POLL_RULES, categoriesWord, currentPoll, phaseOf, pollDay, pollName } from '../lib/polls';
 import { BRAND } from '../lib/brand';
 
 const t = (d) => new Date(d).getTime();
@@ -65,7 +65,7 @@ function daysUntil(iso, now = Date.now()) {
 export function phaseLede(poll) {
   switch (poll.phase) {
     case 'upcoming':
-      return `Five categories, chosen by members. From ${pollDay(poll.opensAt)}, nominate the videos you loved this year; then rate the nominees. Every vote is an ordinary rating.`;
+      return `${Array.isArray(poll.categories) ? categoriesWord(poll) : 'Seven categories'}, chosen by members. From ${pollDay(poll.opensAt)}, nominate the videos you loved this year; then rate the nominees. Every vote is an ordinary rating.`;
     case 'nominations':
       return `Nominate up to three videos in each category, from your own 8s and above or by pasting a link. Anything two people nominate reaches the ballot. Nominations close on ${pollDay(poll.votingAt, { lastDay: true })}.`;
     case 'voting':

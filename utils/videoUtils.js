@@ -13,8 +13,8 @@ export function cleanVideoId(videoId) {
   if (urlMatch) {
     cleaned = urlMatch[1];
   } else {
-    // Short forms: youtu.be/<id>, /embed/<id>, /v/<id>
-    const shortMatch = cleaned.match(/(?:youtu\.be\/|\/embed\/|\/v\/)([a-zA-Z0-9_-]+)/);
+    // Short forms: youtu.be/<id>, /embed/<id>, /v/<id>, /shorts/<id>, /live/<id>
+    const shortMatch = cleaned.match(/(?:youtu\.be\/|\/embed\/|\/v\/|\/shorts\/|\/live\/)([a-zA-Z0-9_-]+)/);
     if (shortMatch) cleaned = shortMatch[1];
   }
 

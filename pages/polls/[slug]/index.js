@@ -19,7 +19,7 @@ import {
   phaseLede,
 } from '../../../components/Poll';
 import { cleanVideoId } from '../../../utils/videoUtils';
-import { POLLS, pollConfig, pollDay, pollName } from '../../../lib/polls';
+import { POLLS, categoriesWord, pollConfig, pollDay, pollName } from '../../../lib/polls';
 import { siteOrigin } from '../../../lib/site';
 import { BRAND } from '../../../lib/brand';
 
@@ -31,7 +31,7 @@ export async function getStaticProps({ params }) {
   return { props: { slug: params.slug, origin: siteOrigin() } };
 }
 
-/** Before nominations open: the five categories, set like a programme's contents. */
+/** Before nominations open: the categories, set like a programme's contents. */
 function Contents({ categories }) {
   return (
     <ol className="contents">
@@ -303,7 +303,7 @@ export default function PollPage({ slug, origin: builtOrigin }) {
       </Head>
       <SocialMeta
         title={`${name}: ${config.title.toLowerCase()}`}
-        description="Five categories, chosen by members. Nominate the videos you loved this year, then rate the nominees."
+        description={`${categoriesWord(config)}, chosen by members. Nominate the videos you loved this year, then rate the nominees.`}
         url={builtOrigin ? `${builtOrigin}/polls/${slug}` : null}
         image={builtOrigin ? `${builtOrigin}/api/og/poll?slug=${slug}` : `/api/og/poll?slug=${slug}`}
         alt={`${name}: ${config.title}`}
@@ -366,6 +366,11 @@ export default function PollPage({ slug, origin: builtOrigin }) {
             <button type="button" className="arrow-link" onClick={() => setSharing(sharing === 'poll' ? null : 'poll')} aria-expanded={sharing === 'poll'}>
               {pollShareKind === 'mine' ? 'Share your nominations' : 'Share the poll'} <span aria-hidden="true">↓</span>
             </button>
+            {(phase === 'upcoming' || phase === 'nominations' || phase === 'voting') && (
+              <a className="arrow-link" href={`/api/polls/${slug}/calendar`}>
+                Put the dates in your calendar <span aria-hidden="true">↓</span>
+              </a>
+            )}
             {view.admin && phase === 'counting' && (
               <Link href={`/polls/${slug}/results`} className="arrow-link">
                 Preview the results (admins only) <span aria-hidden="true">→</span>

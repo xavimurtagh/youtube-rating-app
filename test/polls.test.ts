@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
+  categoriesWord,
   POLLS,
   POLL_RULES,
   buildBallot,
@@ -39,15 +40,24 @@ describe('currentPoll', () => {
 })
 
 describe('the 2026 poll', () => {
-  it('has the five categories from the roadmap, and Shorts are under ten minutes', () => {
+  it('has seven categories, with Music video and Comedy ahead of Short, and Shorts under ten minutes', () => {
     expect(POLLS[0].categories.map((c) => c.title)).toEqual([
       'Video essay',
       'Live performance',
+      'Music video',
       'Explainer',
       'Documentary and long-form',
+      'Comedy',
       'Short',
     ])
     expect(POLLS[0].categories.find((c) => c.slug === 'short')?.maxSeconds).toBe(599)
+    expect(new Set(POLLS[0].categories.map((c) => c.slug)).size).toBe(7)
+  })
+
+  it('counts its categories in words for the copy', () => {
+    expect(categoriesWord(POLLS[0])).toBe('Seven categories')
+    expect(categoriesWord(POLLS[0], { lower: true })).toBe('seven categories')
+    expect(categoriesWord({ categories: [1] })).toBe('One category')
   })
 
   it('names its days in UK time, with the last day of a phase', () => {
@@ -71,8 +81,8 @@ describe('qualifiesAt', () => {
 })
 
 describe('checkEligibility', () => {
-  const essay = poll.categories[0]
-  const short = poll.categories[4]
+  const essay = poll.categories.find((c) => c.slug === 'video-essay')!
+  const short = poll.categories.find((c) => c.slug === 'short')!
 
   it('accepts a video from the poll year', () => {
     expect(checkEligibility(poll, essay, { publishedAt: '2026-06-01T10:00:00Z', duration: 'PT20M' }).ok).toBe(true)

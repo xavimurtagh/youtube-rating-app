@@ -7,6 +7,10 @@ describe('cleanVideoId', () => {
   it('passes through a bare valid id', () => {
     expect(cleanVideoId(VALID)).toBe(VALID)
   })
+  it('extracts from Shorts and live links', () => {
+    expect(cleanVideoId(`https://youtube.com/shorts/${VALID}?si=abc`)).toBe(VALID)
+    expect(cleanVideoId(`https://www.youtube.com/live/${VALID}`)).toBe(VALID)
+  })
   it('extracts from a full watch URL', () => {
     expect(cleanVideoId(`https://www.youtube.com/watch?v=${VALID}`)).toBe(VALID)
   })

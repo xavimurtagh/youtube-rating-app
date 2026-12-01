@@ -46,6 +46,8 @@ export default function Profile() {
   const [error, setError] = useState(null);
   const [following, setFollowing] = useState(false);
   const [followedAtLoad, setFollowedAtLoad] = useState(false);
+  const [five, setFive] = useState(null);
+  const [lists, setLists] = useState(null);
 
   useEffect(() => {
     if (!id || status !== 'authenticated') return;
@@ -60,6 +62,24 @@ export default function Profile() {
       })
       .catch(() => setError('We couldn’t find that profile.'));
   }, [id, status]);
+
+  // Their five and their public lists (the server keeps both to public profiles).
+  useEffect(() => {
+    if (!profile || profile.isPrivate) return;
+    let gone = false;
+    const mine = profile.id === profile.viewerId;
+    fetch(`/api/five?user=${mine ? 'me' : profile.id}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((f) => !gone && setFive(f))
+      .catch(() => {});
+    fetch(`/api/lists?user=${mine ? 'me' : profile.id}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((l) => !gone && setLists(l))
+      .catch(() => {});
+    return () => {
+      gone = true;
+    };
+  }, [profile]);
 
   const ratings = useMemo(() => profile?.ratings || [], [profile]);
   const isMe = !!profile && profile.id === profile.viewerId;
@@ -172,6 +192,83 @@ export default function Profile() {
                     </p>
                   )}
                 </div>
+              </section>
+            )}
+
+            {five && (five.videos.length > 0 || five.creators.length > 0) ? (
+              <section className="section">
+                <div className="section__head">
+                  <h2 className="h2">
+                    {isMe ? 'Your' : `${firstName}’s`} <em>five</em>
+                  </h2>
+                  <Link href={isMe ? '/five' : `/five/${profile.id}`} className="arrow-link">
+                    {isMe ? 'Change it, or make the card' : 'The whole programme'} <span aria-hidden="true">→</span>
+                  </Link>
+                </div>
+                {five.videos.length > 0 && (
+                  <ol className="favourites favourites--five">
+                    {five.videos.map((v) => (
+                      <li key={v.videoId}>
+                        <Link href={`/watch/${v.videoId}`} className="entry">
+                          <span className="entry__n" aria-hidden="true">
+                            {v.position}
+                          </span>
+                          <Still id={v.videoId} title={v.title} />
+                          <span className="entry__title" style={{ fontSize: '1.02rem' }}>
+                            {v.title}
+                          </span>
+                          <span className="entry__by">{v.channel}</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+                {five.creators.length > 0 && (
+                  <p className="five-creators">
+                    <span className="meta">Five creators</span> {five.creators.map((c) => c.name).join(' · ')}
+                  </p>
+                )}
+              </section>
+            ) : (
+              isMe &&
+              five && (
+                <section className="section">
+                  <div className="five-invite">
+                    <p className="h2">
+                      Your <em>five</em>
+                    </p>
+                    <p className="prose">Five videos and five creators that say something about you, on a card you can draw on and share.</p>
+                    <Link href="/five" className="btn">
+                      Choose your five
+                    </Link>
+                  </div>
+                </section>
+              )
+            )}
+
+            {lists && lists.lists && lists.lists.length > 0 && (
+              <section className="section">
+                <div className="section__head">
+                  <h2 className="h2">{isMe ? 'Your lists' : 'Lists'}</h2>
+                  {isMe && (
+                    <Link href="/lists" className="arrow-link">
+                      All your lists <span aria-hidden="true">→</span>
+                    </Link>
+                  )}
+                </div>
+                <ul className="list-rows">
+                  {lists.lists.slice(0, 6).map((l) => (
+                    <li key={l.id}>
+                      <Link href={`/lists/${l.id}`} className="list-row">
+                        <span className="list-row__title">{l.title}</span>
+                        <span className="meta">
+                          {plural(l.count, 'video')}
+                          {l.isPublic ? '' : ' · private'}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
               </section>
             )}
 
