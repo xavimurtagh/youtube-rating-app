@@ -184,6 +184,7 @@ export async function drawFiveCard(canvas, opts) {
 
   // The footer: five sprocket marks, the signature, and where to make your own.
   const host = opts.host || '';
+  const address = opts.address || `${host}/five`;
   const mark = shape === 'story' ? 1 : shape === 'post' ? 0.8 : 0.66;
   const markY = H - L.foot + Math.round(60 * mark);
   for (let i = 0; i < 5; i++) {
@@ -206,9 +207,9 @@ export async function drawFiveCard(canvas, opts) {
   }
   if (shape === 'story') {
     paint('Make yours', L.pad, H - 178, { font: `italic 400 56px ${SERIF}` });
-    paint(`${host}/five`, L.pad, H - 112, { font: `500 30px ${MONO}`, tone: 'ink2' });
+    paint(address, L.pad, H - 112, { font: `500 30px ${MONO}`, tone: 'ink2' });
   } else {
-    paint(`Make yours · ${host}/five`, L.pad, H - Math.round(64 * mark), { font: `500 ${Math.round(30 * mark)}px ${MONO}`, tone: 'ink2' });
+    paint(`Make yours · ${address}`, L.pad, H - Math.round(64 * mark), { font: `500 ${Math.round(30 * mark)}px ${MONO}`, tone: 'ink2' });
   }
 
   paintGrain(ctx, W, H, e, rng);

@@ -29,8 +29,13 @@ Docs: [design guide](docs/DESIGN.md) · [YouTube API use and quota](docs/YOUTUBE
 - **The poll** (`/polls`) — the year's best, chosen by members: nominate up to
   three per category, then rate the nominees. Every vote is a rating; scores
   stay sealed until the results.
-- **People and profiles** — follow people, see their favourites and rating
-  spread, and your taste match with them.
+- **Your five** (`/five`) — five videos and five creators in order, with a line
+  of your own, and a card to share in four prints (Programme, Late show, Riso,
+  Cyanotype) that you can draw, write and stamp on before you post it.
+- **Lists** (`/lists`) — make lists for a mood, a person or a rainy Sunday;
+  share them, or save someone else's. "Add to a list" is on every video.
+- **People and profiles** — follow people, see their five, their lists, their
+  favourites and rating spread, and your taste match with them.
 - **Settings** — privacy controls enforced server-side, theme, export, delete.
 - **How it works** — the recommendation method, stated plainly.
 

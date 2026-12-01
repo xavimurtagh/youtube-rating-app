@@ -118,6 +118,31 @@ width `--measure` 37rem.
 - On cards and previews the poster numeral is debossed (a fill one step darker
   than the paper), because image renderers can't outline text.
 
+## Editions and the hand
+
+Cards people take away (Your five for now) come in **editions**: art-directed
+prints in `lib/editions.js`, each a paper, a few inks and a texture that makes
+it look printed rather than rendered.
+
+- **Programme**: paper, ink and projector amber; the default.
+- **Late show**: the dark theme's inks.
+- **Riso**: two inks, blue and fluorescent pink. The pink lands a few pixels
+  off-register, the way a second drum does, and drops out in specks.
+- **Cyanotype**: a Prussian-blue coat brushed onto paper, with a ragged edge
+  and uneven exposure; the type is the paper showing through.
+
+Texture comes from a random source seeded by the member and the edition, so a
+card looks the same each time it's drawn and different from anyone else's.
+The app's one-accent rule still holds everywhere else: editions are for the
+things people post.
+
+**The hand** (`lib/ink.js`, `components/InkLayer.js`): members draw on a card
+before they share it. The pen thins as it speeds up, like ink; the marker is a
+flat wash; words are set in Newsreader italic; stamps (today's date, ADMIT
+ONE) land a little crooked, worn where the ink didn't take; the rubber removes
+only what they added. Each edition offers three inks that suit it. This layer
+is what keeps every card human: no two come out the same.
+
 ## Review loop
 
 Before shipping a screen: render it at 1440px and 390px, in light and dark

@@ -21,7 +21,7 @@ const HEADINGS = ['five', 'watch', 'year'];
  * size, then draw, write and stamp on it. What you add is yours alone, which
  * is the point: no two cards come out the same.
  */
-export default function FiveStudio({ five, url, host, canSign, privateNote }) {
+export default function FiveStudio({ five, url, host, address, canSign, privateNote }) {
   const toast = useToast();
   const hasVideos = five.videos.length > 0;
   const hasCreators = five.creators.length > 0;
@@ -49,7 +49,7 @@ export default function FiveStudio({ five, url, host, canSign, privateNote }) {
   const color = e.pens[pen] || e.pens[0];
   const { w: W, h: H } = SHAPES[shape];
   const items = drawings[shape];
-  const cardKey = JSON.stringify({ five, what, heading, edition, shape, showScores, sign: sign && canSign, host });
+  const cardKey = JSON.stringify({ five, what, heading, edition, shape, showScores, sign: sign && canSign, host, address });
 
   useEffect(() => {
     let gone = false;

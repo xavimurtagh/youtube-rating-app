@@ -16,6 +16,12 @@ import { cleanVideoId } from '../../utils/videoUtils';
 
 const SLOTS = Array.from({ length: FIVE }, (_, i) => i);
 
+/** In development only, a render can set the address printed on cards (window.__cardAddress). */
+function previewAddress() {
+  if (process.env.NODE_ENV === 'production' || typeof window === 'undefined') return undefined;
+  return typeof window.__cardAddress === 'string' ? window.__cardAddress.slice(0, 40) : undefined;
+}
+
 function toBody(five) {
   const pick = (list) => list.map((x) => ({ videoId: x.videoId, note: x.note || null }));
   return { videos: pick(five.videos), creators: pick(five.creators) };
@@ -347,6 +353,7 @@ export default function FivePage({ origin }) {
               five={{ ...five, owner }}
               url={url}
               host={host}
+              address={previewAddress()}
               canSign={!!owner.name}
               privateNote={owner.publicProfile ? null : 'Your profile is private, so the link opens a page to make a five, not yours.'}
             />

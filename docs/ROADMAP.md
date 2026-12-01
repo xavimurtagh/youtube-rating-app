@@ -23,6 +23,7 @@ This file records what's decided and what's next, so any session can pick up fro
   - Match Group enforces MATCH hard. Muzmatch lost in the UK courts and became Muzz.
   - "Matinee: Movie & TV Tracker" already exists in our category.
   - "Matinee" stays as the working name until a new one is chosen.
+  - Also set aside (Dec 2026): "AVer" ("a ver", let's see), because AVER is a registered trademark for video cameras and AVerMedia sells capture cards to streamers; and "PaTi" ("para ti", for you), because English speakers read it as a person's name and "for you" echoes the infinite feeds we're not.
 - **The community score is hidden until you rate**, so the crowd doesn't anchor your score. Signed-out visitors see it.
 - **Theme:** a "Lights down / Lights up" switch in the masthead, and Auto in Settings.
 - **Quota:** apply early, and stay inside the default allowances until it's granted. See `docs/YOUTUBE_API.md`.
@@ -36,6 +37,11 @@ This file records what's decided and what's next, so any session can pick up fro
   - The ballot is decided once, when voting opens, and the results are frozen when it closes: a rating changed after the close doesn't count.
   - Members' scores for nominees are sealed on the server from the start of voting until the results, on the watch page too.
   - Results rank by a Bayesian average (prior weight 5, the poll's mean) and show the winner and four runners-up; a nominee needs five counted ratings.
+- **The poll has seven categories** (Dec 2026): Comedy, and Music video (for musicians of every size), join the five. Both sit before Short, so a sketch or a music video nominated equally in two categories goes to its own.
+- **The account-age rule stays at a week, for nominations and votes alike** (Dec 2026).
+- **Analytics** (Dec 2026): Vercel Web Analytics, which uses no cookies, with query strings cut back to the `utm_` tags before anything is sent. New members' tagged link is kept as one word (`User.signupSource`, `lib/source.ts`), and `/admin` shows new members by day and by source.
+- **Comments wait** (Dec 2026) until there's moderation: reporting, blocking and a way to act on reports. A public text box makes us a user-to-user service under the UK's Online Safety Act. Lists' notes are short, capped, and an admin can take a list down.
+- **Editions are for what people take away** (Dec 2026): the Your five card comes in Programme, Late show, Riso and Cyanotype, and members draw, write and stamp on it. The app itself keeps one look, in light and dark.
 - **Saved and moods** (Nov 2026):
   - Rating a saved video takes it out of Saved; it's in the diary now.
   - Friends' saves ("Sam saved this too", "You both want to watch") follow the Show activity setting, like ratings.
@@ -50,11 +56,11 @@ This file records what's decided and what's next, so any session can pick up fro
 2. **Polls: built, and open from 1 December once deployed.** Still for the owner:
    1. Run `npx prisma db push` (new tables, and `User.googleId`).
    2. Set `ADMIN_EMAILS` in Vercel.
-   3. Decide, ideally before the ballot freezes on 4 January:
-      - a sixth category, such as Comedy;
-      - the account-age rule per phase (for example a day for nominations and a week for votes);
-      - whether a member's ratings in a category count only once they've rated three nominees in it.
-3. **Security hardening: the code is done** (shared rate limits, YouTube lookup budgets, accounts tied to Google's id, the "are you a person?" check, security.txt, Dependabot and CodeQL). Still for the owner, in settings rather than code:
+   3. Decide before the ballot freezes on 4 January: whether a member's ratings in a category count only once they've rated three nominees in it.
+   4. Turn on Web Analytics for the project in Vercel (Analytics tab); the script is already on every page.
+3. **Your five and lists: built** (Dec 2026). Run `npx prisma db push` for `TopPick`, `List`, `ListItem`, `SavedList`, `User.signupSource` and `Video.channelId`.
+4. **The moment of delight: prototyped, not built.** A ticket punch on rating, saving and seconding, with a stamp and a projector gate as alternatives. The owner picks one; then it's a small change to `RatingStrip`, `SaveButton` and the poll's Second it.
+5. **Security hardening: the code is done** (shared rate limits, YouTube lookup budgets, accounts tied to Google's id, the "are you a person?" check, security.txt, Dependabot and CodeQL). Still for the owner, in settings rather than code:
    - Set `UPSTASH_REDIS_REST_*` (or connect Upstash through Vercel's Marketplace, which sets `KV_REST_API_*`; the code reads either) and the Turnstile keys in Vercel, then redeploy.
    - Replace `NEXTAUTH_SECRET` with a fresh one before launch (everyone is signed out once), turn on two-factor sign-in for every account that runs the site, and set spend alerts wherever a card is on file.
    - Turn on GitHub secret scanning with push protection, Dependabot alerts and security updates, and private vulnerability reporting. Leave CodeQL's "default setup" off: the workflow in `.github/workflows/codeql.yml` replaces it.
@@ -75,7 +81,7 @@ Next for the poll:
 - A creator page: claim a channel, then see its nominations and cards in one place.
 - A one-line "why this one" on nominations, shown on the ballot.
 - Ballot filters for length and mood, like Saved.
-- An admin overview (nominees, videos on the ballot, counted ratings and new members per category and day) and an export of the results.
+- In the admin overview (`/admin`, built with new members by day and source), add nominees, videos on the ballot and counted ratings per category, and an export of the results.
 - The monthly chart, and themed polls.
 
 "The [Name] Poll: the best of YouTube in 2026". It's modelled on the Goodreads Choice Awards (categories, nominations, then voting), but every vote is an ordinary 1–10 rating, so the poll also fills the recommender with ratings of the same videos.
@@ -116,6 +122,26 @@ Next for the poll:
 **Also on this model:** an automatic monthly chart (no ballot), and themed one-off polls.
 
 ## Next
+
+### Your five (built Dec 2026)
+
+`/five` (choose, order, a line of your own; the card studio), `/five/[id]` (someone's five, with real thumbnails, and "make yours"), and the five on profiles. Cards: `components/FiveCard.js` (story, post, square), `lib/editions.js` (prints), `lib/ink.js` and `components/InkLayer.js` (pen, marker, words, stamps, rubber). Next: an edition each season; editions for list cards and the profile header; a winner's card for the poll.
+
+### Lists (built Dec 2026)
+
+`/lists` and `/lists/[id]`: make a list, add videos by link or from any video's page ("Add to a list"), reorder, add notes, share a list card, and save other people's public lists. Owners are named only when their profile is public. Next: lists on Explore, lists by topic, and a report button once moderation exists.
+
+### Taste-match invites (next for sign-ups)
+
+The acquisition form of seeing friends' ratings: a link asking "How similar is our taste?", where a friend rates up to ten of your rated videos and sees the match. Each invite goes to one person, so more of them join than from a public post, and the result is made to share.
+
+### Music
+
+Music video is a poll category. Next: a Music filter on Saved and Today (`Video.isMusic` exists but isn't filled in yet: set it from YouTube's category on refresh), and lists for lesser-known musicians, which members' notes can introduce better than any number.
+
+### Coming back (built Dec 2026)
+
+A calendar file of the poll's dates (`/api/polls/[slug]/calendar`), "since you were last here" on Today (from friends' activity, with the last visit kept in the browser), Your five as a first step for new members, and a tip to keep the app on the home screen. Next: opt-in email reminders.
 
 ### Saved: watch later, from anywhere
 
