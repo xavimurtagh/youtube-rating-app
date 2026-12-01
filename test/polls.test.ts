@@ -21,20 +21,20 @@ describe('phaseOf', () => {
   it('follows the dates', () => {
     expect(phaseOf(poll, at('2026-11-22T12:00:00Z'))).toBe('upcoming')
     expect(phaseOf(poll, at('2026-12-01T00:00:00Z'))).toBe('nominations')
-    expect(phaseOf(poll, at('2026-12-14T23:59:59Z'))).toBe('nominations')
-    expect(phaseOf(poll, at('2026-12-15T00:00:00Z'))).toBe('voting')
-    expect(phaseOf(poll, at('2026-12-31T23:59:59Z'))).toBe('voting')
-    expect(phaseOf(poll, at('2027-01-01T00:00:00Z'))).toBe('counting')
-    expect(phaseOf(poll, at('2027-01-15T12:00:00Z'))).toBe('results')
+    expect(phaseOf(poll, at('2027-01-03T23:59:59Z'))).toBe('nominations')
+    expect(phaseOf(poll, at('2027-01-04T00:00:00Z'))).toBe('voting')
+    expect(phaseOf(poll, at('2027-01-31T23:59:59Z'))).toBe('voting')
+    expect(phaseOf(poll, at('2027-02-01T00:00:00Z'))).toBe('counting')
+    expect(phaseOf(poll, at('2027-02-08T12:00:00Z'))).toBe('results')
   })
 })
 
 describe('currentPoll', () => {
-  it('appears from its announcement until six weeks after the results', () => {
+  it('appears from its announcement until eight weeks after the results', () => {
     expect(currentPoll(at('2026-11-01T00:00:00Z'))).toBeNull()
-    expect(currentPoll(at('2026-11-22T00:00:00Z'))?.slug).toBe('2026')
-    expect(currentPoll(at('2027-02-20T00:00:00Z'))?.slug).toBe('2026')
-    expect(currentPoll(at('2027-03-01T00:00:00Z'))).toBeNull()
+    expect(currentPoll(at('2026-12-01T00:00:00Z'))?.slug).toBe('2026')
+    expect(currentPoll(at('2027-03-30T00:00:00Z'))?.slug).toBe('2026')
+    expect(currentPoll(at('2027-04-06T00:00:00Z'))).toBeNull()
   })
 })
 
@@ -52,18 +52,21 @@ describe('the 2026 poll', () => {
 
   it('names its days in UK time, with the last day of a phase', () => {
     expect(pollDay(poll.opensAt)).toBe('1 December')
-    expect(pollDay(poll.votingAt, { lastDay: true })).toBe('14 December')
-    expect(pollDay(poll.closesAt, { lastDay: true })).toBe('31 December')
-    expect(pollDay(poll.publishedAt)).toBe('15 January')
+    expect(pollDay(poll.votingAt, { lastDay: true })).toBe('3 January')
+    expect(pollDay(poll.closesAt, { lastDay: true })).toBe('31 January')
+    expect(pollDay(poll.publishedAt)).toBe('8 February')
   })
 })
 
 describe('qualifiesAt', () => {
-  const close = '2027-01-01T00:00:00Z'
-  it('needs an account a week old at the moment, and ten ratings', () => {
-    expect(qualifiesAt({ createdAt: '2026-12-25T00:00:00Z', ratingCount: 10 }, close)).toBe(true)
-    expect(qualifiesAt({ createdAt: '2026-12-25T00:00:01Z', ratingCount: 10 }, close)).toBe(false)
-    expect(qualifiesAt({ createdAt: '2026-01-01T00:00:00Z', ratingCount: 9 }, close)).toBe(false)
+  const close = '2027-02-01T00:00:00Z'
+  it('needs an account a week old at the moment', () => {
+    expect(qualifiesAt({ createdAt: '2027-01-25T00:00:00Z', ratingCount: 1 }, close)).toBe(true)
+    expect(qualifiesAt({ createdAt: '2027-01-25T00:00:01Z', ratingCount: 1 }, close)).toBe(false)
+  })
+  it('counts accounts that have rated nothing else: anyone can take part from their first visit', () => {
+    expect(POLL_RULES.minRatings).toBe(0)
+    expect(qualifiesAt({ createdAt: '2026-12-01T00:00:00Z', ratingCount: 0 }, close)).toBe(true)
   })
 })
 

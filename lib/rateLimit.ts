@@ -55,9 +55,13 @@ export function _resetRateLimits() {
 
 // ---------- shared: Upstash Redis ---------------------------------------------
 
+/**
+ * Upstash's REST address and token. Set them by hand as UPSTASH_REDIS_REST_*,
+ * or let Vercel's Upstash integration add them: it names them KV_REST_API_*.
+ */
 function upstash(): { url: string; token: string } | null {
-  const url = process.env.UPSTASH_REDIS_REST_URL
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN
+  const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN
   return url && token ? { url: url.replace(/\/+$/, ''), token } : null
 }
 

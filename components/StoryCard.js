@@ -1,0 +1,169 @@
+/**
+ * Story cards: 1080 × 1920 images to post to Instagram or TikTok stories,
+ * drawn in the browser with the app's own typefaces. Typographic only: no
+ * video stills (YouTube's images can't be drawn into an image people save),
+ * which suits the programme look anyway.
+ *
+ *   poll     the poll itself: "Nominate the best of YouTube in 2026"
+ *   mine     your nominations, by category
+ *   nominee  one nominee: "Nominated · Video essay", for creators and fans
+ */
+
+const W = 1080;
+const H = 1920;
+const PAD = 96;
+
+const PALETTES = {
+  light: { paper: '#f3efe7', deboss: '#e8e1d4', ink: '#1a1815', ink2: '#534d45', ink3: '#6c655c', rule: '#d6cfc3', accent: '#c0651e' },
+  dark: { paper: '#13120f', deboss: '#1f1d19', ink: '#ece6da', ink2: '#b6aea1', ink3: '#8a8176', rule: '#3a3630', accent: '#e29b4c' },
+};
+
+const SERIF = '"Newsreader Variable", Newsreader, Georgia, serif';
+const MONO = '"IBM Plex Mono", ui-monospace, monospace';
+const SANS = '"Schibsted Grotesk Variable", system-ui, sans-serif';
+
+async function fontsReady() {
+  try {
+    await Promise.all([
+      document.fonts.load(`400 80px ${SERIF}`),
+      document.fonts.load(`italic 400 80px ${SERIF}`),
+      document.fonts.load(`500 28px ${MONO}`),
+      document.fonts.load(`400 32px ${SANS}`),
+    ]);
+  } catch {
+    // Fall back to whatever the browser has; the card still draws.
+  }
+}
+
+/** Break text into at most `max` lines that fit `width`, ending with … if cut. */
+function wrap(ctx, text, width, max) {
+  const words = String(text || '').split(/\s+/).filter(Boolean);
+  const lines = [];
+  let line = '';
+  for (const word of words) {
+    const next = line ? `${line} ${word}` : word;
+    if (ctx.measureText(next).width <= width || !line) line = next;
+    else {
+      lines.push(line);
+      line = word;
+    }
+  }
+  if (line) lines.push(line);
+  if (lines.length <= max) return lines;
+  const kept = lines.slice(0, max);
+  let last = kept[max - 1];
+  while (last.length > 1 && ctx.measureText(`${last}…`).width > width) last = last.slice(0, -1).trimEnd();
+  kept[max - 1] = `${last}…`;
+  return kept;
+}
+
+function text(ctx, value, x, y, { font, color, spacing = '0px', align = 'left' }) {
+  ctx.font = font;
+  ctx.fillStyle = color;
+  ctx.textAlign = align;
+  if ('letterSpacing' in ctx) ctx.letterSpacing = spacing;
+  ctx.fillText(value, x, y);
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+}
+
+/** Ten sprocket marks; `lit` of them in amber. */
+function sprockets(ctx, x, y, lit, p) {
+  for (let i = 0; i < 10; i++) {
+    ctx.fillStyle = i < lit ? p.accent : p.rule;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(x + i * 36, y, 18, 42, 3);
+    else ctx.rect(x + i * 36, y, 18, 42);
+    ctx.fill();
+  }
+}
+
+function frame(ctx, p, { year, label }) {
+  ctx.fillStyle = p.paper;
+  ctx.fillRect(0, 0, W, H);
+  // The poster numeral, debossed into the paper.
+  text(ctx, `’${String(year).slice(2)}`, W + 60, 700, { font: `italic 400 760px ${SERIF}`, color: p.deboss, align: 'right', spacing: '-30px' });
+  text(ctx, label, PAD, 170, { font: `500 30px ${MONO}`, color: p.ink3, spacing: '5px' });
+}
+
+function footer(ctx, p, { lit, cta, host, slug, note }) {
+  sprockets(ctx, PAD, H - 420, lit, p);
+  text(ctx, cta, PAD, H - 280, { font: `italic 400 64px ${SERIF}`, color: p.ink });
+  text(ctx, `${host}/polls/${slug}`, PAD, H - 200, { font: `500 36px ${MONO}`, color: p.ink2 });
+  if (note) text(ctx, note, PAD, H - 140, { font: `400 32px ${SANS}`, color: p.ink3 });
+}
+
+/**
+ * Draws a card and resolves to a PNG Blob.
+ * data: { kind, theme, year, slug, host, pollName, phase, closes, items, nominee }
+ */
+export async function drawStoryCard(data) {
+  await fontsReady();
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  const p = PALETTES[data.theme === 'dark' ? 'dark' : 'light'];
+  const label = `${data.pollName.toUpperCase()} · ${data.year}`;
+  const lit = { upcoming: 2, nominations: 5, voting: 8, counting: 9, results: 10 }[data.phase] || 5;
+  const width = W - PAD * 2;
+  frame(ctx, p, { year: data.year, label });
+
+  if (data.kind === 'nominee') {
+    const n = data.nominee;
+    text(ctx, 'Nominated', PAD, 520, { font: `italic 400 190px ${SERIF}`, color: p.ink, spacing: '-4px' });
+    text(ctx, `IN ${n.category.toUpperCase()}`, PAD, 620, { font: `500 32px ${MONO}`, color: p.accent, spacing: '5px' });
+    ctx.font = `400 92px ${SERIF}`;
+    const lines = wrap(ctx, n.title, width, 5);
+    // The title and channel sit in the middle of the space between the
+    // heading and the footer, however long the title is.
+    const block = lines.length * 104 + (n.channel ? 70 : 0);
+    let y = 700 + Math.max(0, (H - 520 - 700 - block) / 2) + 76;
+    for (const line of lines) {
+      text(ctx, line, PAD, y, { font: `400 92px ${SERIF}`, color: p.ink, spacing: '-1px' });
+      y += 104;
+    }
+    if (n.channel) text(ctx, n.channel, PAD, y + 30, { font: `400 40px ${SANS}`, color: p.ink2 });
+    const cta = data.phase === 'nominations' ? 'Second the nomination' : data.phase === 'voting' ? 'Rate it on the ballot' : 'See the results';
+    footer(ctx, p, { lit, cta, host: data.host, slug: data.slug, note: data.closes });
+  } else if (data.kind === 'mine' && data.items && data.items.length) {
+    text(ctx, 'My', PAD, 440, { font: `400 170px ${SERIF}`, color: p.ink, spacing: '-4px' });
+    text(ctx, 'nominations', PAD, 600, { font: `italic 400 170px ${SERIF}`, color: p.ink, spacing: '-4px' });
+    let y = 740;
+    let shown = 0;
+    const total = data.items.reduce((sum, g) => sum + g.titles.length, 0);
+    for (const group of data.items) {
+      if (y > H - 600) break;
+      text(ctx, group.category.toUpperCase(), PAD, y, { font: `500 26px ${MONO}`, color: p.ink3, spacing: '4px' });
+      y += 62;
+      for (const title of group.titles) {
+        if (y > H - 560) break;
+        ctx.font = `400 50px ${SERIF}`;
+        for (const line of wrap(ctx, title, width, 2)) {
+          text(ctx, line, PAD, y, { font: `400 50px ${SERIF}`, color: p.ink });
+          y += 60;
+        }
+        y += 8;
+        shown += 1;
+      }
+      y += 34;
+    }
+    if (shown < total) {
+      text(ctx, `and ${total - shown} more`, PAD, y, { font: `italic 400 44px ${SERIF}`, color: p.ink2 });
+    }
+    footer(ctx, p, { lit, cta: data.phase === 'nominations' ? 'Nominate yours' : 'Rate the nominees', host: data.host, slug: data.slug, note: data.closes });
+  } else {
+    text(ctx, 'The best of', PAD, 560, { font: `400 150px ${SERIF}`, color: p.ink, spacing: '-4px' });
+    text(ctx, 'YouTube in', PAD, 720, { font: `400 150px ${SERIF}`, color: p.ink, spacing: '-4px' });
+    text(ctx, String(data.year), PAD, 880, { font: `italic 400 150px ${SERIF}`, color: p.ink, spacing: '-4px' });
+    ctx.font = `400 46px ${SERIF}`;
+    let y = 1020;
+    for (const line of wrap(ctx, 'Five categories, chosen by members. Every vote is a rating.', width, 3)) {
+      text(ctx, line, PAD, y, { font: `400 46px ${SERIF}`, color: p.ink2 });
+      y += 60;
+    }
+    const cta = data.phase === 'voting' ? 'Rate the nominees' : data.phase === 'results' || data.phase === 'counting' ? 'See the results' : 'Nominate yours';
+    footer(ctx, p, { lit, cta, host: data.host, slug: data.slug, note: data.closes });
+  }
+
+  return new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('The card could not be drawn'))), 'image/png'));
+}

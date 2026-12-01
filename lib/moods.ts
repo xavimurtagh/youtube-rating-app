@@ -4,14 +4,19 @@
  * enough people agree. Client-safe: no server imports.
  */
 
+// Roughly from gentle to intense, so the chips read as a scale.
 export const MOODS = [
   { key: 'calming', label: 'Calming' },
-  { key: 'funny', label: 'Funny' },
-  { key: 'mind-blowing', label: 'Mind-blowing' },
-  { key: 'moving', label: 'Moving' },
   { key: 'cosy', label: 'Cosy' },
-  { key: 'intense', label: 'Intense' },
+  { key: 'satisfying', label: 'Satisfying' },
+  { key: 'funny', label: 'Funny' },
+  { key: 'nostalgic', label: 'Nostalgic' },
+  { key: 'moving', label: 'Moving' },
   { key: 'thought-provoking', label: 'Thought-provoking' },
+  { key: 'mind-blowing', label: 'Mind-blowing' },
+  { key: 'adventurous', label: 'Adventurous' },
+  { key: 'intense', label: 'Intense' },
+  { key: 'eerie', label: 'Eerie' },
   { key: 'slow-burn', label: 'Slow burn' },
 ] as const
 

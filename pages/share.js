@@ -8,6 +8,7 @@ import { Loading, SignInPrompt } from '../components/Layout';
 import { useLibrary } from '../contexts/LibraryContext';
 import { cleanVideoId } from '../utils/videoUtils';
 import { formatDuration } from '../lib/format';
+import { currentPoll, phaseOf, pollName } from '../lib/polls';
 import { BRAND } from '../lib/brand';
 
 /** The first YouTube video in whatever was shared (apps put the link in different fields). */
@@ -35,6 +36,13 @@ export default function Share() {
   const [state, setState] = useState('idle'); // idle | saving | saved | error
   const [message, setMessage] = useState(null);
   const tried = useRef(false);
+  const [poll, setPoll] = useState(null);
+
+  // While nominations are open, a shared video can go straight to the poll.
+  useEffect(() => {
+    const p = currentPoll();
+    setPoll(p && phaseOf(p) === 'nominations' ? p : null);
+  }, []);
 
   const id = useMemo(() => (router.isReady ? sharedVideoId(router.query) : null), [router.isReady, router.query]);
 
@@ -135,6 +143,11 @@ export default function Share() {
                 </>
               )}
             </div>
+            {poll && (
+              <Link href={`/polls/${poll.slug}?nominate=${id}`} className="arrow-link">
+                Nominate it for {pollName(BRAND.name)} <span aria-hidden="true">→</span>
+              </Link>
+            )}
           </div>
         </div>
       </div>

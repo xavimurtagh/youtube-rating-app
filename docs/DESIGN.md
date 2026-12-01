@@ -70,7 +70,7 @@ Defined in `styles/globals.css`.
 | `--paper-2` | `#e9e3d8` | `#1c1a16` |
 | `--ink` | `#1a1815` | `#ece6da` |
 | `--ink-2` | `#534d45` | `#aaa295` |
-| `--ink-3` | `#857d72` | `#7b7369` |
+| `--ink-3` | `#6c655c` (AA on both papers) | `#8a8176` (AA) |
 | `--accent` | `#c0651e` | `#e29b4c` |
 | `--accent-text` | `#964b0f` (AA on paper) | `#e7a660` |
 | `--screen` | `#0e0d0b` (the player band is always dark) | `#0a0908` |

@@ -1,14 +1,26 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useSession } from 'next-auth/react';
 import Still from '../../../components/Still';
-import { Loading } from '../../../components/Layout';
+import SharePanel from '../../../components/SharePanel';
+import SocialMeta from '../../../components/SocialMeta';
+import { Consent, Loading } from '../../../components/Layout';
+import { useSignIn } from '../../../components/Human';
 import { useToast } from '../../../components/Toast';
-import { BallotCategory, NominationCategory, PhaseLine, StandingNote, ordinal, phaseLede } from '../../../components/Poll';
+import {
+  BallotCategory,
+  NominationCategory,
+  PhaseLine,
+  StandingNote,
+  nomineeLink,
+  ordinal,
+  phaseLede,
+} from '../../../components/Poll';
 import { cleanVideoId } from '../../../utils/videoUtils';
 import { POLLS, pollConfig, pollDay, pollName } from '../../../lib/polls';
+import { siteOrigin } from '../../../lib/site';
 import { BRAND } from '../../../lib/brand';
 
 export async function getStaticPaths() {
@@ -16,7 +28,7 @@ export async function getStaticPaths() {
 }
 
 export async function getStaticProps({ params }) {
-  return { props: { slug: params.slug } };
+  return { props: { slug: params.slug, origin: siteOrigin() } };
 }
 
 /** Before nominations open: the five categories, set like a programme's contents. */
@@ -34,8 +46,21 @@ function Contents({ categories }) {
   );
 }
 
-/** Arriving from a watch page with ?nominate=<id>: choose the category, one tap. */
-function Incoming({ id, categories, act, onClose, busy }) {
+/** The closing line on a story card. */
+function closesLine(poll) {
+  if (poll.phase === 'nominations') return `Nominations close ${pollDay(poll.votingAt, { lastDay: true })}`;
+  if (poll.phase === 'voting') return `Voting closes ${pollDay(poll.closesAt, { lastDay: true })}`;
+  if (poll.phase === 'upcoming') return `Nominations open ${pollDay(poll.opensAt)}`;
+  return `Results from ${pollDay(poll.publishedAt)}`;
+}
+
+/**
+ * Arriving from a shared link (?nominate=<id>, perhaps with &category=): the
+ * video, where it stands, and one tap to nominate or second it. Signed out,
+ * it offers sign-in and brings you straight back here.
+ */
+function Incoming({ id, categorySlug, categories, act, onClose, busy, signedIn, poll }) {
+  const signIn = useSignIn();
   const [video, setVideo] = useState(null);
   useEffect(() => {
     fetch('/api/video-details', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ videoIds: [id] }) })
@@ -43,21 +68,73 @@ function Incoming({ id, categories, act, onClose, busy }) {
       .then((b) => setVideo((b && b.videos && b.videos[0]) || null))
       .catch(() => {});
   }, [id]);
+
+  const suggested = categories.find((c) => c.slug === categorySlug) || null;
+  const entryIn = (c) => [...c.mine, ...c.entries].find((e) => e.videoId === id) || null;
+  const already = suggested && suggested.mine.some((e) => e.videoId === id);
+  const standing = suggested && entryIn(suggested);
+  const title = (video && video.found !== false && video.title) || standing?.title || 'This video';
+  const go = (c) => act('nominate', c, id).then((ok) => ok && onClose(c));
+
   return (
     <section className="incoming" aria-label="Nominate this video">
-      <Still id={id} title={video?.title} />
+      <Still id={id} title={title} />
       <div className="stack">
-        <p className="h3">{video?.title || 'This video'}</p>
-        <p className="prose">Which category is it for?</p>
-        <div className="chips">
-          {categories.map((c) => (
-            <button key={c.slug} type="button" className="chip" disabled={busy} onClick={() => act('nominate', c, id).then((ok) => ok && onClose())}>
-              {c.title}
+        <p className="dateline">
+          {pollName(BRAND.name)} · {poll.title}
+        </p>
+        <p className="h3">{title}</p>
+        {suggested && standing && !already && (
+          <p className="prose">
+            Nominated for <em>{suggested.title}</em>.{' '}
+            {standing.status === 'needs'
+              ? standing.needs === 1
+                ? 'One more nomination puts it on the ballot.'
+                : 'Two nominations put it on the ballot.'
+              : 'It’s on the ballot; seconding it helps keep it there.'}
+          </p>
+        )}
+        {already ? (
+          <p className="prose">You’ve nominated it in {suggested.title}. Thank you.</p>
+        ) : !signedIn ? (
+          <div className="poll-cta">
+            <button type="button" className="btn" onClick={() => signIn()}>
+              {suggested ? `Continue with Google to second it` : 'Continue with Google to nominate it'}
             </button>
-          ))}
-        </div>
-        <button type="button" className="textbtn" onClick={onClose}>
-          Not now
+            <Consent />
+          </div>
+        ) : suggested ? (
+          <>
+            <div>
+              <button type="button" className="btn" disabled={busy} onClick={() => go(suggested)}>
+                {standing ? `Second it in ${suggested.title}` : `Nominate it in ${suggested.title}`}
+              </button>
+            </div>
+            <p className="setting__desc">Or nominate it somewhere else:</p>
+            <div className="chips">
+              {categories
+                .filter((c) => c.slug !== suggested.slug)
+                .map((c) => (
+                  <button key={c.slug} type="button" className="chip" disabled={busy} onClick={() => go(c)}>
+                    {c.title}
+                  </button>
+                ))}
+            </div>
+          </>
+        ) : (
+          <>
+            <p className="prose">Which category is it for?</p>
+            <div className="chips">
+              {categories.map((c) => (
+                <button key={c.slug} type="button" className="chip" disabled={busy} onClick={() => go(c)}>
+                  {c.title}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+        <button type="button" className="textbtn" onClick={() => onClose(null)}>
+          {already ? 'Close' : 'Not now'}
         </button>
       </div>
     </section>
@@ -81,8 +158,8 @@ function Rules({ poll }) {
         </li>
         <li>
           <p>
-            Votes are ratings from one to ten. Ratings from accounts made in the poll’s last week, or with fewer than
-            ten ratings, are kept but not counted.
+            Votes are ratings from one to ten, and anyone with an account can take part from their first visit.
+            Nominations and votes from accounts made in the last week of each phase are kept but not counted.
           </p>
         </li>
         <li>
@@ -96,7 +173,7 @@ function Rules({ poll }) {
   );
 }
 
-export default function PollPage({ slug }) {
+export default function PollPage({ slug, origin: builtOrigin }) {
   const router = useRouter();
   const { status } = useSession();
   const toast = useToast();
@@ -105,8 +182,13 @@ export default function PollPage({ slug }) {
   const [error, setError] = useState(null);
   const [open, setOpen] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [sharing, setSharing] = useState(null); // 'poll' or '<category>:<videoId>'
+  const [origin, setOrigin] = useState(builtOrigin || '');
   const signedIn = status === 'authenticated';
   const incomingId = cleanVideoId(router.query.nominate);
+  const highlight = cleanVideoId(router.query.v);
+
+  useEffect(() => setOrigin(window.location.origin), []);
 
   const load = useCallback(() => {
     fetch(`/api/polls/${slug}`, { credentials: 'include' })
@@ -121,6 +203,13 @@ export default function PollPage({ slug }) {
   useEffect(() => {
     if (status !== 'loading') load();
   }, [status, load]);
+
+  // A shared ballot link (?v=<id>): bring that nominee into view.
+  useEffect(() => {
+    if (!view || !highlight) return;
+    const el = document.getElementById(`nominee-${highlight}`);
+    if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, [view, highlight]);
 
   const act = useCallback(
     async (kind, category, value) => {
@@ -150,17 +239,76 @@ export default function PollPage({ slug }) {
     [slug, toast]
   );
 
-  const closeIncoming = () => router.replace(`/polls/${slug}`, undefined, { shallow: true });
+  const closeIncoming = (category) => {
+    router.replace(`/polls/${slug}`, undefined, { shallow: true });
+    if (category) setTimeout(() => document.getElementById(category.slug)?.scrollIntoView({ behavior: 'smooth' }), 50);
+  };
 
   const name = pollName(BRAND.name);
   const poll = view?.poll;
+
+  const cardBase = useMemo(
+    () =>
+      poll && {
+        year: poll.year,
+        slug,
+        host: origin.replace(/^https?:\/\//, ''),
+        pollName: name,
+        phase: poll.phase,
+        closes: closesLine(poll),
+      },
+    [poll, slug, origin, name]
+  );
+
+  const mineForCard = useMemo(
+    () =>
+      (view?.categories || [])
+        .filter((c) => c.mine.length)
+        .map((c) => ({ category: c.title, titles: c.mine.map((e) => e.title) })),
+    [view]
+  );
+
+  const pollShareKind = mineForCard.length ? 'mine' : 'poll';
+
+  const renderShare = (entry, category) => (
+    <SharePanel
+      heading={entry.title}
+      note={
+        poll.phase === 'nominations'
+          ? 'For the creator and their fans: anyone who opens the link can second it in one tap.'
+          : 'Anyone who opens the link lands on it in the ballot.'
+      }
+      url={nomineeLink(origin, poll, category, entry.videoId)}
+      shareText={
+        poll.phase === 'nominations'
+          ? `“${entry.title}” is nominated for ${category.title} in ${name}. Second it:`
+          : `“${entry.title}” is on the ballot for ${category.title} in ${name}. Rate it:`
+      }
+      card={{ ...cardBase, kind: 'nominee', nominee: { title: entry.title, channel: entry.channel, category: category.title } }}
+      fileName={`${slug}-nominee-${entry.videoId}.png`}
+      onClose={() => setSharing(null)}
+    />
+  );
+
+  const onShare = (entry, category) => setSharing(`${category.slug}:${entry.videoId}`);
+
   const head = (
-    <Head>
-      <title>{`${name} ${config.year} — ${BRAND.name}`}</title>
-      <meta name="description" content={`${config.title}, chosen by members. Nominations ${pollDay(config.opensAt)}–${pollDay(config.votingAt, { lastDay: true })}.`} />
-      <meta property="og:title" content={`${name}: ${config.title.toLowerCase()}`} />
-      <meta property="og:description" content="Five categories, chosen by members. Every vote is a rating." />
-    </Head>
+    <>
+      <Head>
+        <title>{`${name} ${config.year} — ${BRAND.name}`}</title>
+        <meta
+          name="description"
+          content={`${config.title}, chosen by members. Nominations until ${pollDay(config.votingAt, { lastDay: true })}; voting until ${pollDay(config.closesAt, { lastDay: true })}.`}
+        />
+      </Head>
+      <SocialMeta
+        title={`${name}: ${config.title.toLowerCase()}`}
+        description="Five categories, chosen by members. Nominate the videos you loved this year, then rate the nominees."
+        url={builtOrigin ? `${builtOrigin}/polls/${slug}` : null}
+        image={builtOrigin ? `${builtOrigin}/api/og/poll?slug=${slug}` : `/api/og/poll?slug=${slug}`}
+        alt={`${name}: ${config.title}`}
+      />
+    </>
   );
 
   if (error && !view) {
@@ -184,6 +332,20 @@ export default function PollPage({ slug }) {
     <>
       {head}
       <div className="page">
+        {/* Arrived from a shared link: the video first, then the poll. */}
+        {nominating && incomingId && (
+          <Incoming
+            id={incomingId}
+            categorySlug={typeof router.query.category === 'string' ? router.query.category : null}
+            categories={view.categories}
+            act={act}
+            onClose={closeIncoming}
+            busy={busy}
+            signedIn={signedIn}
+            poll={poll}
+          />
+        )}
+
         <header className="poll-hero">
           <span className="poll-hero__year" aria-hidden="true">
             ’{String(poll.year).slice(2)}
@@ -195,22 +357,41 @@ export default function PollPage({ slug }) {
           <p className="lede">{phaseLede(poll)}</p>
           <PhaseLine poll={poll} />
           <StandingNote poll={poll} standing={view.standing} signedIn={signedIn} />
-          {phase === 'results' && (
-            <div>
+          <div className="poll-hero__actions">
+            {phase === 'results' && (
               <Link href={`/polls/${slug}/results`} className="btn">
                 See the results
               </Link>
-            </div>
-          )}
-          {view.admin && phase === 'counting' && (
-            <Link href={`/polls/${slug}/results`} className="arrow-link">
-              Preview the results (admins only) <span aria-hidden="true">→</span>
-            </Link>
-          )}
+            )}
+            <button type="button" className="arrow-link" onClick={() => setSharing(sharing === 'poll' ? null : 'poll')} aria-expanded={sharing === 'poll'}>
+              {pollShareKind === 'mine' ? 'Share your nominations' : 'Share the poll'} <span aria-hidden="true">↓</span>
+            </button>
+            {view.admin && phase === 'counting' && (
+              <Link href={`/polls/${slug}/results`} className="arrow-link">
+                Preview the results (admins only) <span aria-hidden="true">→</span>
+              </Link>
+            )}
+          </div>
         </header>
 
-        {nominating && signedIn && incomingId && (
-          <Incoming id={incomingId} categories={view.categories} act={act} onClose={closeIncoming} busy={busy} />
+        {sharing === 'poll' && (
+          <SharePanel
+            heading={pollShareKind === 'mine' ? 'Your nominations, as a card' : `${name} ${poll.year}`}
+            note={
+              pollShareKind === 'mine'
+                ? 'Post it to your story: friends who open the link can nominate theirs.'
+                : 'A card for your story, and the link for everywhere else.'
+            }
+            url={`${origin}/polls/${slug}`}
+            shareText={
+              pollShareKind === 'mine'
+                ? `My nominations for ${name}: the best of YouTube in ${poll.year}. What are yours?`
+                : `${name}: the best of YouTube in ${poll.year}, chosen by members.`
+            }
+            card={{ ...cardBase, kind: pollShareKind, items: mineForCard }}
+            fileName={`${slug}-${pollShareKind === 'mine' ? 'my-nominations' : 'poll'}.png`}
+            onClose={() => setSharing(null)}
+          />
         )}
 
         {phase === 'upcoming' && <Contents categories={view.categories} />}
@@ -228,6 +409,9 @@ export default function PollPage({ slug }) {
               act={act}
               busy={busy}
               admin={view.admin}
+              sharing={sharing}
+              onShare={onShare}
+              renderShare={renderShare}
             />
           ))}
 
@@ -235,11 +419,24 @@ export default function PollPage({ slug }) {
           <>
             {phase === 'voting' && (
               <p className="poll-aside">
-                Watch first, then rate. Only rate what you’ve seen: a rating here is the same as anywhere else.
+                Watch first, then rate. Only rate what you’ve seen: a rating here is the same as anywhere else. Tap
+                Save on any nominee to keep it for later.
               </p>
             )}
             {view.categories.map((c, i) => (
-              <BallotCategory key={c.slug} poll={poll} category={c} index={i} signedIn={signedIn} admin={view.admin} act={act} />
+              <BallotCategory
+                key={c.slug}
+                poll={poll}
+                category={c}
+                index={i}
+                signedIn={signedIn}
+                admin={view.admin}
+                act={act}
+                highlight={highlight}
+                sharing={sharing}
+                onShare={onShare}
+                renderShare={renderShare}
+              />
             ))}
           </>
         )}

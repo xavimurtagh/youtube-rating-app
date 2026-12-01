@@ -1,23 +1,26 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import Still from './Still';
 import RatingStrip from './RatingStrip';
 import { useSignIn } from './Human';
+import { Consent } from './Layout';
+import SaveButton from './SaveButton';
 import { useToast } from './Toast';
 import { useLibrary } from '../contexts/LibraryContext';
 import { cleanVideoId } from '../utils/videoUtils';
-import { durationSeconds, formatDuration, minutesLabel, spelled, withArticle } from '../lib/format';
-import { POLL_RULES, pollDay } from '../lib/polls';
+import { durationSeconds, minutesLabel, spelled, withArticle } from '../lib/format';
+import { POLL_RULES, currentPoll, phaseOf, pollDay, pollName } from '../lib/polls';
+import { BRAND } from '../lib/brand';
 
 const t = (d) => new Date(d).getTime();
 
 /** "01", "02": categories are numbered like a printed programme. */
 export const ordinal = (i) => String(i + 1).padStart(2, '0');
 
-/** "1–14 December" for a span inside one month, else "15 December – 15 January". */
+/** "4–31 Jan" for a span inside one month, else "1 Dec – 3 Jan": short, like a ticket. */
 function span(from, to) {
-  const a = pollDay(from);
-  const b = pollDay(to, { lastDay: true });
+  const a = pollDay(from, { short: true });
+  const b = pollDay(to, { lastDay: true, short: true });
   const [ad, am] = a.split(' ');
   const [bd, bm] = b.split(' ');
   return am === bm ? `${ad}–${bd} ${am}` : `${a} – ${b}`;
@@ -46,7 +49,7 @@ export function PhaseLine({ poll, now = Date.now() }) {
               {at != null && <span className="phases__now" style={{ left: `${at}%` }} />}
             </span>
             <span className="phases__name">{p.name}</span>
-            <span className="phases__dates">{p.to ? span(p.from, p.to) : `From ${pollDay(p.from)}`}</span>
+            <span className="phases__dates">{p.to ? span(p.from, p.to) : `From ${pollDay(p.from, { short: true })}`}</span>
           </li>
         );
       })}
@@ -83,13 +86,14 @@ export function StandingNote({ poll, standing, signedIn }) {
   }
   if (poll.phase === 'results' || poll.phase === 'counting') return null;
   if (!signedIn) {
+    // Most people arrive here from a shared link, signed out: one clear way in.
     return (
-      <p className="poll-note">
-        <button type="button" className="textbtn" onClick={() => signIn()}>
-          Sign in
-        </button>{' '}
-        to {poll.phase === 'nominations' ? 'nominate' : 'vote'}.
-      </p>
+      <div className="poll-cta">
+        <button type="button" className="btn" onClick={() => signIn()}>
+          {poll.phase === 'nominations' ? 'Continue with Google to nominate' : 'Continue with Google to vote'}
+        </button>
+        <Consent />
+      </div>
     );
   }
   if (!standing || standing.counts) return null;
@@ -97,14 +101,16 @@ export function StandingNote({ poll, standing, signedIn }) {
   if (standing.tooNew) {
     return (
       <p className="poll-note">
-        Your {what} are saved, but accounts made in the poll’s last week don’t count towards it.
+        Your {what} are saved, but accounts made in the last week of {poll.phase === 'nominations' ? 'nominations' : 'voting'} don’t
+        count towards the poll. It stops anyone flooding it with new accounts at the end.
       </p>
     );
   }
+  if (!standing.ratingsNeeded) return null;
   const n = standing.ratingsNeeded;
   return (
     <p className="poll-note">
-      Your {what} count once you’ve rated ten videos: {n === 1 ? 'one to go' : `${spelled(n)} to go`}.{' '}
+      Your {what} count once you’ve rated {spelled(poll.rules.minRatings)} videos: {n === 1 ? 'one to go' : `${spelled(n)} to go`}.{' '}
       <Link className="link" href="/diary?tab=history">
         Rate a few
       </Link>
@@ -156,7 +162,8 @@ function AdminTools({ entry, onModerate }) {
 }
 
 function lengthOf(e) {
-  return formatDuration(e.duration);
+  const seconds = durationSeconds(e.duration);
+  return seconds ? minutesLabel(seconds) : null;
 }
 
 /** Your 8s and above that fit this category and the poll's year. */
@@ -251,7 +258,7 @@ function NominatePanel({ poll, category, taken, onNominate, onClose, busy }) {
 }
 
 /** Your three nominations in a category, as three frames waiting to be filled. */
-function Slots({ category, open, onOpen, onWithdraw, busy }) {
+function Slots({ category, open, onOpen, onWithdraw, onShare, busy }) {
   const slots = Array.from({ length: POLL_RULES.nominationsPerCategory }, (_, i) => category.mine[i] || null);
   const free = slots.findIndex((s) => !s);
   return (
@@ -264,9 +271,16 @@ function Slots({ category, open, onOpen, onWithdraw, busy }) {
             </Link>
             <span className="slot__title">{e.title}</span>
             <Status entry={e} />
-            <button type="button" className="textbtn" disabled={busy} onClick={() => onWithdraw(e.videoId)}>
-              Withdraw
-            </button>
+            <span className="row__actions">
+              {onShare && (
+                <button type="button" className="textbtn" onClick={() => onShare(e)}>
+                  Share
+                </button>
+              )}
+              <button type="button" className="textbtn" disabled={busy} onClick={() => onWithdraw(e.videoId)}>
+                Withdraw
+              </button>
+            </span>
           </li>
         ) : (
           <li key={`empty-${i}`} className="slot">
@@ -288,11 +302,37 @@ function Slots({ category, open, onOpen, onWithdraw, busy }) {
   );
 }
 
+/** Where a nominee's share link should take people: to second it, or to its place on the ballot. */
+export function nomineeLink(origin, poll, category, videoId) {
+  return poll.phase === 'nominations'
+    ? `${origin}/polls/${poll.slug}?nominate=${videoId}&category=${category.slug}`
+    : `${origin}/polls/${poll.slug}?v=${videoId}`;
+}
+
+/** Save and Share, under a nominee. */
+function NomineeActions({ entry, onShare }) {
+  return (
+    <span className="row__actions">
+      <SaveButton video={{ id: entry.videoId, title: entry.title, channel: entry.channel }} source="poll" />
+      {onShare && (
+        <button type="button" className="textbtn" onClick={() => onShare(entry)}>
+          Share
+        </button>
+      )}
+    </span>
+  );
+}
+
 /** A category during nominations: your three, then everyone else's to second. */
-export function NominationCategory({ poll, category, index, signedIn, open, onToggle, act, busy, admin }) {
+export function NominationCategory({ poll, category, index, signedIn, open, onToggle, act, busy, admin, sharing, onShare, renderShare }) {
   const signIn = useSignIn();
   const taken = useMemo(() => new Set([...category.mine, ...category.entries.filter((e) => e.mine)].map((e) => e.videoId)), [category]);
   const full = category.mine.length >= POLL_RULES.nominationsPerCategory;
+  // Signed out, "Second it" signs you in and brings you back ready to confirm.
+  const secondAfterSignIn = (e) =>
+    signIn({ callbackUrl: `${window.location.origin}/polls/${poll.slug}?nominate=${e.videoId}&category=${category.slug}` });
+  const share = (e) => onShare && onShare(e, category);
+  const isSharing = (e) => sharing === `${category.slug}:${e.videoId}`;
 
   return (
     <section className="ballot-cat" id={category.slug}>
@@ -303,53 +343,62 @@ export function NominationCategory({ poll, category, index, signedIn, open, onTo
       </header>
 
       <div className="ballot-cat__body">
-        {signedIn ? (
-          <>
-            <Slots category={category} open={open} onOpen={onToggle} onWithdraw={(id) => act('withdraw', category, id)} busy={busy} />
-            {open && !full && (
-              <NominatePanel
-                poll={poll}
-                category={category}
-                taken={taken}
-                busy={busy}
-                onClose={onToggle}
-                onNominate={(v) => act('nominate', category, v)}
-              />
-            )}
-          </>
-        ) : (
-          <p className="prose">
-            <button type="button" className="textbtn" onClick={() => signIn()}>
-              Sign in
-            </button>{' '}
-            to nominate up to three.
-          </p>
+        <Slots
+          category={category}
+          open={open}
+          onOpen={signedIn ? onToggle : () => signIn()}
+          onWithdraw={(id) => act('withdraw', category, id)}
+          onShare={share}
+          busy={busy}
+        />
+        {category.mine.filter(isSharing).map((e) => (
+          <div key={`share-${e.videoId}`}>{renderShare(e, category)}</div>
+        ))}
+        {signedIn && open && !full && (
+          <NominatePanel
+            poll={poll}
+            category={category}
+            taken={taken}
+            busy={busy}
+            onClose={onToggle}
+            onNominate={(v) => act('nominate', category, v)}
+          />
         )}
 
         {category.entries.length > 0 && (
           <div className="ballot-cat__others">
             <h3 className="ballot-cat__sub">Nominated by others</h3>
+            <p className="ballot-cat__hint">Second one you loved: two nominations put a video on the ballot.</p>
             <div className="rows">
               {category.entries.map((e) => (
-                <div key={e.videoId} className="row row--compact" data-removed={e.removed || undefined}>
-                  <Link href={`/watch/${e.videoId}`} aria-label={e.title}>
-                    <Still id={e.videoId} title={e.title} size="sm" />
-                  </Link>
-                  <span className="row__body">
-                    <Link href={`/watch/${e.videoId}`} className="row__title">
-                      {e.title}
+                <div key={e.videoId} className="row-group">
+                  <div className="row row--compact" data-removed={e.removed || undefined}>
+                    <Link href={`/watch/${e.videoId}`} aria-label={e.title}>
+                      <Still id={e.videoId} title={e.title} size="sm" />
                     </Link>
-                    <span className="row__sub">{[e.channel, lengthOf(e)].filter(Boolean).join(' · ')}</span>
-                    <Status entry={e} />
-                    {admin && <AdminTools entry={e} onModerate={(x, a) => act(a, category, x)} />}
-                  </span>
-                  <span className="row__end">
-                    {signedIn && !e.mine && !full && (
-                      <button type="button" className="btn btn--small btn--ghost" disabled={busy} onClick={() => act('nominate', category, e.videoId)}>
-                        Second it
-                      </button>
-                    )}
-                  </span>
+                    <span className="row__body">
+                      <Link href={`/watch/${e.videoId}`} className="row__title">
+                        {e.title}
+                      </Link>
+                      <span className="row__sub">{[e.channel, lengthOf(e)].filter(Boolean).join(' · ')}</span>
+                      <Status entry={e} />
+                      <NomineeActions entry={e} onShare={share} />
+                      {admin && <AdminTools entry={e} onModerate={(x, a) => act(a, category, x)} />}
+                    </span>
+                    <span className="row__end">
+                      {!e.mine && !full && (
+                        <button
+                          type="button"
+                          className="btn btn--small btn--ghost"
+                          disabled={busy}
+                          onClick={() => (signedIn ? act('nominate', category, e.videoId) : secondAfterSignIn(e))}
+                        >
+                          Second it
+                        </button>
+                      )}
+                    </span>
+                  </div>
+                  {isSharing(e) && renderShare(e, category)}
                 </div>
               ))}
             </div>
@@ -361,7 +410,7 @@ export function NominationCategory({ poll, category, index, signedIn, open, onTo
 }
 
 /** A category's ballot: every nominee with the rating strip. Your rating is your vote. */
-export function BallotCategory({ poll, category, index, signedIn, admin, act }) {
+export function BallotCategory({ poll, category, index, signedIn, admin, act, highlight, sharing, onShare, renderShare }) {
   const lib = useLibrary();
   const toast = useToast();
   const signIn = useSignIn();
@@ -408,7 +457,13 @@ export function BallotCategory({ poll, category, index, signedIn, admin, act }) 
               const mine = lib.ratingOf(e.videoId);
               const s = durationSeconds(e.duration);
               return (
-                <div key={e.videoId} className="row ballot-row" data-removed={e.removed || undefined}>
+                <div key={e.videoId} className="row-group">
+                <div
+                  id={`nominee-${e.videoId}`}
+                  className="row ballot-row"
+                  data-removed={e.removed || undefined}
+                  data-highlight={highlight === e.videoId || undefined}
+                >
                   <Link href={`/watch/${e.videoId}`} aria-label={e.title}>
                     <Still id={e.videoId} title={e.title} size="sm" />
                   </Link>
@@ -417,6 +472,7 @@ export function BallotCategory({ poll, category, index, signedIn, admin, act }) 
                       {e.title}
                     </Link>
                     <span className="row__sub">{[e.channel, s ? minutesLabel(s) : null].filter(Boolean).join(' · ')}</span>
+                    <NomineeActions entry={e} onShare={onShare ? (x) => onShare(x, category) : null} />
                     {admin && <AdminTools entry={e} onModerate={(x, a) => act(a, category, x)} />}
                   </span>
                   <span className="row__end">
@@ -426,6 +482,8 @@ export function BallotCategory({ poll, category, index, signedIn, admin, act }) 
                       <RatingStrip value={mine} onChange={(score) => vote(e, score)} size="sm" label={`Rate ${e.title}`} />
                     )}
                   </span>
+                </div>
+                {sharing === `${category.slug}:${e.videoId}` && renderShare && renderShare(e, category)}
                 </div>
               );
             })}
@@ -487,6 +545,36 @@ export function ResultsCategory({ category, index }) {
           <p className="prose">Not enough counted ratings to name a winner here this year.</p>
         </div>
       )}
+    </section>
+  );
+}
+
+/** One line about the poll, while there is one: a programme note, not a banner. */
+export function PollNote() {
+  const [note, setNote] = useState(null);
+  useEffect(() => {
+    const poll = currentPoll();
+    if (!poll) return;
+    const phase = phaseOf(poll);
+    const line = {
+      upcoming: `Nominations open on ${pollDay(poll.opensAt)}. Start thinking about your favourites of ${poll.year}.`,
+      nominations: `Nominations are open until ${pollDay(poll.votingAt, { lastDay: true })}. What were your favourites of ${poll.year}?`,
+      voting: `Voting is open until ${pollDay(poll.closesAt, { lastDay: true })}. Rate the nominees you’ve seen.`,
+      counting: `Voting has closed. The results are out on ${pollDay(poll.publishedAt)}.`,
+      results: `The results are in: the best of ${poll.year}, as members rated it.`,
+    }[phase];
+    const action = { upcoming: 'See the categories', nominations: 'Nominate', voting: 'Your ballot', counting: 'The ballot', results: 'The results' }[phase];
+    const href = phase === 'results' ? `/polls/${poll.slug}/results` : `/polls/${poll.slug}`;
+    setNote({ line, action, href, name: `${pollName(BRAND.name)} ${poll.year}` });
+  }, []);
+  if (!note) return null;
+  return (
+    <section className="section poll-line">
+      <p className="dateline">{note.name}</p>
+      <p className="poll-line__text">{note.line}</p>
+      <Link href={note.href} className="arrow-link">
+        {note.action} <span aria-hidden="true">→</span>
+      </Link>
     </section>
   );
 }

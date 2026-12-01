@@ -312,9 +312,18 @@ export default function Saved() {
                 </article>
               ) : (
                 <p className="lede minutes__none">
-                  {shortest
-                    ? `Nothing fits in ${spelled(minutes)} minutes${mood ? ` that’s ${moodLabel(mood).toLowerCase()}` : ''}. The shortest is ${minutesLabel(shortest.seconds)}.`
-                    : 'Nothing here has a known length yet. Lengths arrive within a day.'}
+                  {shortest ? (
+                    <>
+                      Nothing {mood ? `${moodLabel(mood).toLowerCase()} ` : ''}fits in {spelled(minutes)} minutes. The
+                      closest is{' '}
+                      <Link className="link" href={`/watch/${shortest.id}`}>
+                        {shortest.title}
+                      </Link>
+                      , at {minutesLabel(shortest.seconds)}.
+                    </>
+                  ) : (
+                    'Nothing here has a known length yet. Lengths arrive within a day.'
+                  )}
                 </p>
               )}
             </section>

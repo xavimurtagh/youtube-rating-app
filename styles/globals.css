@@ -51,7 +51,7 @@
   --paper-2: #e9e3d8;
   --ink: #1a1815;
   --ink-2: #534d45;
-  --ink-3: #857d72;
+  --ink-3: #6c655c;
   --rule: rgba(26, 24, 21, 0.13);
   --rule-2: rgba(26, 24, 21, 0.3);
   --accent: #c0651e;
@@ -72,7 +72,7 @@
   --paper-2: #1c1a16;
   --ink: #ece6da;
   --ink-2: #aaa295;
-  --ink-3: #7b7369;
+  --ink-3: #8a8176;
   --rule: rgba(236, 230, 218, 0.11);
   --rule-2: rgba(236, 230, 218, 0.27);
   --accent: #e29b4c;
@@ -93,7 +93,7 @@
     --paper-2: #1c1a16;
     --ink: #ece6da;
     --ink-2: #aaa295;
-    --ink-3: #7b7369;
+    --ink-3: #8a8176;
     --rule: rgba(236, 230, 218, 0.11);
     --rule-2: rgba(236, 230, 218, 0.27);
     --accent: #e29b4c;
@@ -2347,6 +2347,13 @@ a.row:hover .row__title {
   color: var(--ink-2);
 }
 
+.poll-cta {
+  display: grid;
+  justify-items: start;
+  gap: var(--s-3);
+  margin-top: var(--s-2);
+}
+
 .poll-note .textbtn {
   font-family: var(--serif);
   font-size: inherit;
@@ -2675,6 +2682,10 @@ a.row:hover .row__title {
   border-bottom: 1px solid var(--rule);
 }
 
+.page > .incoming:first-child {
+  margin-top: var(--s-6);
+}
+
 .ballot-row {
   grid-template-columns: 112px minmax(0, 1fr) auto;
 }
@@ -2702,6 +2713,113 @@ a.row:hover .row__title {
   color: var(--ink-2);
   font-size: 0.95rem;
   text-wrap: pretty;
+}
+
+/* Sharing: a story card beside the link, opened in place. */
+.poll-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3) var(--s-6);
+}
+
+.share-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
+  gap: var(--s-6);
+  align-items: start;
+  margin: var(--s-4) 0 var(--s-6);
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--ink);
+  animation: rise 0.35s var(--ease);
+}
+
+.share-panel__card {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
+  border: 1px solid var(--rule-2);
+  border-radius: var(--radius);
+  background: var(--paper-2);
+}
+
+.share-panel__card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: develop 0.9s var(--ease);
+}
+
+.share-panel__drawing {
+  padding: var(--s-4);
+  font-family: var(--serif);
+  font-style: italic;
+  text-align: center;
+  color: var(--ink-3);
+}
+
+.share-panel__text {
+  display: grid;
+  gap: var(--s-3);
+  align-content: start;
+  justify-items: start;
+  min-width: 0;
+}
+
+.share-panel__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+  margin-top: var(--s-2);
+}
+
+.share-panel__url {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s-1) var(--s-3);
+  max-width: 100%;
+}
+
+.share-panel__url .meta {
+  overflow-wrap: anywhere;
+}
+
+.row-group > .share-panel {
+  margin: 0;
+  padding-bottom: var(--s-5);
+  border-bottom: 1px solid var(--rule);
+}
+
+.row__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-1) var(--s-5);
+  margin-top: 4px;
+}
+
+.ballot-cat__hint {
+  margin: calc(-1 * var(--s-2)) 0 var(--s-3);
+  font-size: var(--t-small);
+  color: var(--ink-2);
+}
+
+/* Arrived from a shared link: an amber mark beside that nominee. */
+.ballot-row[data-highlight] {
+  position: relative;
+}
+
+.ballot-row[data-highlight]::before {
+  content: '';
+  position: absolute;
+  left: calc(-1 * var(--s-4));
+  top: var(--s-4);
+  bottom: var(--s-4);
+  width: 2px;
+  background: var(--accent);
 }
 
 /* Results: the members' choice, large; then the runners-up. */
@@ -3150,6 +3268,15 @@ a.row:hover .row__title {
 
   .winner__score .score__n {
     font-size: 2.8rem;
+  }
+
+  .share-panel {
+    grid-template-columns: minmax(0, 132px) minmax(0, 1fr);
+    gap: var(--s-4);
+  }
+
+  .ballot-row[data-highlight]::before {
+    left: calc(-1 * var(--s-3));
   }
 }
 

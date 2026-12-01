@@ -187,17 +187,17 @@ const SAVED = [
   ['friendsr711', 'The Engineering of the SR-71 Blackbird', 'Real Engineering', 'PT21M9S', 2, ['mind-blowing'], ['Theo Lindqvist'], 8.8],
   ['comm0000001', 'Why Rockets Are So Loud', 'Real Engineering', 'PT12M18S', 3, ['mind-blowing'], [], 9.0],
   ['saved000001', 'Bob Ross - Island in the Wilderness (Season 29 Episode 1)', 'Bob Ross', 'PT26M47S', 4, ['calming', 'cosy'], ['Ines Halloran'], 8.6],
-  ['saved000002', 'Primitive Technology: Tiled Roof Hut', 'Primitive Technology', 'PT11M2S', 6, ['calming'], [], 8.7],
+  ['saved000002', 'Primitive Technology: Tiled Roof Hut', 'Primitive Technology', 'PT11M2S', 6, ['satisfying', 'calming'], [], 8.7],
   ['saved000003', 'Japanese Breakfast: Tiny Desk Concert', 'NPR Music', 'PT16M2S', 8, ['cosy', 'moving'], ['Ines Halloran', 'Maya Chen'], 8.4],
   ['saved000004', 'Who’s Afraid of Modern Art?', 'Jacob Geller', 'PT28M14S', 9, ['thought-provoking'], [], 8.9],
   ['saved000005', 'In Search of a Flat Earth', 'Folding Ideas', 'PT37M23S', 12, ['funny', 'thought-provoking'], ['Sam Okafor'], 8.8],
-  ['saved000006', 'Disney’s FastPass: A Complicated History', 'Defunctland', 'PT1H49M45S', 15, ['funny'], [], 9.2],
+  ['saved000006', 'Disney’s FastPass: A Complicated History', 'Defunctland', 'PT1H49M45S', 15, ['nostalgic', 'funny'], [], 9.2],
   ['saved000007', 'The Marvel Symphonic Universe', 'Every Frame a Painting', 'PT13M15S', 18, [], [], 8.5],
   ['saved000008', 'Fred again.. | Boiler Room London', 'Boiler Room', 'PT1H0M31S', 21, ['intense'], ['Theo Lindqvist'], 8.3],
   ['catstables1', 'Why Cats Push Things Off Tables', 'SciShow', 'PT4M58S', 25, ['funny'], [], 7.6],
 ];
 const seconds = (iso) => { const m = /PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(iso); return (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0); };
-const MOOD_WORDS = { calming: 'calming', funny: 'funny', 'mind-blowing': 'mind-blowing', moving: 'moving', cosy: 'cosy', intense: 'intense', 'thought-provoking': 'thought-provoking', 'slow-burn': 'slow burn' };
+const MOOD_WORDS = { calming: 'calming', cosy: 'cosy', satisfying: 'satisfying', funny: 'funny', nostalgic: 'nostalgic', moving: 'moving', 'thought-provoking': 'thought-provoking', 'mind-blowing': 'mind-blowing', adventurous: 'adventurous', intense: 'intense', eerie: 'eerie', 'slow-burn': 'slow burn' };
 const moodLineOf = (moods) => (moods.length === 0 ? null : moods.length === 1 ? `Mostly ${MOOD_WORDS[moods[0]]}` : `${MOOD_WORDS[moods[0]][0].toUpperCase()}${MOOD_WORDS[moods[0]].slice(1)} and ${MOOD_WORDS[moods[1]]}`);
 const SAVED_ITEMS = SAVED.map(([id, title, channel, duration, d, moods, friends, likely]) => ({
   id, title, channel, duration, seconds: seconds(duration), publishedAt: '2026-01-01', savedAt: daysAgo(d), source: 'card',
@@ -208,7 +208,7 @@ for (const [id, title, channel, duration] of SAVED) if (!V[id]) V[id] = [title, 
 // The poll. Real videos with sample dates, so the layouts can be judged.
 const POLL = {
   slug: '2026', title: 'The best of YouTube in 2026', year: 2026,
-  opensAt: '2026-12-01T00:00:00Z', votingAt: '2026-12-15T00:00:00Z', closesAt: '2027-01-01T00:00:00Z', publishedAt: '2027-01-15T12:00:00Z',
+  opensAt: '2026-12-01T00:00:00Z', votingAt: '2027-01-04T00:00:00Z', closesAt: '2027-02-01T00:00:00Z', publishedAt: '2027-02-08T12:00:00Z',
   eligibleFrom: '2026-01-01T00:00:00Z', eligibleUntil: '2027-01-01T00:00:00Z',
   rules: { nominationsPerCategory: 3, nominationsToBallot: 2, minAccountDays: 7, minRatings: 10, priorWeight: 5, minCountedRatings: 5, runnersUp: 4 },
 };
@@ -257,20 +257,24 @@ const BALLOT = {
 };
 // Ballot videos the sample member has rated (the strip shows them).
 const VOTED = [
-  ['essay000001', NV.essay000001[0], NV.essay000001[1], 9, '2026-12-16T20:00:00Z'],
-  ['khruangbin1', NV.khruangbin1[0], NV.khruangbin1[1], 10, '2026-12-17T21:00:00Z'],
-  ['tinydesk001', NV.tinydesk001[0], NV.tinydesk001[1], 8, '2026-12-17T21:30:00Z'],
-  ['neuralnet01', NV.neuralnet01[0], NV.neuralnet01[1], 9, '2026-12-18T19:00:00Z'],
+  ['essay000001', NV.essay000001[0], NV.essay000001[1], 9, '2027-01-05T20:00:00Z'],
+  ['khruangbin1', NV.khruangbin1[0], NV.khruangbin1[1], 10, '2027-01-06T21:00:00Z'],
+  ['tinydesk001', NV.tinydesk001[0], NV.tinydesk001[1], 8, '2027-01-06T21:30:00Z'],
+  ['neuralnet01', NV.neuralnet01[0], NV.neuralnet01[1], 9, '2027-01-08T19:00:00Z'],
 ];
-const pollView = (phase) => ({
+const ADMIN_EXTRA = (e, i) => ({ entryId: `entry-${e.videoId}`, removed: false, nominations: 2 + (i % 3), counted: 1 + (i % 3), flagged: e.videoId === 'boiler00001' });
+const pollView = (phase, { signedIn = true, admin = false } = {}) => ({
   poll: { ...POLL, phase },
-  admin: false,
-  standing: { ratingCount: 14, counts: true, tooNew: false, ratingsNeeded: 0, countsFrom: '2026-10-01T00:00:00Z' },
-  categories: CATS.map(([slug, title, blurb, maxSeconds]) => ({
-    slug, title, blurb, maxSeconds, minSeconds: null,
-    mine: phase === 'nominations' ? NOMINATIONS[slug].mine : [],
-    entries: phase === 'upcoming' ? [] : phase === 'nominations' ? NOMINATIONS[slug].entries : BALLOT[slug].map(ballot),
-  })),
+  admin,
+  standing: signedIn ? { ratingCount: 14, counts: true, tooNew: false, ratingsNeeded: 0, countsFrom: '2026-10-01T00:00:00Z' } : null,
+  categories: CATS.map(([slug, title, blurb, maxSeconds]) => {
+    const entries = phase === 'upcoming' ? [] : phase === 'nominations' ? NOMINATIONS[slug].entries : BALLOT[slug].map(ballot);
+    return {
+      slug, title, blurb, maxSeconds, minSeconds: null,
+      mine: phase === 'nominations' && signedIn ? NOMINATIONS[slug].mine : [],
+      entries: admin ? entries.map((e, i) => ({ ...e, ...ADMIN_EXTRA(e, i) })) : entries,
+    };
+  }),
 });
 const RESULTS = {
   poll: { ...POLL, phase: 'results' }, ready: true, preview: false, countedRatings: 1284,
@@ -294,7 +298,7 @@ const SEARCH = {
 };
 
 // ---------- routing ----------
-async function wire(context, { signedIn = true, ratedCount = 14, locked = false, phase = 'upcoming', sealed = false, voted = false, savedEmpty = false }) {
+async function wire(context, { signedIn = true, ratedCount = 14, locked = false, phase = 'upcoming', sealed = false, voted = false, savedEmpty = false, admin = false }) {
   const SESSION = signedIn ? { user: { name: 'Alex Moreau', email: 'alex@example.com', image: null }, expires: '2099-01-01T00:00:00.000Z' } : {};
   // Registered first: Playwright gives later routes priority, so the specific
   // stubs below override this catch-all block.
@@ -329,7 +333,7 @@ async function wire(context, { signedIn = true, ratedCount = 14, locked = false,
     }
     if (p === '/api/moods') return json({ myMoods: ['funny'], moods: [{ mood: 'funny', share: 0.71, count: 12 }], moodLine: 'Mostly funny' });
     if (p === '/api/human') return json({ ok: true, skipped: true });
-    if (p === '/api/polls/2026') return json(pollView(phase));
+    if (p === '/api/polls/2026') return json(pollView(phase, { signedIn, admin }));
     if (p === '/api/polls/2026/nominate') return json(pollView('nominations'));
     if (p === '/api/polls/2026/results') return json(RESULTS);
     if (p === '/api/me') return json({ id: 'u-me', name: 'Alex Moreau', avatar: null, bio: null });
@@ -398,16 +402,32 @@ const SCENARIOS = {
   'poll-nominate-open': { path: '/polls/2026', theme: 'light', phase: 'nominations', clock: '2026-12-05T18:00:00Z', wait: '.slots', act: async (page) => { await page.click('#video-essay .slot__empty:not([disabled])'); await page.waitForSelector('.nominate'); } },
   'poll-incoming': { path: '/polls/2026?nominate=mine0000001', theme: 'light', phase: 'nominations', clock: '2026-12-05T18:00:00Z', wait: '.incoming' },
   'poll-nominations-mobile': { path: '/polls/2026', theme: 'light', phase: 'nominations', clock: '2026-12-05T18:00:00Z', wait: '.slots', mobile: true },
-  'poll-voting': { path: '/polls/2026', theme: 'light', phase: 'voting', voted: true, clock: '2026-12-20T18:00:00Z', wait: '.ballot-row' },
-  'poll-voting-dark': { path: '/polls/2026', theme: 'dark', phase: 'voting', voted: true, clock: '2026-12-20T18:00:00Z', wait: '.ballot-row' },
-  'poll-voting-mobile': { path: '/polls/2026', theme: 'dark', phase: 'voting', voted: true, clock: '2026-12-20T18:00:00Z', wait: '.ballot-row', mobile: true },
-  'poll-results': { path: '/polls/2026/results', theme: 'light', clock: '2027-01-16T18:00:00Z', wait: '.winner' },
-  'poll-results-dark': { path: '/polls/2026/results', theme: 'dark', clock: '2027-01-16T18:00:00Z', wait: '.winner' },
-  'poll-results-mobile': { path: '/polls/2026/results', theme: 'light', clock: '2027-01-16T18:00:00Z', wait: '.winner', mobile: true },
+  'poll-voting': { path: '/polls/2026', theme: 'light', phase: 'voting', voted: true, clock: '2027-01-12T18:00:00Z', wait: '.ballot-row' },
+  'poll-voting-dark': { path: '/polls/2026', theme: 'dark', phase: 'voting', voted: true, clock: '2027-01-12T18:00:00Z', wait: '.ballot-row' },
+  'poll-voting-mobile': { path: '/polls/2026', theme: 'dark', phase: 'voting', voted: true, clock: '2027-01-12T18:00:00Z', wait: '.ballot-row', mobile: true },
+  'poll-results': { path: '/polls/2026/results', theme: 'light', clock: '2027-02-10T18:00:00Z', wait: '.winner' },
+  'poll-results-dark': { path: '/polls/2026/results', theme: 'dark', clock: '2027-02-10T18:00:00Z', wait: '.winner' },
+  'poll-results-mobile': { path: '/polls/2026/results', theme: 'light', clock: '2027-02-10T18:00:00Z', wait: '.winner', mobile: true },
   'watch-moods': { path: '/watch/mine0000001', theme: 'light', wait: '.tags' },
   'watch-nominate': { path: '/watch/mine0000001', theme: 'dark', clock: '2026-12-05T18:00:00Z', wait: '.next--poll' },
-  'watch-sealed': { path: '/watch/essay000001', theme: 'light', sealed: true, clock: '2026-12-20T18:00:00Z', wait: '.watch__poll' },
+  'watch-sealed': { path: '/watch/essay000001', theme: 'light', sealed: true, clock: '2027-01-12T18:00:00Z', wait: '.watch__poll' },
   'today-december': { path: '/', theme: 'light', history: true, clock: '2026-12-05T18:00:00Z', wait: '.poll-line' },
+  // Outreach: what people arriving from a shared link see.
+  'landing-poll': { path: '/', signedIn: false, theme: 'light', clock: '2026-12-05T18:00:00Z', wait: '.poll-line' },
+  'poll-signed-out': { path: '/polls/2026', signedIn: false, theme: 'light', phase: 'nominations', clock: '2026-12-05T18:00:00Z', wait: '.poll-cta' },
+  'poll-signed-out-mobile': { path: '/polls/2026', signedIn: false, theme: 'dark', phase: 'nominations', clock: '2026-12-05T18:00:00Z', wait: '.poll-cta', mobile: true },
+  'poll-deeplink': { path: '/polls/2026?nominate=essay000002&category=video-essay', theme: 'light', phase: 'nominations', clock: '2026-12-05T18:00:00Z', wait: '.incoming' },
+  'poll-deeplink-out': { path: '/polls/2026?nominate=essay000002&category=video-essay', signedIn: false, theme: 'light', phase: 'nominations', clock: '2026-12-05T18:00:00Z', wait: '.incoming', mobile: true },
+  'poll-share-mine': { path: '/polls/2026', theme: 'light', phase: 'nominations', clock: '2026-12-05T18:00:00Z', wait: '.slots', act: async (page) => { await page.click('.poll-hero__actions .arrow-link'); await page.waitForSelector('.share-panel__card img', { timeout: 20000 }); } },
+  'poll-share-nominee': { path: '/polls/2026', theme: 'dark', phase: 'nominations', clock: '2026-12-05T18:00:00Z', wait: '.slots', act: async (page) => { await page.click('#explainer .row-group:first-child .row__actions button:last-child'); await page.waitForSelector('.share-panel__card img', { timeout: 20000 }); } },
+  'poll-ballot-link': { path: '/polls/2026?v=khruangbin1', theme: 'light', phase: 'voting', voted: true, clock: '2027-01-12T18:00:00Z', wait: '.ballot-row[data-highlight]' },
+  'poll-admin': { path: '/polls/2026', theme: 'light', phase: 'nominations', admin: true, clock: '2026-12-05T18:00:00Z', wait: '.admin-tools' },
+  'share-nominate': { path: '/share?text=https%3A%2F%2Fyoutu.be%2Fsaved000002', theme: 'light', clock: '2026-12-05T18:00:00Z', wait: '.share', mobile: true },
+  'saved-under5': { path: '/saved', theme: 'light', wait: '.minutes__pick', act: async (page) => { await page.click('.filters__row:first-child .chip:first-child'); await page.waitForTimeout(400); } },
+  // Personas, for the write-up.
+  'persona-hannah': { path: '/saved', theme: 'light', mobile: true, wait: '.minutes__pick', act: async (page) => { await page.selectOption('#minutes', '15'); await page.click('.filters__row:nth-child(2) .chip:nth-child(2)'); await page.waitForTimeout(400); } },
+  'persona-tom': { path: '/saved', theme: 'light', wait: '.minutes__pick', act: async (page) => { await page.click('.filters__row:first-child .chip:last-child'); await page.click('.saved-head .segmented button:nth-child(3)'); await page.waitForTimeout(400); } },
+  'persona-ines': { path: '/polls/2026', theme: 'dark', phase: 'voting', voted: true, clock: '2027-01-12T18:00:00Z', wait: '.ballot-row' },
   'landing-mobile': { path: '/', signedIn: false, theme: 'light', wait: '.welcome', mobile: true },
   'today-mobile': { path: '/', theme: 'light', history: true, wait: '.feature', mobile: true },
   'watch-mobile': { path: '/watch/kurosawa001', theme: 'dark', why: true, wait: '.watch', mobile: true },
@@ -441,6 +461,20 @@ const SCENARIOS = {
       await page.waitForTimeout(600);
       const file = path.join(OUT, `${name}${DSF > 1 ? '@2x' : ''}.png`);
       await page.screenshot({ path: file, fullPage: !sc.mobile || process.env.SHOTS_FULL === '1' });
+      // A story card drawn on the page is saved at full size too.
+      const card = await page
+        .evaluate(() => {
+          // Copied through a canvas: the page's CSP rightly won't let it fetch blob: URLs.
+          const img = document.querySelector('.share-panel__card img');
+          if (!img || !img.naturalWidth) return null;
+          const c = document.createElement('canvas');
+          c.width = img.naturalWidth;
+          c.height = img.naturalHeight;
+          c.getContext('2d').drawImage(img, 0, 0);
+          return c.toDataURL('image/png').split(',')[1];
+        })
+        .catch(() => null);
+      if (card) fs.writeFileSync(path.join(OUT, `${name}-card.png`), Buffer.from(card, 'base64'));
       console.log('shot', file);
     } catch (e) {
       console.log(`[${name}] FAILED:`, e.message.split('\n')[0]);
