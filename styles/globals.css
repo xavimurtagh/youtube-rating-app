@@ -1885,22 +1885,28 @@ a.row:hover .row__title {
 
 /* ---------- Save: one sprocket mark, filled when kept --------------------- */
 
+/* Save: a small outlined chip, so it reads as a button wherever it sits; it
+   fills in once the video is saved, like a pressed chip. */
 .save {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   flex: none;
-  padding: 0;
-  border: 0;
+  height: 30px;
+  padding: 0 11px 0 10px;
+  border: 1px solid var(--ink-3);
+  border-radius: var(--radius);
   background: none;
   font-size: var(--t-small);
-  color: var(--ink-2);
+  font-weight: 500;
+  color: var(--ink);
   white-space: nowrap;
-  transition: color 0.2s var(--ease);
+  cursor: pointer;
+  transition: color 0.2s var(--ease), background 0.2s var(--ease), border-color 0.2s var(--ease);
 }
 
 .save:hover {
-  color: var(--ink);
+  border-color: var(--ink);
 }
 
 .save__mark,
@@ -1914,7 +1920,9 @@ a.row:hover .row__title {
 }
 
 .save--on {
-  color: var(--ink);
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--on-ink);
 }
 
 .save--on .save__mark {
@@ -3921,4 +3929,55 @@ a.programme__title:hover {
   .doors--three {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* ---------- More like this (watch page) ----------------------------------- */
+
+.similar {
+  display: grid;
+  gap: var(--s-3);
+  justify-items: start;
+}
+
+.similar__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+}
+
+.similar__item {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: var(--s-3);
+  align-items: start;
+  padding: var(--s-3) 0;
+  border-top: 1px solid var(--rule);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.similar__text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.similar__title {
+  font-family: var(--serif);
+  font-size: 1.02rem;
+  line-height: 1.25;
+}
+
+.similar__item:hover .similar__title {
+  text-decoration: underline;
+  text-decoration-color: var(--rule-2);
+  text-underline-offset: 0.18em;
+}
+
+.similar__why {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 0.92rem;
+  color: var(--ink-2);
 }

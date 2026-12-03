@@ -48,7 +48,7 @@ A social rating site for YouTube videos. The working name is **Matinee**, set in
   - `og/poll`: the poll's link-preview image (edge runtime, `next/og`, fonts from `@fontsource`). `polls/[slug]/calendar`: the poll's dates as an .ics file.
   - `five` (GET `?user=`, PUT), `five/candidates`; `lists` (plus `[id]`, `[id]/items`, `[id]/save`); `signup-source`; `admin/overview`.
   - `follow`, `followers`, `following`, `users/search`.
-  - `video-details`, `video/[id]/stats`.
+  - `video-details`, `video/[id]/stats`, `video/[id]/similar` (more like this, after you love a video).
   - `youtube/search`: cached and on a budget.
   - `cron/refresh-videos`: the daily refresh that enforces the 30-day rule.
   - `clear-all-data`: deletes the account.
@@ -59,7 +59,7 @@ A social rating site for YouTube videos. The working name is **Matinee**, set in
   - `Player`, `RatingStrip` (with `Meter`), `Score` (with `Histogram`), `Still`, `Avatar`, `Toast`.
   - `SaveButton`, `MoodTap`, `Poll` (phase line, nomination slots, ballot, results, `PollNote`, `nomineeLink`), `Human` (the "are you a person?" check and `useSignIn`).
   - `StoryCard` (1080 × 1920 cards drawn on a canvas, including lists), `SharePanel` (the card, Web Share or save, and the link), `SocialMeta` (a page's link-preview tags; the defaults are keyed in `_app`).
-  - `FiveCard` (the five's card in three sizes and four prints), `FiveStudio` (its options, sharing and drawing tools), `InkLayer` (pen, marker, words, stamps, rubber), `AddToList`, `Return` (since you were last here, the five nudge, the home-screen tip), `Analytics` (Vercel Web Analytics and the sign-up source).
+  - `FiveCard` (the five's card in three sizes and four prints), `FiveStudio` (its options, sharing and drawing tools), `InkLayer` (pen, marker, words, stamps, rubber), `AddToList`, `Similar` (more like this), `Return` (since you were last here, the five nudge, the home-screen tip), `Analytics` (Vercel Web Analytics and the sign-up source).
 - `contexts/LibraryContext.js`: the client's view of your ratings.
   - The database is the source of truth.
   - localStorage holds only the imported Takeout history and a cache.

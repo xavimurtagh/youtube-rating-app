@@ -448,6 +448,7 @@ async function wire(context, { signedIn = true, ratedCount = 14, locked = false,
     if (/^\/api\/lists\/[^/]+$/.test(p)) return json(LIST_RAINY(listMine && signedIn));
     if (/^\/api\/lists\/[^/]+\/save$/.test(p)) return json({ saved: true, saveCount: 5 });
     if (p === '/api/admin/overview') return json(ADMIN_OVERVIEW);
+    if (/^\/api\/video\/[^/]+\/similar$/.test(p)) return json({ items: ['saved000004', 'saved000005', 'saved000007', 'mine0000003'].map((vid, i) => ({ ...video(vid), duration: 'PT14M0S', reason: i < 3 ? `${4 - i} people who loved this also loved it` : 'More from Every Frame a Painting' })) });
     if (p === '/api/privacy') return json({ discoverable: true, publicProfile: true, showActivity: true, allowRecommendations: true });
     if (p === '/api/profile/u-sam') return json(SAM);
     if (p === '/api/profile/me') return json({ ...SAM, id: 'u-me', name: 'Alex Moreau', bio: 'Mostly film essays and live music.', isFollowing: false, bothSaved: [], ratings: MY_RATINGS(14).map((r, i) => ({ id: `m${i}`, videoId: r.videoId, score: r.score, videoTitle: r.video.title, videoChannel: r.video.channel })) });
@@ -547,6 +548,8 @@ const SCENARIOS = {
   'today-return': { path: '/', theme: 'light', history: true, away: true, fiveEmpty: true, wait: '.since' },
   'today-cold-five': { path: '/', theme: 'light', history: false, ratedCount: 2, locked: true, wait: '.doors--three' },
   'admin-light': { path: '/admin', theme: 'light', wait: '.tally' },
+  'watch-similar': { path: '/watch/mine0000001', theme: 'light', wait: '.similar', act: async (page) => { await page.click('.similar .btn'); await page.waitForSelector('.similar__list'); } },
+  'watch-similar-mobile': { path: '/watch/mine0000001', theme: 'dark', wait: '.similar', mobile: true, act: async (page) => { await page.click('.similar .btn'); await page.waitForSelector('.similar__list'); await page.evaluate(() => document.querySelector('.similar').scrollIntoView()); } },
   'how-it-works': { path: '/how-it-works', theme: 'light', wait: '.page-head' },
   'how-it-works-mobile': { path: '/how-it-works', theme: 'dark', wait: '.page-head', mobile: true },
   // Personas, for the write-up.
