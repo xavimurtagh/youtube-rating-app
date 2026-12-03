@@ -2,7 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next'
 import { prisma } from '../../../lib/prisma'
 import { getUser } from '../../../lib/auth'
 import { isAdmin } from '../../../lib/admin'
-import { enforceRateLimit } from '../../../lib/rateLimit'
+import { enforceRateLimit, sharedLimitsStatus } from '../../../lib/rateLimit'
 
 /**
  * For admins: new members by day and by the tagged link they joined from, and a
@@ -19,7 +19,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   try {
     const since = new Date(Date.now() - 30 * 864e5)
-    const [joined, members, ratingsWeek, lists, fives, nominations] = await Promise.all([
+    const [limits, joined, members, ratingsWeek, lists, fives, nominations] = await Promise.all([
+      sharedLimitsStatus(),
       prisma.user.findMany({ where: { createdAt: { gte: since } }, select: { createdAt: true, signupSource: true }, take: 20000 }),
       prisma.user.count(),
       prisma.rating.count({ where: { ratedAt: { gte: new Date(Date.now() - 7 * 864e5) } } }),
@@ -43,6 +44,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       bySource: [...sources].map(([source, count]) => ({ source, count })).sort((a, b) => b.count - a.count),
       joined30: joined.length,
       totals: { members, ratingsWeek, lists, fives, nominations },
+      // Names and yes/no only: no values, so nothing secret reaches the page.
+      setup: {
+        sharedLimits: limits,
+        turnstile: !!(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && process.env.TURNSTILE_SECRET_KEY),
+        cron: !!process.env.CRON_SECRET,
+        siteUrl: process.env.NEXTAUTH_URL || null,
+      },
     })
   } catch (error) {
     console.error('admin overview failed:', error)

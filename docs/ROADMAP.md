@@ -41,6 +41,8 @@ This file records what's decided and what's next, so any session can pick up fro
 - **The account-age rule stays at a week, for nominations and votes alike** (Dec 2026).
 - **Analytics** (Dec 2026): Vercel Web Analytics, which uses no cookies, with query strings cut back to the `utm_` tags before anything is sent. New members' tagged link is kept as one word (`User.signupSource`, `lib/source.ts`), and `/admin` shows new members by day and by source.
 - **Comments wait** (Dec 2026) until there's moderation: reporting, blocking and a way to act on reports. A public text box makes us a user-to-user service under the UK's Online Safety Act. Lists' notes are short, capped, and an admin can take a list down.
+- **No calls to action on cards** (Dec 2026). Cards carry the address, small, and nothing like "Make yours": people post things they're proud of, and the app and its design should be the reason anyone signs up. Pages a card links to say what the app is, quietly.
+- **The domain must change.** `youtube-rating-app.vercel.app` puts YouTube's name in the address, which YouTube's branding rules don't allow. Rename the Vercel project or, better, use a custom domain once the name is settled; then update `NEXTAUTH_URL`, Google's OAuth origins and redirect URIs, and Turnstile's hostnames.
 - **Editions are for what people take away** (Dec 2026): the Your five card comes in Programme, Late show, Riso and Cyanotype, and members draw, write and stamp on it. The app itself keeps one look, in light and dark.
 - **Saved and moods** (Nov 2026):
   - Rating a saved video takes it out of Saved; it's in the diary now.
@@ -131,9 +133,13 @@ Next for the poll:
 
 `/lists` and `/lists/[id]`: make a list, add videos by link or from any video's page ("Add to a list"), reorder, add notes, share a list card, and save other people's public lists. Owners are named only when their profile is public. Next: lists on Explore, lists by topic, and a report button once moderation exists.
 
-### Taste-match invites (next for sign-ups)
+### Taste-match invites (next for sign-ups; the owner wants this)
 
 The acquisition form of seeing friends' ratings: a link asking "How similar is our taste?", where a friend rates up to ten of your rated videos and sees the match. Each invite goes to one person, so more of them join than from a public post, and the result is made to share.
+
+### A poll for the name (later, announced early)
+
+Members suggest names, then vote, using the poll machinery. Check the shortlist for trademarks and domains before the vote, not after. The winning name's author, and the runners-up, get credit on their profiles: a mark for a contribution to the community, not for watching, so it fits "reward taste, never volume". How it works already says it's coming.
 
 ### Music
 
@@ -230,7 +236,7 @@ One filter bar, used on Today's shelves, Saved, Diary, Explore and rankings:
 
 - Follow requests for private profiles. This needs a decision first: today a private profile shows nobody anything, and approved followers would change that.
 - A stricter Content Security Policy with nonces.
-- Next.js 15 or 16 (14 is out of support) and the latest NextAuth.
+- Next.js 15 or 16 (14 is out of support) and the latest NextAuth, with ESLint 9, Vitest 4 and Prisma 7. This clears the deprecation warnings at install (eslint 8, rimraf 3, inflight, old glob) and the audit findings that only a major upgrade fixes (Next's bundled postcss, the googleapis uuid, Vitest's). Do it as its own piece of work, with a full screenshot pass after. Done in Dec 2026: `npm audit fix` (next-auth, jws, nanoid and others) and an override that moves the ESLint plugin to the patched glob.
 - Pin the CI actions to exact commit SHAs (Dependabot then keeps them current).
 - An AI security review on every pull request, and a professional test once there's revenue.
 

@@ -89,7 +89,7 @@ function frame(ctx, p, { year, label, numeral }) {
 
 function footer(ctx, p, { lit, cta, host, slug, note, path }) {
   sprockets(ctx, PAD, H - 420, lit, p);
-  text(ctx, cta, PAD, H - 280, { font: `italic 400 64px ${SERIF}`, color: p.ink });
+  if (cta) text(ctx, cta, PAD, H - 280, { font: `italic 400 64px ${SERIF}`, color: p.ink });
   text(ctx, path || `${host}/polls/${slug}`, PAD, H - 200, { font: `500 36px ${MONO}`, color: p.ink2 });
   if (note) text(ctx, note, PAD, H - 140, { font: `400 32px ${SANS}`, color: p.ink3 });
 }
@@ -204,6 +204,6 @@ function drawListCard(ctx, canvas, p, data) {
   if (l.count > shown.length && shown.length) {
     text(ctx, `and ${l.count - shown.length} more`, PAD + 80, y, { font: `italic 400 40px ${SERIF}`, color: p.ink2 });
   }
-  footer(ctx, p, { lit: 10, cta: 'Watch the list', path: data.path, note: 'Save it to your lists' });
+  footer(ctx, p, { lit: 10, cta: null, path: data.path });
   return new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('The card could not be drawn'))), 'image/png'));
 }

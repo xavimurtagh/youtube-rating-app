@@ -338,19 +338,20 @@ export default function ListPage({ id, meta, origin }) {
         )}
 
         {!list.mine && (
-          <section className="five-cta" aria-label="Make your own">
-            <p className="h2">
-              Make <em>your own</em>
+          <section className="five-cta" aria-label={`About ${BRAND.name}`}>
+            <p className="label">About {BRAND.name}</p>
+            <p className="lede">
+              A small, independent place to rate what you watch, keep lists like this one, and get a few picks that
+              each come with a reason.
             </p>
-            <p className="lede">Lists for a mood, a person or a rainy Sunday. Free, and yours to share.</p>
             {status === 'authenticated' ? (
-              <Link href="/lists" className="btn">
-                Make a list
+              <Link href="/lists" className="arrow-link">
+                Your lists <span aria-hidden="true">→</span>
               </Link>
             ) : (
               <div className="poll-cta">
-                <button type="button" className="btn" onClick={() => signIn({ callbackUrl: '/lists?ref=card' })}>
-                  Continue with Google to make one
+                <button type="button" className="btn btn--ghost" onClick={() => signIn({ callbackUrl: '/lists?ref=card' })}>
+                  Have a look around
                 </button>
                 <Consent />
               </div>

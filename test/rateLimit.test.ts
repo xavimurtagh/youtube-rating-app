@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
-import { rateLimit, rateLimitShared, hashKey, _resetRateLimits } from '../lib/rateLimit'
+import { rateLimit, rateLimitShared, hashKey, _resetRateLimits, sharedLimitsStatus } from '../lib/rateLimit'
 
 describe('rateLimit', () => {
   beforeEach(() => _resetRateLimits())
@@ -76,5 +76,39 @@ describe('rateLimitShared', () => {
     const failing = (async () => ({ ok: false, status: 500, json: async () => ({}) })) as any
     expect((await rateLimitShared('k', 1, 1000, 0, failing)).ok).toBe(true)
     expect((await rateLimitShared('k', 1, 1000, 0, failing)).ok).toBe(false)
+  })
+})
+
+describe('sharedLimitsStatus', () => {
+  const env = { ...process.env }
+  afterEach(() => {
+    process.env = { ...env }
+  })
+  const reply = (status: number, body: unknown) => (async () => new Response(JSON.stringify(body), { status })) as unknown as typeof fetch
+
+  it('says off when nothing is set, and spots half a pair', async () => {
+    delete process.env.UPSTASH_REDIS_REST_URL
+    delete process.env.UPSTASH_REDIS_REST_TOKEN
+    delete process.env.KV_REST_API_URL
+    delete process.env.KV_REST_API_TOKEN
+    expect((await sharedLimitsStatus()).state).toBe('off')
+    process.env.KV_REST_API_URL = 'https://x.upstash.io'
+    expect((await sharedLimitsStatus()).problem).toMatch(/one of the two/)
+  })
+
+  it('says working when Upstash answers PONG, and names the pair it found', async () => {
+    process.env.KV_REST_API_URL = 'https://x.upstash.io'
+    process.env.KV_REST_API_TOKEN = 't'
+    const s = await sharedLimitsStatus(reply(200, [{ result: 'PONG' }]))
+    expect(s.state).toBe('working')
+    expect(s.via).toBe('KV_REST_API_*')
+  })
+
+  it('explains a refused token and a redis:// address', async () => {
+    process.env.UPSTASH_REDIS_REST_URL = 'https://x.upstash.io'
+    process.env.UPSTASH_REDIS_REST_TOKEN = 'bad'
+    expect((await sharedLimitsStatus(reply(401, {}))).problem).toMatch(/token/)
+    process.env.UPSTASH_REDIS_REST_URL = 'redis://default:pw@x.upstash.io:6379'
+    expect((await sharedLimitsStatus()).problem).toMatch(/https/)
   })
 })

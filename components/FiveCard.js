@@ -205,12 +205,9 @@ export async function drawFiveCard(canvas, opts) {
     const first = String(opts.five.owner.name).split(/\s+/)[0].slice(0, 24);
     paint(`— ${first}`, W - L.pad, markY + Math.round(36 * mark), { font: `italic 400 ${Math.round(60 * mark)}px ${SERIF}`, tone: 'accent', align: 'right' });
   }
-  if (shape === 'story') {
-    paint('Make yours', L.pad, H - 178, { font: `italic 400 56px ${SERIF}` });
-    paint(address, L.pad, H - 112, { font: `500 30px ${MONO}`, tone: 'ink2' });
-  } else {
-    paint(`Make yours · ${address}`, L.pad, H - Math.round(64 * mark), { font: `500 ${Math.round(30 * mark)}px ${MONO}`, tone: 'ink2' });
-  }
+  // Where it came from, small, like a programme's printer's credit. No call to
+  // action: the card should be worth posting for its own sake.
+  paint(address, L.pad, H - Math.round((shape === 'story' ? 120 : 64) * mark), { font: `500 ${Math.round(28 * mark)}px ${MONO}`, tone: 'ink3', spacing: '1px' });
 
   paintGrain(ctx, W, H, e, rng);
   return canvas;

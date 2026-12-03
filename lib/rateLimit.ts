@@ -65,6 +65,45 @@ function upstash(): { url: string; token: string } | null {
   return url && token ? { url: url.replace(/\/+$/, ''), token } : null
 }
 
+export interface SharedLimitsStatus {
+  state: 'off' | 'working' | 'failing'
+  /** Which pair of variables was found, by name only. */
+  via: 'UPSTASH_REDIS_REST_*' | 'KV_REST_API_*' | null
+  ms?: number
+  problem?: string
+}
+
+/**
+ * For the admin page: are shared rate limits set up, and does Upstash answer?
+ * Sends one PING. Never reports the address or the token.
+ */
+export async function sharedLimitsStatus(fetcher: typeof fetch = fetch): Promise<SharedLimitsStatus> {
+  const store = upstash()
+  if (!store) {
+    const half = !!(process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL) !== !!(process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN)
+    return { state: 'off', via: null, problem: half ? 'Only one of the two values is set.' : undefined }
+  }
+  const via = process.env.UPSTASH_REDIS_REST_URL ? 'UPSTASH_REDIS_REST_*' : 'KV_REST_API_*'
+  if (!/^https:\/\//.test(store.url)) return { state: 'failing', via, problem: 'The address should start with https:// (use the REST URL, not the redis:// one).' }
+  const started = Date.now()
+  try {
+    const res = await fetcher(`${store.url}/pipeline`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${store.token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify([['PING']]),
+      signal: AbortSignal.timeout(3000),
+    })
+    const ms = Date.now() - started
+    if (res.status === 401 || res.status === 403) return { state: 'failing', via, ms, problem: 'Upstash refused the token. Copy the REST token again (not the read-only one).' }
+    if (!res.ok) return { state: 'failing', via, ms, problem: `Upstash answered ${res.status}.` }
+    const replies = await res.json()
+    const ok = Array.isArray(replies) && replies[0]?.result === 'PONG'
+    return ok ? { state: 'working', via, ms } : { state: 'failing', via, ms, problem: 'Upstash sent an unexpected reply.' }
+  } catch {
+    return { state: 'failing', via, ms: Date.now() - started, problem: 'Upstash couldn’t be reached. Check the address.' }
+  }
+}
+
 /** Keys are hashed, so the shared store never holds member ids or IP addresses. */
 export function hashKey(key: string): string {
   return createHash('sha256').update(`${process.env.NEXTAUTH_SECRET || 'rl'}:${key}`).digest('base64url').slice(0, 32)
