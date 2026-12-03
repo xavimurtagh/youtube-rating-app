@@ -40,6 +40,13 @@ model User {
   saved          SavedVideo[]
   moods          MoodTag[]
   nominations    PollNomination[]
+  topPicks       TopPick[]
+  lists          List[]
+  savedLists     SavedList[]
+
+  // Which tagged link a new member joined from (lib/source.ts): one of a fixed
+  // set of words, recorded once, in the account's first half hour.
+  signupSource   String?  @db.VarChar(24)
 
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
@@ -58,14 +65,18 @@ model Video {
   publishedAt   DateTime?
   refreshedAt   DateTime?
   available     Boolean   @default(true)           // false once YouTube stops serving it
+  channelId     String?   @db.VarChar(32)          // the channel's id, filled in on the next refresh
 
   favourites    User[]    @relation("Favourites")
   ratings       Rating[]
   saved         SavedVideo[]
   moods         MoodTag[]
   pollEntries   PollEntry[]
+  topPicks      TopPick[]
+  listItems     ListItem[]
 
   @@index([refreshedAt])
+  @@index([channelId])
 }
 
 model Rating {
@@ -250,4 +261,63 @@ model UsageCounter {
   updatedAt DateTime @updatedAt
 
   @@index([updatedAt])
+}
+
+// Your five (pages/five.js): five videos and five creators, in order. Only ids
+// are kept here; titles and channel names are read from the refreshed Video
+// row. A creator is held by one of their videos that we already have.
+model TopPick {
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  kind      String   @db.VarChar(8)    // "video" | "creator"
+  position  Int                         // 1 to 5
+  video     Video    @relation(fields: [videoId], references: [id])
+  videoId   String
+  channelId String?  @db.VarChar(32)    // for a creator, when the video row has it
+  note      String?  @db.VarChar(80)    // a line in the member's own words
+  updatedAt DateTime @updatedAt
+
+  @@id([userId, kind, position])
+  @@index([videoId])
+}
+
+// Lists members make, share and save (pages/lists). Items keep only video ids.
+model List {
+  id          String      @id @default(uuid())
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId      String
+  title       String      @db.VarChar(80)
+  description String?     @db.VarChar(280)
+  isPublic    Boolean     @default(true)
+  hiddenAt    DateTime?   // taken down by an admin
+  items       ListItem[]
+  saves       SavedList[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@index([userId])
+}
+
+model ListItem {
+  list     List     @relation(fields: [listId], references: [id], onDelete: Cascade)
+  listId   String
+  video    Video    @relation(fields: [videoId], references: [id])
+  videoId  String
+  position Int
+  note     String?  @db.VarChar(200)
+  addedAt  DateTime @default(now())
+
+  @@id([listId, videoId])
+  @@index([videoId])
+}
+
+model SavedList {
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId  String
+  list    List     @relation(fields: [listId], references: [id], onDelete: Cascade)
+  listId  String
+  savedAt DateTime @default(now())
+
+  @@id([userId, listId])
+  @@index([listId])
 }

@@ -3,12 +3,12 @@ import Link from 'next/link';
 import { useLibrary } from '../contexts/LibraryContext';
 import { useToast } from './Toast';
 import { FeatureEntry, CardEntry, RowEntry, FriendEntry } from './Entry';
+import { PollNote } from './Poll';
+import { FiveNudge, HomeScreenTip, SinceLastVisit } from './Return';
 import RatingStrip, { Meter } from './RatingStrip';
 import Still from './Still';
 import { dateline, describeReason, plural, spelled } from '../lib/format';
 import { rememberProgramme, rememberVideos } from '../lib/videoCache';
-import { currentPoll, phaseOf, pollDay, pollName } from '../lib/polls';
-import { BRAND } from '../lib/brand';
 
 const UNLOCK = 10;
 const LOVED = 8;
@@ -93,7 +93,11 @@ function QuickRate({ items, total, onRate, onSkip }) {
 function StartHere() {
   return (
     <section className="section">
-      <div className="doors">
+      <div className="doors doors--three">
+        <Link href="/five" className="door">
+          <span className="door__title">Choose your five</span>
+          <span className="prose">The videos you’d make anyone watch. Rate them, and your picks begin.</span>
+        </Link>
         <Link href="/diary?tab=import" className="door">
           <span className="door__title">Import your watch history</span>
           <span className="prose">From Google Takeout. It stays in your browser.</span>
@@ -133,36 +137,6 @@ function Friends({ items }) {
           .
         </p>
       )}
-    </section>
-  );
-}
-
-/** One line about the poll, while there is one: a programme note, not a banner. */
-function PollNote() {
-  const [note, setNote] = useState(null);
-  useEffect(() => {
-    const poll = currentPoll();
-    if (!poll) return;
-    const phase = phaseOf(poll);
-    const line = {
-      upcoming: `Nominations open on ${pollDay(poll.opensAt)}. Start thinking about your favourites of ${poll.year}.`,
-      nominations: `Nominations are open until ${pollDay(poll.votingAt, { lastDay: true })}. What were your favourites of ${poll.year}?`,
-      voting: `Voting is open until ${pollDay(poll.closesAt, { lastDay: true })}. Rate the nominees you’ve seen.`,
-      counting: `Voting has closed. The results are out on ${pollDay(poll.publishedAt)}.`,
-      results: `The results are in: the best of ${poll.year}, as members rated it.`,
-    }[phase];
-    const action = { upcoming: 'See the categories', nominations: 'Nominate', voting: 'Your ballot', counting: 'The ballot', results: 'The results' }[phase];
-    const href = phase === 'results' ? `/polls/${poll.slug}/results` : `/polls/${poll.slug}`;
-    setNote({ line, action, href, name: `${pollName(BRAND.name)} ${poll.year}` });
-  }, []);
-  if (!note) return null;
-  return (
-    <section className="section poll-line">
-      <p className="dateline">{note.name}</p>
-      <p className="poll-line__text">{note.line}</p>
-      <Link href={note.href} className="arrow-link">
-        {note.action} <span aria-hidden="true">→</span>
-      </Link>
     </section>
   );
 }
@@ -360,6 +334,7 @@ export default function Today() {
         <p className="dateline">{today || ' '}</p>
         <h1 className="h1">{hi}</h1>
         {lede}
+        <SinceLastVisit activity={activity} />
       </header>
 
       {feature && <FeatureEntry rec={feature} />}
@@ -387,6 +362,13 @@ export default function Today() {
       <PollNote />
 
       {activity && <Friends items={friends} />}
+
+      {!waiting && (
+        <div className="doors today-doors">
+          <FiveNudge />
+          <HomeScreenTip ratedCount={lib.ratedCount} />
+        </div>
+      )}
 
       {!waiting && (
         <footer className="today-end">

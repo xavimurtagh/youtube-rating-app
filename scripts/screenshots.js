@@ -187,17 +187,17 @@ const SAVED = [
   ['friendsr711', 'The Engineering of the SR-71 Blackbird', 'Real Engineering', 'PT21M9S', 2, ['mind-blowing'], ['Theo Lindqvist'], 8.8],
   ['comm0000001', 'Why Rockets Are So Loud', 'Real Engineering', 'PT12M18S', 3, ['mind-blowing'], [], 9.0],
   ['saved000001', 'Bob Ross - Island in the Wilderness (Season 29 Episode 1)', 'Bob Ross', 'PT26M47S', 4, ['calming', 'cosy'], ['Ines Halloran'], 8.6],
-  ['saved000002', 'Primitive Technology: Tiled Roof Hut', 'Primitive Technology', 'PT11M2S', 6, ['calming'], [], 8.7],
+  ['saved000002', 'Primitive Technology: Tiled Roof Hut', 'Primitive Technology', 'PT11M2S', 6, ['satisfying', 'calming'], [], 8.7],
   ['saved000003', 'Japanese Breakfast: Tiny Desk Concert', 'NPR Music', 'PT16M2S', 8, ['cosy', 'moving'], ['Ines Halloran', 'Maya Chen'], 8.4],
   ['saved000004', 'Who’s Afraid of Modern Art?', 'Jacob Geller', 'PT28M14S', 9, ['thought-provoking'], [], 8.9],
   ['saved000005', 'In Search of a Flat Earth', 'Folding Ideas', 'PT37M23S', 12, ['funny', 'thought-provoking'], ['Sam Okafor'], 8.8],
-  ['saved000006', 'Disney’s FastPass: A Complicated History', 'Defunctland', 'PT1H49M45S', 15, ['funny'], [], 9.2],
+  ['saved000006', 'Disney’s FastPass: A Complicated History', 'Defunctland', 'PT1H49M45S', 15, ['nostalgic', 'funny'], [], 9.2],
   ['saved000007', 'The Marvel Symphonic Universe', 'Every Frame a Painting', 'PT13M15S', 18, [], [], 8.5],
   ['saved000008', 'Fred again.. | Boiler Room London', 'Boiler Room', 'PT1H0M31S', 21, ['intense'], ['Theo Lindqvist'], 8.3],
   ['catstables1', 'Why Cats Push Things Off Tables', 'SciShow', 'PT4M58S', 25, ['funny'], [], 7.6],
 ];
 const seconds = (iso) => { const m = /PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(iso); return (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0); };
-const MOOD_WORDS = { calming: 'calming', funny: 'funny', 'mind-blowing': 'mind-blowing', moving: 'moving', cosy: 'cosy', intense: 'intense', 'thought-provoking': 'thought-provoking', 'slow-burn': 'slow burn' };
+const MOOD_WORDS = { calming: 'calming', cosy: 'cosy', satisfying: 'satisfying', funny: 'funny', nostalgic: 'nostalgic', moving: 'moving', 'thought-provoking': 'thought-provoking', 'mind-blowing': 'mind-blowing', adventurous: 'adventurous', intense: 'intense', eerie: 'eerie', 'slow-burn': 'slow burn' };
 const moodLineOf = (moods) => (moods.length === 0 ? null : moods.length === 1 ? `Mostly ${MOOD_WORDS[moods[0]]}` : `${MOOD_WORDS[moods[0]][0].toUpperCase()}${MOOD_WORDS[moods[0]].slice(1)} and ${MOOD_WORDS[moods[1]]}`);
 const SAVED_ITEMS = SAVED.map(([id, title, channel, duration, d, moods, friends, likely]) => ({
   id, title, channel, duration, seconds: seconds(duration), publishedAt: '2026-01-01', savedAt: daysAgo(d), source: 'card',
@@ -208,15 +208,17 @@ for (const [id, title, channel, duration] of SAVED) if (!V[id]) V[id] = [title, 
 // The poll. Real videos with sample dates, so the layouts can be judged.
 const POLL = {
   slug: '2026', title: 'The best of YouTube in 2026', year: 2026,
-  opensAt: '2026-12-01T00:00:00Z', votingAt: '2026-12-15T00:00:00Z', closesAt: '2027-01-01T00:00:00Z', publishedAt: '2027-01-15T12:00:00Z',
+  opensAt: '2026-12-01T00:00:00Z', votingAt: '2027-01-04T00:00:00Z', closesAt: '2027-02-01T00:00:00Z', publishedAt: '2027-02-08T12:00:00Z',
   eligibleFrom: '2026-01-01T00:00:00Z', eligibleUntil: '2027-01-01T00:00:00Z',
   rules: { nominationsPerCategory: 3, nominationsToBallot: 2, minAccountDays: 7, minRatings: 10, priorWeight: 5, minCountedRatings: 5, runnersUp: 4 },
 };
 const CATS = [
   ['video-essay', 'Video essay', 'An argument you couldn’t stop thinking about.', null],
   ['live-performance', 'Live performance', 'Sessions, sets and concerts that felt like being in the room.', null],
+  ['music-video', 'Music video', 'A song and the film made for it, from a bedroom or a soundstage.', null],
   ['explainer', 'Explainer', 'Science, maths and technology, made clear at last.', null],
   ['documentary', 'Documentary and long-form', 'Deep dives worth every minute, however many there are.', null],
+  ['comedy', 'Comedy', 'Sketches, stand-up and series that made you laugh out loud.', null],
   ['short', 'Short', 'Under ten minutes, and not a second wasted.', 599],
 ];
 const NV = {
@@ -237,6 +239,11 @@ const NV = {
   theegg00001: ['The Egg — A Short Story', 'Kurzgesagt – In a Nutshell', 'PT7M54S'],
   catstables1: ['Why Cats Push Things Off Tables', 'SciShow', 'PT4M58S'],
   dust0000001: ['What Is Dust?', 'Kurzgesagt – In a Nutshell', 'PT6M41S'],
+  musicvid001: ['Ottilie Marsh — Saltwater (Official Video)', 'Ottilie Marsh', 'PT4M12S'],
+  musicvid002: ['The Quiet Arcade — Lanterns', 'The Quiet Arcade', 'PT3M48S'],
+  musicvid003: ['Kofi Brandt — Night Bus Home (Official Video)', 'Kofi Brandt', 'PT5M2S'],
+  comedysk001: ['The Group Project, Every Single Time', 'Sunday Shift', 'PT6M20S'],
+  comedysk002: ['Stand-up: My Nan Has a Podcast', 'Ree Okafor', 'PT11M45S'],
 };
 for (const [id, [title, channel, duration]] of Object.entries(NV)) if (!V[id]) V[id] = [title, channel, null, duration, '2026-06-01'];
 const nominee = (id, extra = {}) => ({ videoId: id, title: NV[id][0], channel: NV[id][1], duration: NV[id][2], publishedAt: '2026-06-01T00:00:00Z', available: true, ...extra });
@@ -246,6 +253,8 @@ const NOMINATIONS = {
   'live-performance': { mine: [nominee('khruangbin1', { status: 'ballot' }), nominee('tinydesk001', { status: 'needs', needs: 1 })], entries: [nominee('boiler00001', { status: 'needs', needs: 1 }), nominee('friendpaak1', { status: 'ballot' })] },
   explainer: { mine: [], entries: [nominee('synchroniz1', { status: 'needs', needs: 1 }), nominee('planesfast1', { status: 'needs', needs: 2 }), nominee('neuralnet01', { status: 'ballot' })] },
   documentary: { mine: [nominee('fastpass001', { status: 'ballot' })], entries: [nominee('plagiarism1', { status: 'needs', needs: 1 }), nominee('linegoesup1', { status: 'elsewhere', elsewhere: 'Video essay' })] },
+  'music-video': { mine: [nominee('musicvid001', { status: 'needs', needs: 1 })], entries: [nominee('musicvid002', { status: 'ballot' }), nominee('musicvid003', { status: 'needs', needs: 1 })] },
+  comedy: { mine: [], entries: [nominee('comedysk001', { status: 'ballot' }), nominee('comedysk002', { status: 'needs', needs: 1 })] },
   short: { mine: [], entries: [nominee('catstables1', { status: 'needs', needs: 1 }), nominee('theegg00001', { status: 'ballot' })] },
 };
 const BALLOT = {
@@ -253,24 +262,30 @@ const BALLOT = {
   'live-performance': ['friendpaak1', 'boiler00001', 'khruangbin1', 'tinydesk001'],
   explainer: ['synchroniz1', 'neuralnet01', 'planesfast1'],
   documentary: ['plagiarism1', 'fastpass001'],
+  'music-video': ['musicvid002', 'musicvid001', 'musicvid003'],
+  comedy: ['comedysk001', 'comedysk002'],
   short: ['dust0000001', 'theegg00001', 'catstables1'],
 };
 // Ballot videos the sample member has rated (the strip shows them).
 const VOTED = [
-  ['essay000001', NV.essay000001[0], NV.essay000001[1], 9, '2026-12-16T20:00:00Z'],
-  ['khruangbin1', NV.khruangbin1[0], NV.khruangbin1[1], 10, '2026-12-17T21:00:00Z'],
-  ['tinydesk001', NV.tinydesk001[0], NV.tinydesk001[1], 8, '2026-12-17T21:30:00Z'],
-  ['neuralnet01', NV.neuralnet01[0], NV.neuralnet01[1], 9, '2026-12-18T19:00:00Z'],
+  ['essay000001', NV.essay000001[0], NV.essay000001[1], 9, '2027-01-05T20:00:00Z'],
+  ['khruangbin1', NV.khruangbin1[0], NV.khruangbin1[1], 10, '2027-01-06T21:00:00Z'],
+  ['tinydesk001', NV.tinydesk001[0], NV.tinydesk001[1], 8, '2027-01-06T21:30:00Z'],
+  ['neuralnet01', NV.neuralnet01[0], NV.neuralnet01[1], 9, '2027-01-08T19:00:00Z'],
 ];
-const pollView = (phase) => ({
+const ADMIN_EXTRA = (e, i) => ({ entryId: `entry-${e.videoId}`, removed: false, nominations: 2 + (i % 3), counted: 1 + (i % 3), flagged: e.videoId === 'boiler00001' });
+const pollView = (phase, { signedIn = true, admin = false } = {}) => ({
   poll: { ...POLL, phase },
-  admin: false,
-  standing: { ratingCount: 14, counts: true, tooNew: false, ratingsNeeded: 0, countsFrom: '2026-10-01T00:00:00Z' },
-  categories: CATS.map(([slug, title, blurb, maxSeconds]) => ({
-    slug, title, blurb, maxSeconds, minSeconds: null,
-    mine: phase === 'nominations' ? NOMINATIONS[slug].mine : [],
-    entries: phase === 'upcoming' ? [] : phase === 'nominations' ? NOMINATIONS[slug].entries : BALLOT[slug].map(ballot),
-  })),
+  admin,
+  standing: signedIn ? { ratingCount: 14, counts: true, tooNew: false, ratingsNeeded: 0, countsFrom: '2026-10-01T00:00:00Z' } : null,
+  categories: CATS.map(([slug, title, blurb, maxSeconds]) => {
+    const entries = phase === 'upcoming' ? [] : phase === 'nominations' ? NOMINATIONS[slug].entries : BALLOT[slug].map(ballot);
+    return {
+      slug, title, blurb, maxSeconds, minSeconds: null,
+      mine: phase === 'nominations' && signedIn ? NOMINATIONS[slug].mine : [],
+      entries: admin ? entries.map((e, i) => ({ ...e, ...ADMIN_EXTRA(e, i) })) : entries,
+    };
+  }),
 });
 const RESULTS = {
   poll: { ...POLL, phase: 'results' }, ready: true, preview: false, countedRatings: 1284,
@@ -278,7 +293,9 @@ const RESULTS = {
     ['video-essay', [['essay000002', 9.3, 61], ['essay000001', 9.1, 48], ['linegoesup1', 9.0, 77], ['essay000003', 8.7, 39]]],
     ['live-performance', [['khruangbin1', 9.4, 52], ['friendpaak1', 9.2, 66], ['boiler00001', 8.9, 31], ['tinydesk001', 8.8, 44]]],
     ['explainer', [['neuralnet01', 9.5, 83], ['synchroniz1', 9.0, 58], ['planesfast1', 8.4, 29]]],
+    ['music-video', [['musicvid002', 9.1, 34], ['musicvid001', 8.9, 27], ['musicvid003', 8.5, 19]]],
     ['documentary', [['fastpass001', 9.2, 47], ['plagiarism1', 9.1, 55]]],
+    ['comedy', [['comedysk001', 8.8, 41], ['comedysk002', 8.6, 23]]],
     ['short', [['theegg00001', 9.0, 72], ['dust0000001', 8.6, 25], ['catstables1', 7.9, 21]]],
   ].map(([slug, rows]) => {
     const [, title, blurb] = CATS.find((c) => c[0] === slug);
@@ -293,8 +310,78 @@ const SEARCH = {
   })),
 };
 
+// ---------- Your five, lists, admin ----------
+const mineTitle = (id) => MINE.find((m) => m[0] === id) || [id, 'A video', 'A channel', 8];
+const FIVE_ME = {
+  owner: { id: 'u-me', name: 'Alex Moreau', publicProfile: true },
+  mine: true,
+  videos: [
+    ['mine0000005', 'The one that made me love editing.'],
+    ['mine0000012', null],
+    ['mine0000008', 'Turn it up. Then up again.'],
+    ['mine0000002', null],
+    ['mine0000013', 'Watch it in the dark.'],
+  ].map(([id, note], i) => { const m = mineTitle(id); return { position: i + 1, videoId: id, title: m[1], channel: m[2], duration: 'PT12M0S', available: true, note, score: m[3] }; }),
+  creators: [
+    ['mine0000001', 'Every Frame a Painting', 'UCjFqcJQXGZ6T6sxyFB-5i6A', 'Still the best teacher of film I’ve had.'],
+    ['mine0000002', '3Blue1Brown', 'UCYO_jab_esuFRV4b17AJtAw', null],
+    ['mine0000008', 'KEXP', 'UC3I2GFN_F8WudD_2jUZbojA', null],
+    ['mine0000006', 'Kurzgesagt – In a Nutshell', 'UCsXVk37bltHxD1rDPwtNM8Q', null],
+    ['mine0000010', 'Lessons from the Screenplay', 'UCErSSa3CaP_GJxmFpdjG9Jw', null],
+  ].map(([videoId, name, channelId, note], i) => ({ position: i + 1, videoId, channelId, name, note })),
+};
+const FIVE_SAM = {
+  ...FIVE_ME,
+  owner: { id: 'u-sam', name: 'Sam Okafor', publicProfile: true },
+  mine: false,
+  videos: FIVE_ME.videos.slice().reverse().map((v, i) => ({ ...v, position: i + 1, note: i === 0 ? 'I think about this one every week.' : null })),
+};
+const FIVE_CANDIDATES = {
+  videos: MINE.map(([videoId, title, channel, score]) => ({ videoId, title, channel, duration: 'PT12M0S', score })).sort((a, b) => b.score - a.score),
+  creators: [
+    { key: 'UCjFqcJQXGZ6T6sxyFB-5i6A', name: 'Every Frame a Painting', videoId: 'mine0000005', channelId: 'UCjFqcJQXGZ6T6sxyFB-5i6A', count: 3, average: 9.7 },
+    { key: 'UCYO_jab_esuFRV4b17AJtAw', name: '3Blue1Brown', videoId: 'mine0000002', channelId: 'UCYO_jab_esuFRV4b17AJtAw', count: 2, average: 9 },
+    { key: 'name:kexp', name: 'KEXP', videoId: 'mine0000008', channelId: null, count: 1, average: 9 },
+  ],
+};
+const LIST_RAINY = (mine) => ({
+  id: 'list-rainy',
+  title: 'For a rainy Sunday',
+  description: 'Long, warm and in no hurry. Put the kettle on first.',
+  isPublic: true,
+  hidden: false,
+  owner: { id: mine ? 'u-me' : 'u-sam', name: mine ? 'Alex Moreau' : 'Sam Okafor' },
+  mine,
+  admin: false,
+  saved: false,
+  saveCount: 4,
+  items: [
+    ['saved000001', 'Still the most calming half hour on the internet.'],
+    ['saved000003', null],
+    ['saved000006', 'Two hours that feel like twenty minutes.'],
+    ['saved000002', null],
+    ['mine0000013', 'Best with the lights off.'],
+  ].map(([id, note], i) => { const v = video(id); return { position: i + 1, videoId: id, note, title: v.title, channel: v.channel, duration: V[id] ? V[id][3] : 'PT12M0S', available: true }; }),
+  totalSeconds: 4 * 3600 + 12 * 60,
+  updatedAt: '2026-11-30T20:00:00Z',
+});
+const MY_LISTS = {
+  lists: [
+    { id: 'list-rainy', title: 'For a rainy Sunday', isPublic: true, count: 5, saves: 4, updatedAt: '2026-11-30T20:00:00Z', has: true },
+    { id: 'list-teach', title: 'Explainers that made me cry', isPublic: true, count: 9, saves: 0, updatedAt: '2026-11-22T20:00:00Z', has: false },
+    { id: 'list-dad', title: 'To send my dad', isPublic: false, count: 3, saves: 0, updatedAt: '2026-11-12T20:00:00Z', has: false },
+  ],
+  saved: [{ id: 'list-tiny', title: 'Tiny Desks, ranked', count: 20, by: 'Ines Halloran', updatedAt: '2026-11-28T20:00:00Z' }],
+};
+const ADMIN_OVERVIEW = {
+  joined30: 87,
+  totals: { members: 412, ratingsWeek: 1936, fives: 58, lists: 74, nominations: 233 },
+  bySource: [['tiktok', 31], ['card', 19], ['instagram', 14], ['untagged', 11], ['bluesky', 7], ['print', 3], ['reddit', 2]].map(([source, count]) => ({ source, count })),
+  byDay: Array.from({ length: 14 }, (_, i) => ({ day: new Date(Date.UTC(2026, 10, 18 + i)).toISOString().slice(0, 10), count: [1, 0, 2, 3, 2, 4, 3, 6, 5, 9, 7, 12, 10, 8][i] })),
+};
+
 // ---------- routing ----------
-async function wire(context, { signedIn = true, ratedCount = 14, locked = false, phase = 'upcoming', sealed = false, voted = false, savedEmpty = false }) {
+async function wire(context, { signedIn = true, ratedCount = 14, locked = false, phase = 'upcoming', sealed = false, voted = false, savedEmpty = false, admin = false, fiveEmpty = false, listMine = true }) {
   const SESSION = signedIn ? { user: { name: 'Alex Moreau', email: 'alex@example.com', image: null }, expires: '2099-01-01T00:00:00.000Z' } : {};
   // Registered first: Playwright gives later routes priority, so the specific
   // stubs below override this catch-all block.
@@ -329,7 +416,7 @@ async function wire(context, { signedIn = true, ratedCount = 14, locked = false,
     }
     if (p === '/api/moods') return json({ myMoods: ['funny'], moods: [{ mood: 'funny', share: 0.71, count: 12 }], moodLine: 'Mostly funny' });
     if (p === '/api/human') return json({ ok: true, skipped: true });
-    if (p === '/api/polls/2026') return json(pollView(phase));
+    if (p === '/api/polls/2026') return json(pollView(phase, { signedIn, admin }));
     if (p === '/api/polls/2026/nominate') return json(pollView('nominations'));
     if (p === '/api/polls/2026/results') return json(RESULTS);
     if (p === '/api/me') return json({ id: 'u-me', name: 'Alex Moreau', avatar: null, bio: null });
@@ -345,6 +432,21 @@ async function wire(context, { signedIn = true, ratedCount = 14, locked = false,
       return json({ ...STATS, sealed: null, moods: [{ mood: 'funny', share: 0.71, count: 12 }], moodLine: 'Mostly funny', myMoods: ['funny'] });
     }
     if (p === '/api/favorites') return json([]);
+    if (p === '/api/five') {
+      if (route.request().method() === 'PUT') return json(FIVE_ME);
+      const who = url.searchParams.get('user');
+      if (who === 'u-sam') return json(FIVE_SAM);
+      return signedIn ? json(fiveEmpty ? { ...FIVE_ME, videos: [], creators: [] } : FIVE_ME) : json({ error: 'Unauthorized' }, 401);
+    }
+    if (p === '/api/five/candidates') return json(FIVE_CANDIDATES);
+    if (p === '/api/lists') {
+      if (route.request().method() === 'POST') return json({ id: 'list-rainy' }, 201);
+      if (url.searchParams.get('user') === 'u-sam') return json({ lists: MY_LISTS.lists.filter((l) => l.isPublic) });
+      return json(MY_LISTS);
+    }
+    if (/^\/api\/lists\/[^/]+$/.test(p)) return json(LIST_RAINY(listMine && signedIn));
+    if (/^\/api\/lists\/[^/]+\/save$/.test(p)) return json({ saved: true, saveCount: 5 });
+    if (p === '/api/admin/overview') return json(ADMIN_OVERVIEW);
     if (p === '/api/privacy') return json({ discoverable: true, publicProfile: true, showActivity: true, allowRecommendations: true });
     if (p === '/api/profile/u-sam') return json(SAM);
     if (p === '/api/profile/me') return json({ ...SAM, id: 'u-me', name: 'Alex Moreau', bio: 'Mostly film essays and live music.', isFollowing: false, bothSaved: [], ratings: MY_RATINGS(14).map((r, i) => ({ id: `m${i}`, videoId: r.videoId, score: r.score, videoTitle: r.video.title, videoChannel: r.video.channel })) });
@@ -356,17 +458,22 @@ async function wire(context, { signedIn = true, ratedCount = 14, locked = false,
   });
 }
 
-async function prime(context, { theme = 'light', history = false, why = false }) {
+async function prime(context, { theme = 'light', history = false, why = false, away = false }) {
   const programme = why ? { kurosawa001: { ...video('kurosawa001'), why: 'Sam Okafor, your 82% taste match, gave it a 9. Two others like you rated it highly too.' } } : null;
-  await context.addInitScript(({ theme, history, programme }) => {
+  const lastVisit = away ? Date.now() - 3 * 864e5 : null;
+  await context.addInitScript(({ theme, history, programme, lastVisit }) => {
     try {
+      if (lastVisit && !sessionStorage.getItem('primed-visit')) {
+        localStorage.setItem('matinee:lastVisit', String(lastVisit));
+        sessionStorage.setItem('primed-visit', '1');
+      }
       localStorage.setItem('ratings_migrated', 'true');
       localStorage.setItem('matinee_owner', 'alex@example.com');
       localStorage.setItem('theme', theme);
       localStorage.setItem('youtube_rating_videos', JSON.stringify(history || []));
       if (programme) sessionStorage.setItem('matinee:videos', JSON.stringify(programme));
     } catch (e) {}
-  }, { theme, history: history ? historyStore() : null, programme });
+  }, { theme, history: history ? historyStore() : null, programme, lastVisit });
 }
 
 const SCENARIOS = {
@@ -398,20 +505,100 @@ const SCENARIOS = {
   'poll-nominate-open': { path: '/polls/2026', theme: 'light', phase: 'nominations', clock: '2026-12-05T18:00:00Z', wait: '.slots', act: async (page) => { await page.click('#video-essay .slot__empty:not([disabled])'); await page.waitForSelector('.nominate'); } },
   'poll-incoming': { path: '/polls/2026?nominate=mine0000001', theme: 'light', phase: 'nominations', clock: '2026-12-05T18:00:00Z', wait: '.incoming' },
   'poll-nominations-mobile': { path: '/polls/2026', theme: 'light', phase: 'nominations', clock: '2026-12-05T18:00:00Z', wait: '.slots', mobile: true },
-  'poll-voting': { path: '/polls/2026', theme: 'light', phase: 'voting', voted: true, clock: '2026-12-20T18:00:00Z', wait: '.ballot-row' },
-  'poll-voting-dark': { path: '/polls/2026', theme: 'dark', phase: 'voting', voted: true, clock: '2026-12-20T18:00:00Z', wait: '.ballot-row' },
-  'poll-voting-mobile': { path: '/polls/2026', theme: 'dark', phase: 'voting', voted: true, clock: '2026-12-20T18:00:00Z', wait: '.ballot-row', mobile: true },
-  'poll-results': { path: '/polls/2026/results', theme: 'light', clock: '2027-01-16T18:00:00Z', wait: '.winner' },
-  'poll-results-dark': { path: '/polls/2026/results', theme: 'dark', clock: '2027-01-16T18:00:00Z', wait: '.winner' },
-  'poll-results-mobile': { path: '/polls/2026/results', theme: 'light', clock: '2027-01-16T18:00:00Z', wait: '.winner', mobile: true },
+  'poll-voting': { path: '/polls/2026', theme: 'light', phase: 'voting', voted: true, clock: '2027-01-12T18:00:00Z', wait: '.ballot-row' },
+  'poll-voting-dark': { path: '/polls/2026', theme: 'dark', phase: 'voting', voted: true, clock: '2027-01-12T18:00:00Z', wait: '.ballot-row' },
+  'poll-voting-mobile': { path: '/polls/2026', theme: 'dark', phase: 'voting', voted: true, clock: '2027-01-12T18:00:00Z', wait: '.ballot-row', mobile: true },
+  'poll-results': { path: '/polls/2026/results', theme: 'light', clock: '2027-02-10T18:00:00Z', wait: '.winner' },
+  'poll-results-dark': { path: '/polls/2026/results', theme: 'dark', clock: '2027-02-10T18:00:00Z', wait: '.winner' },
+  'poll-results-mobile': { path: '/polls/2026/results', theme: 'light', clock: '2027-02-10T18:00:00Z', wait: '.winner', mobile: true },
   'watch-moods': { path: '/watch/mine0000001', theme: 'light', wait: '.tags' },
   'watch-nominate': { path: '/watch/mine0000001', theme: 'dark', clock: '2026-12-05T18:00:00Z', wait: '.next--poll' },
-  'watch-sealed': { path: '/watch/essay000001', theme: 'light', sealed: true, clock: '2026-12-20T18:00:00Z', wait: '.watch__poll' },
+  'watch-sealed': { path: '/watch/essay000001', theme: 'light', sealed: true, clock: '2027-01-12T18:00:00Z', wait: '.watch__poll' },
   'today-december': { path: '/', theme: 'light', history: true, clock: '2026-12-05T18:00:00Z', wait: '.poll-line' },
+  // Outreach: what people arriving from a shared link see.
+  'landing-poll': { path: '/', signedIn: false, theme: 'light', clock: '2026-12-05T18:00:00Z', wait: '.poll-line' },
+  'poll-signed-out': { path: '/polls/2026', signedIn: false, theme: 'light', phase: 'nominations', clock: '2026-12-05T18:00:00Z', wait: '.poll-cta' },
+  'poll-signed-out-mobile': { path: '/polls/2026', signedIn: false, theme: 'dark', phase: 'nominations', clock: '2026-12-05T18:00:00Z', wait: '.poll-cta', mobile: true },
+  'poll-deeplink': { path: '/polls/2026?nominate=essay000002&category=video-essay', theme: 'light', phase: 'nominations', clock: '2026-12-05T18:00:00Z', wait: '.incoming' },
+  'poll-deeplink-out': { path: '/polls/2026?nominate=essay000002&category=video-essay', signedIn: false, theme: 'light', phase: 'nominations', clock: '2026-12-05T18:00:00Z', wait: '.incoming', mobile: true },
+  'poll-share-mine': { path: '/polls/2026', theme: 'light', phase: 'nominations', clock: '2026-12-05T18:00:00Z', wait: '.slots', act: async (page) => { await page.click('.poll-hero__actions .arrow-link'); await page.waitForSelector('.share-panel__card img', { timeout: 20000 }); } },
+  'poll-share-nominee': { path: '/polls/2026', theme: 'dark', phase: 'nominations', clock: '2026-12-05T18:00:00Z', wait: '.slots', act: async (page) => { await page.click('#explainer .row-group:first-child .row__actions button:last-child'); await page.waitForSelector('.share-panel__card img', { timeout: 20000 }); } },
+  'poll-ballot-link': { path: '/polls/2026?v=khruangbin1', theme: 'light', phase: 'voting', voted: true, clock: '2027-01-12T18:00:00Z', wait: '.ballot-row[data-highlight]' },
+  'poll-admin': { path: '/polls/2026', theme: 'light', phase: 'nominations', admin: true, clock: '2026-12-05T18:00:00Z', wait: '.admin-tools' },
+  'share-nominate': { path: '/share?text=https%3A%2F%2Fyoutu.be%2Fsaved000002', theme: 'light', clock: '2026-12-05T18:00:00Z', wait: '.share', mobile: true },
+  'saved-under5': { path: '/saved', theme: 'light', wait: '.minutes__pick', act: async (page) => { await page.click('.filters__row:first-child .chip:first-child'); await page.waitForTimeout(400); } },
+  // Your five, lists, return reasons, admin.
+  'five-editor': { path: '/five', theme: 'light', wait: '.five-slots' },
+  'five-picker': { path: '/five', theme: 'light', wait: '.five-slots', act: async (page) => { await page.click('.five-col .five-slot--empty .textbtn').catch(() => {}); await page.evaluate(() => { const b = [...document.querySelectorAll('.five-slot__moves .textbtn')]; return b.length; }); } },
+  'five-studio': { path: '/five', theme: 'light', wait: '.studio__card[data-ready="true"]', act: (page) => drawOnCard(page, 'riso', 'five-card-riso') },
+  'five-studio-programme': { path: '/five', theme: 'light', wait: '.studio__card[data-ready="true"]', act: (page) => drawOnCard(page, 'programme', 'five-card-programme') },
+  'five-studio-dark': { path: '/five', theme: 'dark', wait: '.studio__card[data-ready="true"]', act: (page) => drawOnCard(page, 'late', 'five-card-late') },
+  'five-studio-cyan': { path: '/five', theme: 'light', wait: '.studio__card[data-ready="true"]', act: (page) => drawOnCard(page, 'cyanotype', 'five-card-cyanotype', 'post') },
+  'five-studio-mobile': { path: '/five', theme: 'light', wait: '.studio__card[data-ready="true"]', mobile: true, act: async (page) => { await page.evaluate(() => document.querySelector('.five-share').scrollIntoView()); await page.waitForTimeout(300); } },
+  'five-public': { path: '/five/u-sam', signedIn: false, theme: 'light', wait: '.programme' },
+  'five-public-mobile': { path: '/five/u-sam', signedIn: false, theme: 'dark', wait: '.programme', mobile: true },
+  'lists-light': { path: '/lists', theme: 'light', wait: '.list-rows' },
+  'list-owner': { path: '/lists/list-rainy', theme: 'light', wait: '.programme' },
+  'list-visitor-mobile': { path: '/lists/list-rainy', signedIn: false, listMine: false, theme: 'light', wait: '.programme', mobile: true },
+  'list-share': { path: '/lists/list-rainy', theme: 'dark', listMine: false, wait: '.programme', act: async (page) => { await page.click('.list-actions .btn--ghost'); await page.waitForSelector('.share-panel__card img', { timeout: 20000 }); } },
+  'watch-addtolist': { path: '/watch/mine0000001', theme: 'light', wait: '.watch', act: async (page) => { await page.click('.add-to-list .textbtn'); await page.waitForSelector('.add-to-list__menu .check'); } },
+  'profile-me': { path: '/profile/me', theme: 'light', wait: '.favourites--five' },
+  'today-return': { path: '/', theme: 'light', history: true, away: true, fiveEmpty: true, wait: '.since' },
+  'today-cold-five': { path: '/', theme: 'light', history: false, ratedCount: 2, locked: true, wait: '.doors--three' },
+  'admin-light': { path: '/admin', theme: 'light', wait: '.tally' },
+  // Personas, for the write-up.
+  'persona-hannah': { path: '/saved', theme: 'light', mobile: true, wait: '.minutes__pick', act: async (page) => { await page.selectOption('#minutes', '15'); await page.click('.filters__row:nth-child(2) .chip:nth-child(2)'); await page.waitForTimeout(400); } },
+  'persona-tom': { path: '/saved', theme: 'light', wait: '.minutes__pick', act: async (page) => { await page.click('.filters__row:first-child .chip:last-child'); await page.click('.saved-head .segmented button:nth-child(3)'); await page.waitForTimeout(400); } },
+  'persona-ines': { path: '/polls/2026', theme: 'dark', phase: 'voting', voted: true, clock: '2027-01-12T18:00:00Z', wait: '.ballot-row' },
   'landing-mobile': { path: '/', signedIn: false, theme: 'light', wait: '.welcome', mobile: true },
   'today-mobile': { path: '/', theme: 'light', history: true, wait: '.feature', mobile: true },
   'watch-mobile': { path: '/watch/kurosawa001', theme: 'dark', why: true, wait: '.watch', mobile: true },
 };
+
+/** Picks an edition, draws a stroke, writes a word and stamps the card, then saves the finished image. */
+async function drawOnCard(page, edition, file, shape) {
+  const names = { programme: 'Programme', late: 'Late show', riso: 'Riso', cyanotype: 'Cyanotype' };
+  await page.evaluate(() => document.querySelector('.five-share').scrollIntoView());
+  await page.click(`.chip--edition:has-text("${names[edition]}")`);
+  if (shape) await page.click(`.studio__options .chip:has-text("${shape === 'post' ? 'Post' : 'Square'}")`);
+  await page.waitForSelector('.studio__card[data-ready="true"]');
+  const box = await page.locator('.ink__canvas').boundingBox();
+  const at = (fx, fy) => [box.x + box.width * fx, box.y + box.height * fy];
+  await page.click('.studio__tools .chip:has-text("Pen")');
+  // A loop around the first title, by hand.
+  const loop = [];
+  for (let t = 0; t <= 1.05; t += 0.04) loop.push(at(0.52 + 0.4 * Math.cos(t * 2 * Math.PI) * (1 + t * 0.04), 0.355 + 0.035 * Math.sin(t * 2 * Math.PI)));
+  await page.mouse.move(...loop[0]);
+  await page.mouse.down();
+  for (const pt of loop) await page.mouse.move(pt[0], pt[1], { steps: 2 });
+  await page.mouse.up();
+  // An arrow to it.
+  await page.mouse.move(...at(0.82, 0.2));
+  await page.mouse.down();
+  await page.mouse.move(...at(0.78, 0.27), { steps: 12 });
+  await page.mouse.move(...at(0.74, 0.31), { steps: 8 });
+  await page.mouse.up();
+  await page.click('.studio__tools .chip:has-text("Write")');
+  await page.mouse.click(...at(0.5, 0.17));
+  await page.keyboard.type('watch this first');
+  await page.keyboard.press('Enter');
+  await page.click('.studio__tools .chip:has-text("Stamp")');
+  await page.mouse.click(...at(0.7, 0.88));
+  await page.waitForTimeout(900);
+  const data = await page.evaluate(() => {
+    const base = document.querySelector('.studio__base');
+    const ink = document.querySelector('.ink__canvas');
+    const c = document.createElement('canvas');
+    c.width = base.width;
+    c.height = base.height;
+    const ctx = c.getContext('2d');
+    ctx.drawImage(base, 0, 0);
+    ctx.drawImage(ink, 0, 0);
+    return c.toDataURL('image/png').split(',')[1];
+  });
+  fs.writeFileSync(path.join(OUT, `${file}.png`), Buffer.from(data, 'base64'));
+  await page.click('.studio__tools .chip[aria-pressed="true"]');
+}
 
 (async () => {
   const browser = await chromium.launch();
@@ -441,6 +628,20 @@ const SCENARIOS = {
       await page.waitForTimeout(600);
       const file = path.join(OUT, `${name}${DSF > 1 ? '@2x' : ''}.png`);
       await page.screenshot({ path: file, fullPage: !sc.mobile || process.env.SHOTS_FULL === '1' });
+      // A story card drawn on the page is saved at full size too.
+      const card = await page
+        .evaluate(() => {
+          // Copied through a canvas: the page's CSP rightly won't let it fetch blob: URLs.
+          const img = document.querySelector('.share-panel__card img');
+          if (!img || !img.naturalWidth) return null;
+          const c = document.createElement('canvas');
+          c.width = img.naturalWidth;
+          c.height = img.naturalHeight;
+          c.getContext('2d').drawImage(img, 0, 0);
+          return c.toDataURL('image/png').split(',')[1];
+        })
+        .catch(() => null);
+      if (card) fs.writeFileSync(path.join(OUT, `${name}-card.png`), Buffer.from(card, 'base64'));
       console.log('shot', file);
     } catch (e) {
       console.log(`[${name}] FAILED:`, e.message.split('\n')[0]);

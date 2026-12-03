@@ -21,9 +21,21 @@ export default function Privacy() {
             and we don’t ask for access to your YouTube account.
           </li>
           <li>
-            <strong>What you do here:</strong> your ratings, favourites, the videos you save for later, the moods you
-            tap after rating, your poll nominations, the people you follow, your bio if you write one, and your
-            privacy settings.
+            <strong>What you do here:</strong> your ratings, favourites, your five (the videos and creators you
+            choose, with any notes), the lists you make and save, the videos you save for later, the moods you tap
+            after rating, your poll nominations, the people you follow, your bio if you write one, and your privacy
+            settings.
+          </li>
+          <li>
+            <strong>Where you joined from:</strong> if you made your account from a link we tagged for one place (for
+            example a link we posted on TikTok), we note that place, as one word such as “tiktok”. It helps us learn
+            which places bring people here. It’s never shown to anyone, and untagged links record nothing.
+          </li>
+          <li>
+            <strong>Counting visits:</strong> Vercel Web Analytics counts page views, which pages, and roughly where
+            visits come from. It uses no cookies, stores nothing in your browser, and doesn’t keep your IP address.
+            Before anything is sent, we remove the details from each address, such as which video or list it points
+            to.
           </li>
           <li>
             <strong>Only in your browser:</strong> if you import your watch history from Google Takeout, the file is
@@ -58,6 +70,11 @@ export default function Privacy() {
           <li>
             To show people who follow you what you’ve rated highly and what you’ve saved (“Sam saved this too”), if
             Show activity is on and your profile is public.
+          </li>
+          <li>
+            Your five appears on your profile if your profile is public. A list you mark public can be opened by
+            anyone with its link, and shows your name only if your profile is public; a private list is yours alone.
+            When someone saves your list, they see it in their lists; you see how many people saved it, not who.
           </li>
           <li>
             Moods you tap are shown only as part of a crowd (“Mostly calming”), once at least three people agree, and
@@ -99,7 +116,9 @@ export default function Privacy() {
         <h2 className="h3">Cookies and storage</h2>
         <p>
           We use a few essential cookies to keep you signed in, and none for advertising or tracking. Your browser’s
-          storage keeps your theme, any history you imported, and a cache of video details so pages load faster.
+          storage keeps your theme, any history you imported, a cache of video details so pages load faster, and
+          when you last visited, so Today can say what friends rated while you were away. None of it leaves your
+          browser.
         </p>
       </section>
 
@@ -107,8 +126,9 @@ export default function Privacy() {
         <h2 className="h3">Who else handles it</h2>
         <p>
           Our hosting and database providers store your data for us, and a cache provider keeps the short-lived
-          counters described above. Google handles sign-in, YouTube serves the videos and their details, and
-          Cloudflare runs the “are you a person?” check. Nobody else receives it.
+          counters described above. Vercel, our host, also counts visits as described above. Google handles
+          sign-in, YouTube serves the videos and their details, and Cloudflare runs the “are you a person?” check.
+          Nobody else receives it.
         </p>
       </section>
 

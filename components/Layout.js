@@ -11,6 +11,7 @@ import { currentPoll } from '../lib/polls';
 const NAV = [
   { href: '/', label: 'Today' },
   { href: '/saved', label: 'Saved' },
+  { href: '/lists', label: 'Lists' },
   { href: '/diary', label: 'Diary' },
   { href: '/people', label: 'People' },
   { href: '/search', label: 'Search' },
@@ -52,7 +53,7 @@ export default function Layout({ children }) {
   const router = useRouter();
   const signIn = useSignIn();
   const poll = usePollNav();
-  const items = poll ? [...NAV.slice(0, 4), poll, ...NAV.slice(4)] : NAV;
+  const items = poll ? [...NAV.slice(0, 5), poll, ...NAV.slice(5)] : NAV;
 
   const isActive = (href) => {
     if (href === '/') return router.pathname === '/';

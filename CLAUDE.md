@@ -34,13 +34,18 @@ A social rating site for YouTube videos. The working name is **Matinee**, set in
   - `index`: shows the landing page, or Today when signed in.
   - `watch/[id]`, `search`, `people`, `settings`, `how-it-works`, `privacy`, `terms`, `security`.
   - `saved`: watch later, with "Got 20 minutes?", the reel, and length and mood filters. `share`: the Android share target.
+  - `five` (your five: choose, order, notes, and the card studio), `five/[id]` (someone's five, public profiles only).
+  - `lists`, `lists/[id]`: make, share and save lists. `admin`: new members by day and by source (admins only).
   - `polls`, `polls/[slug]` (nominations, then the ballot), `polls/[slug]/results` (public, server-rendered).
+    - `?nominate=<id>&category=<slug>` opens one video above the hero, ready to second (signed-out visitors sign in and come back to it). `?v=<id>` points at a nominee on the ballot.
   - `diary`: tabs for rated, history and import.
   - `profile/[id]`: `me` works as the id.
   - `rate`: the bookmarklet popup.
 - `pages/api/`:
   - `rate`, `my-ratings`, `recommendations`, `community`, `feed`, `favorites`, `privacy`, `profile/[id]`, `me`.
   - `saved`, `moods`, `polls/[slug]` (plus `nominate`, `moderate`, `results`), `human` (the Turnstile pass), `security-txt`.
+  - `og/poll`: the poll's link-preview image (edge runtime, `next/og`, fonts from `@fontsource`). `polls/[slug]/calendar`: the poll's dates as an .ics file.
+  - `five` (GET `?user=`, PUT), `five/candidates`; `lists` (plus `[id]`, `[id]/items`, `[id]/save`); `signup-source`; `admin/overview`.
   - `follow`, `followers`, `following`, `users/search`.
   - `video-details`, `video/[id]/stats`.
   - `youtube/search`: cached and on a budget.
@@ -51,7 +56,9 @@ A social rating site for YouTube videos. The working name is **Matinee**, set in
   - `Today`, `Landing`, `Legal`.
   - `Entry`: `FeatureEntry`, `CardEntry`, `RowEntry`, `FriendEntry`.
   - `Player`, `RatingStrip` (with `Meter`), `Score` (with `Histogram`), `Still`, `Avatar`, `Toast`.
-  - `SaveButton`, `MoodTap`, `Poll` (phase line, nomination slots, ballot, results), `Human` (the "are you a person?" check and `useSignIn`).
+  - `SaveButton`, `MoodTap`, `Poll` (phase line, nomination slots, ballot, results, `PollNote`, `nomineeLink`), `Human` (the "are you a person?" check and `useSignIn`).
+  - `StoryCard` (1080 × 1920 cards drawn on a canvas, including lists), `SharePanel` (the card, Web Share or save, and the link), `SocialMeta` (a page's link-preview tags; the defaults are keyed in `_app`).
+  - `FiveCard` (the five's card in three sizes and four prints), `FiveStudio` (its options, sharing and drawing tools), `InkLayer` (pen, marker, words, stamps, rubber), `AddToList`, `Return` (since you were last here, the five nudge, the home-screen tip), `Analytics` (Vercel Web Analytics and the sign-up source).
 - `contexts/LibraryContext.js`: the client's view of your ratings.
   - The database is the source of truth.
   - localStorage holds only the imported Takeout history and a cache.
@@ -60,9 +67,10 @@ A social rating site for YouTube videos. The working name is **Matinee**, set in
   - `format.js`: `describeReason`, `withArticle` ("an 8"), and dates.
   - `quota.ts`: the search and lookup budgets, and Pacific-day helpers. `budget.ts`: atomic daily counters, `spendLookup`.
   - `videoCache.js`: per-tab video cache and today's pick order.
-  - `brand.js`: name, disclaimer, contact.
+  - `brand.js`: name, disclaimer, contact. `site.js`: `siteOrigin()`, the public address for links and previews (`NEXTAUTH_URL`, else Vercel's production URL).
   - `polls.ts`: poll definitions, phases, eligibility, the ballot and results maths (client-safe). `pollStore.ts`, `pollView.ts`: the database side.
   - `saved.ts`, `moods.ts`: filters, "Got N minutes?", the crowd's moods (client-safe).
+  - `five.ts` (rules, client-safe), `fiveStore.ts`; `lists.ts` (rules, client-safe), `listStore.ts`; `editions.js` (print styles for cards) and `ink.js` (what members draw); `source.ts` (sign-up sources); `calendar.ts` (.ics).
   - `account.ts`: which account a Google sign-in belongs to. `human.ts`: Turnstile and signed passes. `rateLimit.ts`: limits shared through Upstash Redis. `flags.ts`: rating bursts. `admin.ts`.
 - `styles/globals.css`: the whole design system, with tokens at the top and both themes. There are no CSS modules and no Tailwind.
 - `test/`: Vitest unit tests for the recommender, formatting, quota, budgets, Takeout parsing, rate limiting, validation, polls, Saved, moods, accounts and the human check.
@@ -73,6 +81,8 @@ A social rating site for YouTube videos. The working name is **Matinee**, set in
 - Use three typefaces: Newsreader, Schibsted Grotesk and IBM Plex Mono.
 - Use one accent colour (amber), and hairlines instead of boxes.
 - No shadows, gradients or emoji. Use the tokens only, and check both themes.
+- Share cards and link previews are typographic: never draw a YouTube still into one.
+- Editions (`lib/editions.js`) are for shareable cards only; the app keeps one look in light and dark.
 - Less is more:
   - Give each card one job and at most one number.
   - Don't scatter uppercase labels.
@@ -106,7 +116,7 @@ A social rating site for YouTube videos. The working name is **Matinee**, set in
 - Every write route sits behind `middleware.ts` (same-origin check) and a rate limit (`await enforceRateLimit`, shared across instances when Upstash is configured); anything that spends YouTube quota needs a signed-in member and a budget (`lib/budget.ts`).
 - New accounts and rating bursts go through the human check when Turnstile is configured (`lib/human.ts`).
 - Poll nominees' scores are sealed on the server until the results (`sealedFor` in `lib/pollStore.ts`); never show running results.
-- Private profiles: never named or scored in pick reasons, no activity in feeds, no follower lists.
+- Private profiles: never named or scored in pick reasons, no activity in feeds, no follower lists, and their public lists say "a member". Fives are public only on public profiles.
 - Security headers and the CSP live in `next.config.js`; test new third-party hosts against them.
 
 ## Working conventions

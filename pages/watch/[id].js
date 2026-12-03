@@ -8,6 +8,7 @@ import RatingStrip from '../../components/RatingStrip';
 import Score, { Histogram } from '../../components/Score';
 import SaveButton from '../../components/SaveButton';
 import MoodTap from '../../components/MoodTap';
+import AddToList from '../../components/AddToList';
 import { Loading } from '../../components/Layout';
 import { useToast } from '../../components/Toast';
 import { useSignIn } from '../../components/Human';
@@ -260,6 +261,7 @@ export default function Watch() {
                     Remove rating
                   </button>
                 )}
+                {signedIn && <AddToList videoId={id} hints={payload} />}
               </div>
             </div>
 

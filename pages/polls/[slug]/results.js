@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { ResultsCategory } from '../../../components/Poll';
+import SocialMeta from '../../../components/SocialMeta';
 import { useToast } from '../../../components/Toast';
 import { getUser } from '../../../lib/auth';
 import { resultsView } from '../../../lib/pollView';
-import { pollConfig, pollDay, pollName } from '../../../lib/polls';
+import { siteOrigin } from '../../../lib/site';
+import { categoriesWord, pollConfig, pollDay, pollName } from '../../../lib/polls';
 import { BRAND } from '../../../lib/brand';
 
 /**
@@ -16,18 +18,19 @@ import { BRAND } from '../../../lib/brand';
 export async function getServerSideProps({ params, req, res }) {
   const slug = String(params.slug);
   if (!pollConfig(slug)) return { notFound: true };
+  const origin = siteOrigin(req);
   try {
     const view = await resultsView(slug, await getUser(req, res));
     const shareable = view && view.ready && !view.preview;
     res.setHeader('Cache-Control', shareable ? 'public, s-maxage=300, stale-while-revalidate=3600' : 'private, no-store');
-    return { props: { slug, initial: JSON.parse(JSON.stringify(view)) } };
+    return { props: { slug, origin, initial: JSON.parse(JSON.stringify(view)) } };
   } catch (error) {
     console.error('Poll results page error:', error?.message || error);
-    return { props: { slug, initial: null } };
+    return { props: { slug, origin, initial: null } };
   }
 }
 
-export default function Results({ slug, initial }) {
+export default function Results({ slug, origin, initial }) {
   const toast = useToast();
   const config = pollConfig(slug);
   const [view, setView] = useState(initial);
@@ -55,12 +58,19 @@ export default function Results({ slug, initial }) {
   };
 
   const head = (
-    <Head>
-      <title>{`The results — ${name} ${config.year}`}</title>
-      <meta name="description" content={`${config.title}, as members rated it: the winners in five categories.`} />
-      <meta property="og:title" content={`${name} ${config.year}: the results`} />
-      <meta property="og:description" content="The best of the year, chosen by members' ratings. Never by views or likes." />
-    </Head>
+    <>
+      <Head>
+        <title>{`The results — ${name} ${config.year}`}</title>
+        <meta name="description" content={`${config.title}, as members rated it: the winners in ${categoriesWord(config, { lower: true })}.`} />
+      </Head>
+      <SocialMeta
+        title={`${name} ${config.year}: the results`}
+        description="The best of the year, chosen by members' ratings. Never by views or likes."
+        url={origin ? `${origin}/polls/${slug}/results` : null}
+        image={`${origin || ''}/api/og/poll?slug=${slug}`}
+        alt={`${name} ${config.year}: the results`}
+      />
+    </>
   );
 
   if (!view) {

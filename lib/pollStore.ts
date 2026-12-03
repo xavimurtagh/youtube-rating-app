@@ -130,8 +130,8 @@ export async function freezeBallotIfDue(poll: LoadedPoll, now: Date = new Date()
 
 /**
  * Freezes the results once voting has closed. A rating counts if it was given
- * before the close, by an account that was a week old at the close and has
- * rated at least ten videos.
+ * before the close, by an account that was a week old at the close (and has
+ * any ratings POLL_RULES.minRatings asks for: none, for now).
  */
 export async function freezeResultsIfDue(poll: LoadedPoll, now: Date = new Date()): Promise<boolean> {
   if (poll.resultsFrozenAt || now < poll.closesAt) return false

@@ -3,8 +3,10 @@
  * tests: length bands, filtering, and "Got 20 minutes?". Client-safe.
  */
 
+// Most of YouTube is under ten minutes, so that band is split in two.
 export const LENGTHS = [
-  { key: 'under-10', label: 'Under 10 min', min: 0, max: 10 * 60 },
+  { key: 'under-5', label: 'Under 5 min', min: 0, max: 5 * 60 },
+  { key: '5-10', label: '5–10 min', min: 5 * 60, max: 10 * 60 },
   { key: '10-20', label: '10–20 min', min: 10 * 60, max: 20 * 60 },
   { key: '20-45', label: '20–45 min', min: 20 * 60, max: 45 * 60 },
   { key: '45-plus', label: '45 min and over', min: 45 * 60, max: Infinity },

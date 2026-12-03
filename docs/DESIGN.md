@@ -70,7 +70,7 @@ Defined in `styles/globals.css`.
 | `--paper-2` | `#e9e3d8` | `#1c1a16` |
 | `--ink` | `#1a1815` | `#ece6da` |
 | `--ink-2` | `#534d45` | `#aaa295` |
-| `--ink-3` | `#857d72` | `#7b7369` |
+| `--ink-3` | `#6c655c` (AA on both papers) | `#8a8176` (AA) |
 | `--accent` | `#c0651e` | `#e29b4c` |
 | `--accent-text` | `#964b0f` (AA on paper) | `#e7a660` |
 | `--screen` | `#0e0d0b` (the player band is always dark) | `#0a0908` |
@@ -105,6 +105,43 @@ width `--measure` 37rem.
   pick, a nomination, a winner) comes up like a print in the tray.
 - **Chips** — filters and choices are 2px-cornered hairline rectangles that
   invert (ink, paper text) when pressed. Never pills.
+- **Story cards** — 1080 × 1920, drawn on a canvas in the member's theme
+  (`components/StoryCard.js`, shown in `SharePanel`): a mono label, the poster
+  numeral, the headline in Newsreader, the sprocket strip lit by phase, then
+  the call to action and the address. Typographic only: never draw a YouTube
+  still into a card. The image would be YouTube's, and a cross-origin image
+  would stop the canvas from saving.
+- **The link preview** — 1200 × 630 (`/api/og/poll`), the same composition on
+  paper. The image renderer needs WOFF or TTF files, so it loads Newsreader and
+  Plex Mono from `@fontsource`. Its palette copies the light tokens: change
+  them together.
+- On cards and previews the poster numeral is debossed (a fill one step darker
+  than the paper), because image renderers can't outline text.
+
+## Editions and the hand
+
+Cards people take away (Your five for now) come in **editions**: art-directed
+prints in `lib/editions.js`, each a paper, a few inks and a texture that makes
+it look printed rather than rendered.
+
+- **Programme**: paper, ink and projector amber; the default.
+- **Late show**: the dark theme's inks.
+- **Riso**: two inks, blue and fluorescent pink. The pink lands a few pixels
+  off-register, the way a second drum does, and drops out in specks.
+- **Cyanotype**: a Prussian-blue coat brushed onto paper, with a ragged edge
+  and uneven exposure; the type is the paper showing through.
+
+Texture comes from a random source seeded by the member and the edition, so a
+card looks the same each time it's drawn and different from anyone else's.
+The app's one-accent rule still holds everywhere else: editions are for the
+things people post.
+
+**The hand** (`lib/ink.js`, `components/InkLayer.js`): members draw on a card
+before they share it. The pen thins as it speeds up, like ink; the marker is a
+flat wash; words are set in Newsreader italic; stamps (today's date, ADMIT
+ONE) land a little crooked, worn where the ink didn't take; the rubber removes
+only what they added. Each edition offers three inks that suit it. This layer
+is what keeps every card human: no two come out the same.
 
 ## Review loop
 

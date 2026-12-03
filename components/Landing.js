@@ -4,6 +4,7 @@ import { useSignIn } from './Human';
 import Avatar from './Avatar';
 import { withArticle } from '../lib/format';
 import { Consent } from './Layout';
+import { PollNote } from './Poll';
 
 const FRIENDS = ['Sam', 'Priya', 'Jo'];
 
@@ -61,6 +62,8 @@ export default function Landing() {
           </div>
         </aside>
       </section>
+
+      <PollNote />
 
       <p className="promises">No endless feed. No autoplay. A reason for every pick.</p>
     </div>

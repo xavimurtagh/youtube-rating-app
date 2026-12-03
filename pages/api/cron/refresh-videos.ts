@@ -2,7 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next'
 import { prisma } from '../../../lib/prisma'
 import { REFRESH_AFTER_DAYS } from '../../../lib/quota'
 import { getVideosDetails } from '../../../utils/youtube'
-import { detailsData } from '../../../lib/videos'
+import { detailsData, unavailableData } from '../../../lib/videos'
 import { settlePolls } from '../../../lib/pollStore'
 
 // Vercel runs this once a day (see vercel.json) with
@@ -45,7 +45,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (invalid.length > 0) {
     await prisma.video.updateMany({
       where: { id: { in: invalid } },
-      data: { available: false, title: 'Unavailable video', channel: '', thumbnail: null, refreshedAt: new Date() },
+      data: unavailableData(),
     })
     unavailable += invalid.length
   }
@@ -78,15 +78,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         unavailable++
         return prisma.video.update({
           where: { id },
-          data: { available: false, title: 'Unavailable video', channel: '', thumbnail: null, refreshedAt: now },
+          data: unavailableData(now),
         })
       })
     )
   }
 
-  // A video row nobody has rated, saved, favourited, tagged or nominated is
-  // YouTube data we no longer need: delete it rather than refresh it. Rows
-  // touched in the last day are left, so one being added right now is safe.
+  // A video row nobody has rated, saved, favourited, tagged, nominated, put in
+  // their five or added to a list is YouTube data we no longer need: delete it
+  // rather than refresh it. Rows touched in the last day are left, so one being
+  // added right now is safe.
   const { count: orphansDeleted } = await prisma.video.deleteMany({
     where: {
       refreshedAt: { lt: new Date(Date.now() - 24 * 3600 * 1000) },
@@ -95,6 +96,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       favourites: { none: {} },
       moods: { none: {} },
       pollEntries: { none: {} },
+      topPicks: { none: {} },
+      listItems: { none: {} },
     },
   })
 

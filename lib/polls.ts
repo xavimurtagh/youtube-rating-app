@@ -40,7 +40,10 @@ export interface PollConfig {
   categories: PollCategoryConfig[]
 }
 
-// Times are midnight UTC, which is midnight in the UK in winter.
+// Times are midnight UTC, which is midnight in the UK in winter. The 2026 poll
+// was lengthened before launch (Dec 2026) to give outreach time to work:
+// nominations through the holidays, a month to watch and vote, results in
+// early February.
 export const POLLS: PollConfig[] = [
   {
     slug: '2026',
@@ -48,28 +51,42 @@ export const POLLS: PollConfig[] = [
     year: 2026,
     announceAt: '2026-11-15T00:00:00Z',
     opensAt: '2026-12-01T00:00:00Z',
-    votingAt: '2026-12-15T00:00:00Z',
-    closesAt: '2027-01-01T00:00:00Z',
-    publishedAt: '2027-01-15T12:00:00Z',
+    votingAt: '2027-01-04T00:00:00Z',
+    closesAt: '2027-02-01T00:00:00Z',
+    publishedAt: '2027-02-08T12:00:00Z',
     eligibleFrom: '2026-01-01T00:00:00Z',
     eligibleUntil: '2027-01-01T00:00:00Z',
+    // Order matters: a video nominated equally in two categories goes to the
+    // earlier one, so Music video and Comedy come before Short.
     categories: [
       { slug: 'video-essay', title: 'Video essay', blurb: 'An argument you couldn’t stop thinking about.' },
       { slug: 'live-performance', title: 'Live performance', blurb: 'Sessions, sets and concerts that felt like being in the room.' },
+      { slug: 'music-video', title: 'Music video', blurb: 'A song and the film made for it, from a bedroom or a soundstage.' },
       { slug: 'explainer', title: 'Explainer', blurb: 'Science, maths and technology, made clear at last.' },
       { slug: 'documentary', title: 'Documentary and long-form', blurb: 'Deep dives worth every minute, however many there are.' },
+      { slug: 'comedy', title: 'Comedy', blurb: 'Sketches, stand-up and series that made you laugh out loud.' },
       { slug: 'short', title: 'Short', blurb: 'Under ten minutes, and not a second wasted.', maxSeconds: 599 },
     ],
   },
 ]
 
+const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve']
+
+/** "Seven categories", from the poll's own list, for copy that counts them. */
+export function categoriesWord(poll: { categories: unknown[] }, { lower = false } = {}): string {
+  const n = poll.categories.length
+  const word = COUNT_WORDS[n] || String(n)
+  const phrase = `${word} ${n === 1 ? 'category' : 'categories'}`
+  return lower ? phrase.toLowerCase() : phrase
+}
+
 export const POLL_RULES = {
   nominationsPerCategory: 3,
   nominationsToBallot: 2,
-  /** Accounts count once they're this old (at the close of the phase)… */
+  /** Accounts count once they're this old at the close of the phase, so nobody can flood it with new accounts at the end. */
   minAccountDays: 7,
-  /** …and have rated at least this many videos. */
-  minRatings: 10,
+  /** Ratings an account needs elsewhere before its nominations and votes count. None: anyone can take part from their first visit. */
+  minRatings: 0,
   /** Bayesian prior weight: each result is pulled towards the poll's mean by this many ratings. */
   priorWeight: 5,
   /** Counted ratings a nominee needs to be ranked. */
@@ -96,19 +113,19 @@ export function pollConfig(slug: string): PollConfig | null {
   return POLLS.find((p) => p.slug === slug) || null
 }
 
-/** The poll the masthead shows: from its announcement until six weeks after the results. */
+/** The poll the masthead shows: from its announcement until eight weeks after the results. */
 export function currentPoll(now: Date = new Date()): PollConfig | null {
   const n = now.getTime()
-  return POLLS.find((p) => n >= t(p.announceAt) && n < t(p.publishedAt) + 42 * 864e5) || null
+  return POLLS.find((p) => n >= t(p.announceAt) && n < t(p.publishedAt) + 56 * 864e5) || null
 }
 
-/** "1 December", in UK time, which is how the dates are announced. */
-export function pollDay(date: string | Date, { lastDay = false } = {}): string {
+/** "1 December" (or "1 Dec"), in UK time, which is how the dates are announced. */
+export function pollDay(date: string | Date, { lastDay = false, short = false } = {}): string {
   const d = new Date(t(date) - (lastDay ? 1 : 0))
-  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'Europe/London' })
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: short ? 'short' : 'long', timeZone: 'Europe/London' })
 }
 
-/** Whether an account counts at a moment: old enough, and with enough ratings. */
+/** Whether an account counts at a moment: old enough, and with any ratings the rules ask for. */
 export function qualifiesAt(user: { createdAt: string | Date; ratingCount: number }, at: string | Date): boolean {
   return t(user.createdAt) <= t(at) - POLL_RULES.minAccountDays * 864e5 && user.ratingCount >= POLL_RULES.minRatings
 }

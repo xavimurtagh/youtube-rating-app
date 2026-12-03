@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { bestFit, filterSaved, inLength, likelyScore, sortSaved, type SavedItem } from '../lib/saved'
+import { LENGTHS, bestFit, filterSaved, inLength, likelyScore, sortSaved, type SavedItem } from '../lib/saved'
 
 const item = (id: string, minutes: number | null, extra: Partial<SavedItem> = {}): SavedItem => ({
   id,
@@ -15,10 +15,16 @@ const item = (id: string, minutes: number | null, extra: Partial<SavedItem> = {}
 
 describe('inLength', () => {
   it('puts lengths in their bands, edges going up', () => {
-    expect(inLength(9 * 60 + 59, 'under-10')).toBe(true)
-    expect(inLength(10 * 60, 'under-10')).toBe(false)
+    expect(inLength(4 * 60 + 59, 'under-5')).toBe(true)
+    expect(inLength(5 * 60, 'under-5')).toBe(false)
+    expect(inLength(5 * 60, '5-10')).toBe(true)
+    expect(inLength(9 * 60 + 59, '5-10')).toBe(true)
+    expect(inLength(10 * 60, '5-10')).toBe(false)
     expect(inLength(10 * 60, '10-20')).toBe(true)
     expect(inLength(45 * 60, '45-plus')).toBe(true)
+  })
+  it('splits the busiest stretch of YouTube, under ten minutes, in two', () => {
+    expect(LENGTHS.map((l) => l.label)).toEqual(['Under 5 min', '5–10 min', '10–20 min', '20–45 min', '45 min and over'])
   })
   it('leaves unknown lengths out of every band, but in "any"', () => {
     expect(inLength(null, '10-20')).toBe(false)
@@ -33,7 +39,8 @@ describe('filterSaved', () => {
     item('funny-short', 6, { moods: [{ mood: 'funny', share: 0.8 }] }),
   ]
   it('filters by length and mood together', () => {
-    expect(filterSaved(list, { length: 'under-10', mood: 'calming' }).map((v) => v.id)).toEqual(['calm-short'])
+    expect(filterSaved(list, { length: '5-10', mood: 'calming' }).map((v) => v.id)).toEqual(['calm-short'])
+    expect(filterSaved(list, { length: 'under-5' }).length).toBe(0)
     expect(filterSaved(list, { mood: 'calming' }).map((v) => v.id)).toEqual(['calm-short', 'calm-long'])
     expect(filterSaved(list, {}).length).toBe(3)
   })

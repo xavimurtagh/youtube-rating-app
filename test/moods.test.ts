@@ -1,5 +1,14 @@
 import { describe, it, expect } from 'vitest'
-import { cleanMoods, crowdMoods, describeMoods, moodLabel, MOOD_MIN_AGREE } from '../lib/moods'
+import { cleanMoods, crowdMoods, describeMoods, moodLabel, MOOD_KEYS, MOOD_MIN_AGREE } from '../lib/moods'
+
+describe('MOODS', () => {
+  it('covers adventure, nostalgia, the eerie and the satisfying as well as the originals', () => {
+    for (const key of ['adventurous', 'nostalgic', 'eerie', 'satisfying', 'calming', 'slow-burn']) {
+      expect(MOOD_KEYS).toContain(key)
+    }
+    expect(MOOD_KEYS).toHaveLength(12)
+  })
+})
 
 describe('cleanMoods', () => {
   it('keeps known moods, without repeats, at most two', () => {
