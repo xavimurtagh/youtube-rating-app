@@ -34,5 +34,10 @@
     "eslint-config-next": "14.2.35",
     "typescript": "^5.9.2",
     "vitest": "^2.1.9"
+  },
+  "overrides": {
+    "@next/eslint-plugin-next": {
+      "glob": "10.5.0"
+    }
   }
 }

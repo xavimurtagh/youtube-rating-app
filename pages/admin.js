@@ -46,6 +46,42 @@ export default function Admin() {
               <span><b>{data.totals.nominations}</b>nominations</span>
             </p>
 
+            {data.setup && (
+              <section className="section">
+                <div className="section__head">
+                  <h2 className="h2">Setup</h2>
+                  <span className="meta">checked just now</span>
+                </div>
+                <ol className="tally">
+                  <li>
+                    <span>
+                      Shared rate limits (Upstash)
+                      {data.setup.sharedLimits.problem && <span className="note"> {data.setup.sharedLimits.problem}</span>}
+                    </span>
+                    <span className="meta">
+                      {data.setup.sharedLimits.state === 'working'
+                        ? `working · ${data.setup.sharedLimits.via} · ${data.setup.sharedLimits.ms} ms`
+                        : data.setup.sharedLimits.state === 'off'
+                          ? 'not set up'
+                          : 'set up, but failing'}
+                    </span>
+                  </li>
+                  <li>
+                    <span>The “are you a person?” check (Turnstile)</span>
+                    <span className="meta">{data.setup.turnstile ? 'set up' : 'not set up'}</span>
+                  </li>
+                  <li>
+                    <span>The daily refresh (CRON_SECRET)</span>
+                    <span className="meta">{data.setup.cron ? 'set up' : 'not set up'}</span>
+                  </li>
+                  <li>
+                    <span>The site’s address (NEXTAUTH_URL)</span>
+                    <span className="meta">{data.setup.siteUrl || 'not set'}</span>
+                  </li>
+                </ol>
+              </section>
+            )}
+
             <section className="section">
               <div className="section__head">
                 <h2 className="h2">Where they came from</h2>

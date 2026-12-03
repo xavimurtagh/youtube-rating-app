@@ -108,7 +108,8 @@ width `--measure` 37rem.
 - **Story cards** — 1080 × 1920, drawn on a canvas in the member's theme
   (`components/StoryCard.js`, shown in `SharePanel`): a mono label, the poster
   numeral, the headline in Newsreader, the sprocket strip lit by phase, then
-  the call to action and the address. Typographic only: never draw a YouTube
+  and the address, small. No call to action ("Make yours" and the like): a card
+  should be worth posting for its own sake, and a slogan makes it an advert. Typographic only: never draw a YouTube
   still into a card. The image would be YouTube's, and a cross-origin image
   would stop the canvas from saving.
 - **The link preview** — 1200 × 630 (`/api/og/poll`), the same composition on

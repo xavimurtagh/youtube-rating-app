@@ -23,6 +23,7 @@ A social rating site for YouTube videos. The working name is **Matinee**, set in
   - Every `/api` call is mocked with sample data, and the output goes to `.screenshots/`.
   - Scenarios can set a fake date (`clock`), so the poll can be shown in each phase. `SHOTS_FULL=1` captures phone scenarios full-length.
   - Look at the shots before calling UI work done.
+  - The run warns `WIDER than the screen` when a page overflows: phones then open it zoomed in. Check narrow phones too: `SHOTS_DEVICE="Galaxy S8"` (360px) or `SHOTS_DEVICE="iPhone SE"` (320px).
 - **Icons:** `node scripts/make-icons.js <Letter>` regenerates every icon size and the favicon.
 - **Claude's cloud sandbox:** the Prisma engine download is blocked there.
   - Install with `npm ci --ignore-scripts`.

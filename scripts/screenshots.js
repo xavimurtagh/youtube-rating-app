@@ -374,6 +374,7 @@ const MY_LISTS = {
   saved: [{ id: 'list-tiny', title: 'Tiny Desks, ranked', count: 20, by: 'Ines Halloran', updatedAt: '2026-11-28T20:00:00Z' }],
 };
 const ADMIN_OVERVIEW = {
+  setup: { sharedLimits: { state: 'working', via: 'KV_REST_API_*', ms: 21 }, turnstile: true, cron: true, siteUrl: 'https://example.com' },
   joined30: 87,
   totals: { members: 412, ratingsWeek: 1936, fives: 58, lists: 74, nominations: 233 },
   bySource: [['tiktok', 31], ['card', 19], ['instagram', 14], ['untagged', 11], ['bluesky', 7], ['print', 3], ['reddit', 2]].map(([source, count]) => ({ source, count })),
@@ -546,6 +547,8 @@ const SCENARIOS = {
   'today-return': { path: '/', theme: 'light', history: true, away: true, fiveEmpty: true, wait: '.since' },
   'today-cold-five': { path: '/', theme: 'light', history: false, ratedCount: 2, locked: true, wait: '.doors--three' },
   'admin-light': { path: '/admin', theme: 'light', wait: '.tally' },
+  'how-it-works': { path: '/how-it-works', theme: 'light', wait: '.page-head' },
+  'how-it-works-mobile': { path: '/how-it-works', theme: 'dark', wait: '.page-head', mobile: true },
   // Personas, for the write-up.
   'persona-hannah': { path: '/saved', theme: 'light', mobile: true, wait: '.minutes__pick', act: async (page) => { await page.selectOption('#minutes', '15'); await page.click('.filters__row:nth-child(2) .chip:nth-child(2)'); await page.waitForTimeout(400); } },
   'persona-tom': { path: '/saved', theme: 'light', wait: '.minutes__pick', act: async (page) => { await page.click('.filters__row:first-child .chip:last-child'); await page.click('.saved-head .segmented button:nth-child(3)'); await page.waitForTimeout(400); } },
@@ -604,7 +607,7 @@ async function drawOnCard(page, edition, file, shape) {
   const browser = await chromium.launch();
   for (const [name, sc] of Object.entries(SCENARIOS)) {
     if (!WANT.includes('all') && !WANT.includes(name)) continue;
-    const opts = sc.mobile ? { ...devices['iPhone 13'] } : { viewport: { width: 1440, height: 900 }, deviceScaleFactor: DSF };
+    const opts = sc.mobile ? { ...devices[process.env.SHOTS_DEVICE || 'iPhone 13'] } : { viewport: { width: 1440, height: 900 }, deviceScaleFactor: DSF };
     const context = await browser.newContext(opts);
     await wire(context, sc);
     await prime(context, sc);
@@ -626,6 +629,25 @@ async function drawOnCard(page, edition, file, shape) {
       });
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(600);
+      // Anything wider than the screen makes phones open the page zoomed in.
+      const wide = await page.evaluate(() => {
+        const vw = document.documentElement.clientWidth;
+        if (document.documentElement.scrollWidth <= vw + 1) return null;
+        const out = [];
+        for (const el of document.querySelectorAll('body *')) {
+          const r = el.getBoundingClientRect();
+          if (r.right > vw + 1 && r.width > 0) {
+            let clipped = false;
+            for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+              const o = getComputedStyle(p).overflowX;
+              if (o !== 'visible') { clipped = true; break; }
+            }
+            if (!clipped) out.push(`${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]} +${Math.round(r.right - vw)}px`);
+          }
+        }
+        return { by: document.documentElement.scrollWidth - vw, culprits: [...new Set(out)].slice(0, 6) };
+      });
+      if (wide) console.log(`[${name}] WIDER than the screen by ${wide.by}px:`, wide.culprits.join(', '));
       const file = path.join(OUT, `${name}${DSF > 1 ? '@2x' : ''}.png`);
       await page.screenshot({ path: file, fullPage: !sc.mobile || process.env.SHOTS_FULL === '1' });
       // A story card drawn on the page is saved at full size too.

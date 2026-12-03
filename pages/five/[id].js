@@ -153,19 +153,20 @@ export default function FiveOf({ id, meta, origin }) {
         )}
 
         {!five.mine && (
-          <section className="five-cta" aria-label="Make yours">
-            <p className="h2">
-              And <em>yours?</em>
+          <section className="five-cta" aria-label={`About ${BRAND.name}`}>
+            <p className="label">About {BRAND.name}</p>
+            <p className="lede">
+              A small, independent place to rate what you watch, see what your friends love, and get a few picks
+              that each come with a reason.
             </p>
-            <p className="lede">Choose your five, put them in order, then draw on the card before you share it.</p>
             {status === 'authenticated' ? (
-              <Link href="/five" className="btn">
-                Make your five
+              <Link href="/five" className="arrow-link">
+                Your five <span aria-hidden="true">→</span>
               </Link>
             ) : (
               <div className="poll-cta">
-                <button type="button" className="btn" onClick={makeYours}>
-                  Continue with Google to make yours
+                <button type="button" className="btn btn--ghost" onClick={makeYours}>
+                  Have a look around
                 </button>
                 <Consent />
               </div>
@@ -187,7 +188,7 @@ export async function getServerSideProps({ params, req, res }) {
     const owner = await prisma.user.findUnique({ where: { id }, select: { name: true, publicProfile: true } });
     if (owner && owner.publicProfile) {
       const first = owner.name.split(/\s+/)[0];
-      meta = { title: `${first}’s five`, description: `Five videos and five creators, chosen by ${first} on ${BRAND.name}. Make yours.` };
+      meta = { title: `${first}’s five`, description: `Five videos and five creators, chosen by ${first} on ${BRAND.name}.` };
     }
   } catch (error) {
     console.error('five meta failed:', error);

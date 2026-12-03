@@ -117,7 +117,7 @@ export default function FiveStudio({ five, url, host, address, canSign, privateN
   const fileName = 'my-five.png';
   const file = image && typeof File !== 'undefined' ? new File([image.blob], fileName, { type: 'image/png' }) : null;
   const canShareFile = !!(file && typeof navigator !== 'undefined' && navigator.canShare && navigator.canShare({ files: [file] }));
-  const shareText = 'My five. Make yours:';
+  const shareText = 'My five.';
 
   const shareCard = async () => {
     try {

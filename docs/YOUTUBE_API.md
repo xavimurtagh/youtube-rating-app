@@ -57,7 +57,7 @@ We never request `statistics`, never use OAuth scopes for YouTube, and never rea
 ## Before you apply
 
 1. **Name and domain.** Settle the final name and put the app on its own domain, without "youtube". Set `NEXTAUTH_URL` to it.
-2. **Environment** (Vercel): set `NEXT_PUBLIC_CONTACT_EMAIL` (shown on the privacy and terms pages) and `CRON_SECRET` (the daily refresh job won't run without it).
+2. **Environment** (Vercel): check the support address in `lib/brand.js` (or override it with `NEXT_PUBLIC_CONTACT_EMAIL`), and set `CRON_SECRET` (the daily refresh job won't run without it).
 3. **Database:** run `npx prisma db push` so `refreshedAt`, `available` and `SearchCache` exist.
 4. **Google OAuth consent screen:**
    - set it to *In production*, so reviewers can sign in with any Google account;
