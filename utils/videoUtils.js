@@ -43,3 +43,21 @@ export function directVideoId(videoId) {
   }
   return null;
 }
+
+/**
+ * YouTube's search results come HTML-escaped ("What&#39;s next?", "booze &amp;
+ * smartphone"), unlike video details. Turn them back into plain text. React
+ * escapes it again when it's shown, so this is safe to display.
+ */
+const NAMED = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+export function decodeEntities(text) {
+  if (typeof text !== 'string' || text.indexOf('&') === -1) return text;
+  return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, code) => {
+    if (code[0] === '#') {
+      const n = code[1] === 'x' || code[1] === 'X' ? parseInt(code.slice(2), 16) : parseInt(code.slice(1), 10);
+      return Number.isFinite(n) && n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : whole;
+    }
+    const named = NAMED[code.toLowerCase()];
+    return named !== undefined ? named : whole;
+  });
+}

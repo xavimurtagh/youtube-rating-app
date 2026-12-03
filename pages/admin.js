@@ -67,8 +67,16 @@ export default function Admin() {
                     </span>
                   </li>
                   <li>
-                    <span>The “are you a person?” check (Turnstile)</span>
-                    <span className="meta">{data.setup.turnstile ? 'set up' : 'not set up'}</span>
+                    <span>
+                      The “are you a person?” check (Turnstile)
+                      {data.setup.turnstile.problem && <span className="note"> {data.setup.turnstile.problem}</span>}
+                      {data.setup.turnstile.state === 'working' && data.setup.host && (
+                        <span className="note"> Make sure {data.setup.host} is on the widget’s hostname list in Cloudflare.</span>
+                      )}
+                    </span>
+                    <span className="meta">
+                      {data.setup.turnstile.state === 'working' ? 'secret key works' : data.setup.turnstile.state === 'off' ? 'not set up' : 'failing'}
+                    </span>
                   </li>
                   <li>
                     <span>The daily refresh (CRON_SECRET)</span>

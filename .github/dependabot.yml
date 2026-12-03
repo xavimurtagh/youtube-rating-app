@@ -11,8 +11,18 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+    # Major versions need real migration work (Prisma 7 moves the database URL
+    # out of the schema, React 19 must move with react-dom, TypeScript 7 is a new
+    # compiler), so they're done on purpose, together (see docs/ROADMAP.md,
+    # "Security, next round"), not merged one by one from here.
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    groups:
+      actions:
+        patterns: ['*']

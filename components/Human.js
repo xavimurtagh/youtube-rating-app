@@ -60,7 +60,9 @@ export function HumanProvider({ children }) {
         action: purpose,
         appearance: 'interaction-only',
         callback: (t) => done(resolve, t),
-        'error-callback': () => done(reject, new Error('We couldn’t confirm that. Please try again.')),
+        // Cloudflare's code says why (110200: this domain isn't on the widget's
+        // hostname list; 110100/110110: the site key is wrong).
+        'error-callback': (code) => done(reject, Object.assign(new Error('We couldn’t confirm that. Please try again.'), { code: `turnstile ${code || 'error'}` })),
         'expired-callback': () => done(reject, new Error('That check expired. Please try again.')),
         'before-interactive-callback': () => setOpen(true),
         'after-interactive-callback': () => setOpen(false),
@@ -72,7 +74,7 @@ export function HumanProvider({ children }) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ token, purpose }),
     });
-    if (!res.ok) throw new Error('We couldn’t confirm that. Please try again.');
+    if (!res.ok) throw Object.assign(new Error('We couldn’t confirm that. Please try again.'), { code: `server ${res.status}` });
     return true;
   }, []);
 
@@ -98,14 +100,38 @@ export function useHuman() {
  * people who already have one it makes no difference, so a failed check never
  * stops the sign-in itself (the server decides).
  */
+const CHECK_KEY = 'human:last-failure';
+
+function rememberCheck(code) {
+  try {
+    if (code) sessionStorage.setItem(CHECK_KEY, String(code).slice(0, 40));
+    else sessionStorage.removeItem(CHECK_KEY);
+  } catch {
+    // Private browsing: nothing to remember.
+  }
+}
+
+/** Why the last person check failed in this tab, if it did ("turnstile 110200", "server 403"). */
+export function lastCheckFailure() {
+  try {
+    return sessionStorage.getItem(CHECK_KEY);
+  } catch {
+    return null;
+  }
+}
+
 export function useSignIn() {
   const check = useHuman();
   return useCallback(
     async (options) => {
       try {
         await check('signup');
-      } catch {
-        // The server refuses a new account without a pass and says why.
+        rememberCheck(null);
+      } catch (error) {
+        // Members who already have an account don't need the pass, so sign-in
+        // goes ahead; a new account is refused, and the error page shows why.
+        rememberCheck(error && error.code ? error.code : 'no answer');
+        console.error('Person check failed:', error && error.code, error && error.message);
       }
       return signIn('google', options);
     },

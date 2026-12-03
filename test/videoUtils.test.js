@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { cleanVideoId, getYouTubeUrl, directVideoId } from '../utils/videoUtils.js'
+import { cleanVideoId, getYouTubeUrl, directVideoId, decodeEntities } from '../utils/videoUtils.js'
 
 const VALID = 'dQw4w9WgXcQ'
 
@@ -49,5 +49,17 @@ describe('directVideoId', () => {
     expect(directVideoId(VALID)).toBe(VALID)
     expect(directVideoId('short')).toBeNull()
     expect(directVideoId(12345)).toBeNull()
+  })
+})
+
+describe('decodeEntities', () => {
+  it('turns YouTube search escapes back into text', () => {
+    expect(decodeEntities('UPDATES - What&#39;s next? Did I quit booze &amp; smartphone?')).toBe("UPDATES - What's next? Did I quit booze & smartphone?")
+    expect(decodeEntities('&quot;Hi&quot; &lt;3 &#x2764;')).toBe('"Hi" <3 ❤')
+  })
+  it('leaves plain text and unknown names alone', () => {
+    expect(decodeEntities('Fish & chips')).toBe('Fish & chips')
+    expect(decodeEntities('&bogus;')).toBe('&bogus;')
+    expect(decodeEntities(null)).toBe(null)
   })
 })

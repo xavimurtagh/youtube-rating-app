@@ -3,6 +3,7 @@ import { prisma } from '../../../lib/prisma'
 import { getUser } from '../../../lib/auth'
 import { isAdmin } from '../../../lib/admin'
 import { enforceRateLimit, sharedLimitsStatus } from '../../../lib/rateLimit'
+import { turnstileStatus } from '../../../lib/human'
 
 /**
  * For admins: new members by day and by the tagged link they joined from, and a
@@ -19,8 +20,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   try {
     const since = new Date(Date.now() - 30 * 864e5)
-    const [limits, joined, members, ratingsWeek, lists, fives, nominations] = await Promise.all([
+    const [limits, turnstile, joined, members, ratingsWeek, lists, fives, nominations] = await Promise.all([
       sharedLimitsStatus(),
+      turnstileStatus(),
       prisma.user.findMany({ where: { createdAt: { gte: since } }, select: { createdAt: true, signupSource: true }, take: 20000 }),
       prisma.user.count(),
       prisma.rating.count({ where: { ratedAt: { gte: new Date(Date.now() - 7 * 864e5) } } }),
@@ -47,7 +49,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       // Names and yes/no only: no values, so nothing secret reaches the page.
       setup: {
         sharedLimits: limits,
-        turnstile: !!(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && process.env.TURNSTILE_SECRET_KEY),
+        turnstile,
+        host: req.headers.host || null,
         cron: !!process.env.CRON_SECRET,
         siteUrl: process.env.NEXTAUTH_URL || null,
       },

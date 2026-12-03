@@ -1,4 +1,5 @@
 import { google } from 'googleapis';
+import { decodeEntities } from './videoUtils';
 
 const youtube = google.youtube({
   version: 'v3',
@@ -37,8 +38,8 @@ export async function searchVideos(query, maxResults = 20) {
 
     return response.data.items.map(item => ({
       id: item.id.videoId,
-      title: item.snippet.title,
-      channel: item.snippet.channelTitle,
+      title: decodeEntities(item.snippet.title),
+      channel: decodeEntities(item.snippet.channelTitle),
       description: '',
       thumbnail: item.snippet.thumbnails?.medium?.url || item.snippet.thumbnails?.default?.url,
       publishedAt: item.snippet.publishedAt,
