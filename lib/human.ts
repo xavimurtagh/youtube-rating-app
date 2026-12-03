@@ -61,6 +61,32 @@ export function passCookie(purpose: HumanPurpose, value: string): string {
   return `${COOKIE[purpose]}=${value}; Path=/; Max-Age=${Math.floor(PASS_TTL_MS[purpose] / 1000)}; HttpOnly; SameSite=Lax${secure}`
 }
 
+/**
+ * For the admin page: is the Turnstile secret one Cloudflare recognises?
+ * Sends a dummy token: a good secret is told the token is invalid, a bad one
+ * is told the secret is. The site key can't be checked this way; its domain
+ * list is set in Cloudflare.
+ */
+export async function turnstileStatus(fetcher: typeof fetch = fetch): Promise<{ state: 'off' | 'working' | 'failing'; problem?: string }> {
+  const secret = process.env.TURNSTILE_SECRET_KEY
+  const site = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
+  if (!secret && !site) return { state: 'off' }
+  if (!secret || !site) return { state: 'failing', problem: `Only the ${secret ? 'secret key' : 'site key'} is set. Both are needed, from the same widget.` }
+  try {
+    const res = await fetcher('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      body: new URLSearchParams({ secret, response: 'admin-check' }),
+      signal: AbortSignal.timeout(5000),
+    })
+    const data = await res.json()
+    const codes: string[] = Array.isArray(data?.['error-codes']) ? data['error-codes'] : []
+    if (codes.includes('invalid-input-secret')) return { state: 'failing', problem: 'Cloudflare doesn’t recognise the secret key. Copy it again from the widget.' }
+    return { state: 'working' }
+  } catch {
+    return { state: 'failing', problem: 'Cloudflare couldn’t be reached to check the key.' }
+  }
+}
+
 /** Ask Cloudflare whether a Turnstile token is genuine. Tokens work once. */
 export async function verifyTurnstile(token: unknown, ip?: string, fetcher: typeof fetch = fetch): Promise<boolean> {
   const secret = process.env.TURNSTILE_SECRET_KEY

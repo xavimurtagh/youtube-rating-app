@@ -374,7 +374,7 @@ const MY_LISTS = {
   saved: [{ id: 'list-tiny', title: 'Tiny Desks, ranked', count: 20, by: 'Ines Halloran', updatedAt: '2026-11-28T20:00:00Z' }],
 };
 const ADMIN_OVERVIEW = {
-  setup: { sharedLimits: { state: 'working', via: 'KV_REST_API_*', ms: 21 }, turnstile: true, cron: true, siteUrl: 'https://example.com' },
+  setup: { sharedLimits: { state: 'working', via: 'KV_REST_API_*', ms: 21 }, turnstile: { state: 'working' }, host: 'example.com', cron: true, siteUrl: 'https://example.com' },
   joined30: 87,
   totals: { members: 412, ratingsWeek: 1936, fives: 58, lists: 74, nominations: 233 },
   bySource: [['tiktok', 31], ['card', 19], ['instagram', 14], ['untagged', 11], ['bluesky', 7], ['print', 3], ['reddit', 2]].map(([source, count]) => ({ source, count })),

@@ -5,6 +5,11 @@ import { enforceRateLimit } from '../../../lib/rateLimit'
 import { normaliseQuery, pacificDayKey, SEARCH_CACHE_HOURS, SEARCH_DAILY_CALLS, SEARCH_PER_MEMBER_DAILY } from '../../../lib/quota'
 import { spend } from '../../../lib/budget'
 import { searchVideos } from '../../../utils/youtube'
+import { decodeEntities } from '../../../utils/videoUtils'
+
+/** Results cached before titles were decoded still come back as plain text. */
+const plain = (list: any) =>
+  Array.isArray(list) ? list.map((v) => ({ ...v, title: decodeEntities(v?.title), channel: decodeEntities(v?.channel) })) : []
 
 /**
  * Video search. YouTube allows only about 100 searches a day by default
@@ -49,14 +54,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const fresh = new Date(Date.now() - SEARCH_CACHE_HOURS * 3600 * 1000)
     const cached = await prisma.searchCache.findUnique({ where: { query } })
     if (cached && cached.createdAt > fresh) {
-      return res.status(200).json({ local, videos: cached.results, cached: true })
+      return res.status(200).json({ local, videos: plain(cached.results), cached: true })
     }
 
     const day = pacificDayKey()
     const allowed =
       (await spend(`search:${me.id}:${day}`, SEARCH_PER_MEMBER_DAILY)) && (await spend(`search:${day}`, SEARCH_DAILY_CALLS))
     if (!allowed) {
-      return res.status(200).json({ local, videos: cached ? cached.results : [], limited: true })
+      return res.status(200).json({ local, videos: cached ? plain(cached.results) : [], limited: true })
     }
 
     const videos = await searchVideos(query, 25)

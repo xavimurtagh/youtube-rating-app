@@ -1,7 +1,8 @@
 import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { useSignIn } from '../../components/Human';
+import { useEffect, useState } from 'react';
+import { lastCheckFailure, useSignIn } from '../../components/Human';
 import { BRAND } from '../../lib/brand';
 
 const MESSAGES = {
@@ -19,6 +20,8 @@ export default function AuthError() {
   const router = useRouter();
   const signIn = useSignIn();
   const code = typeof router.query.error === 'string' ? router.query.error : '';
+  const [why, setWhy] = useState(null);
+  useEffect(() => setWhy(lastCheckFailure()), []);
 
   return (
     <>
@@ -30,6 +33,12 @@ export default function AuthError() {
           <p className="label">Sign-in problem</p>
           <h1 className="h1">That didn’t work.</h1>
           <p className="lede">{MESSAGES[code] || 'Something went wrong while signing you in.'}</p>
+          {code === 'HumanCheck' && why && (
+            <p className="meta">
+              The check didn’t finish ({why}). Turning off a blocker or VPN for this site can help. If you run the site:
+              see the Setup section on /admin.
+            </p>
+          )}
           <div className="hero__actions">
             <button type="button" className="btn" onClick={() => signIn({ callbackUrl: '/' })}>
               Try again

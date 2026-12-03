@@ -5,6 +5,7 @@ import { useSession } from 'next-auth/react';
 import { useTheme } from 'next-themes';
 import Avatar from './Avatar';
 import { useSignIn } from './Human';
+import { useLibrary } from '../contexts/LibraryContext';
 import { BRAND } from '../lib/brand';
 import { currentPoll } from '../lib/polls';
 
@@ -52,6 +53,7 @@ export default function Layout({ children }) {
   const { data: session, status } = useSession();
   const router = useRouter();
   const signIn = useSignIn();
+  const lib = useLibrary();
   const poll = usePollNav();
   const items = poll ? [...NAV.slice(0, 5), poll, ...NAV.slice(5)] : NAV;
 
@@ -103,6 +105,7 @@ export default function Layout({ children }) {
           <div className="footer__links">
             <Link href="/how-it-works">How it works</Link>
             {session && <Link href="/settings">Settings</Link>}
+            {lib.me && lib.me.admin && <Link href="/admin">Admin</Link>}
             <Link href="/privacy">Privacy</Link>
             <Link href="/terms">Terms</Link>
             <Link href="/security">Security</Link>

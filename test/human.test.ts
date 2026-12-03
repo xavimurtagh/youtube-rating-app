@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest'
-import { checkPass, hasPass, makePass, passCookie, verifyTurnstile, PASS_TTL_MS } from '../lib/human'
+import { checkPass, hasPass, makePass, passCookie, verifyTurnstile, turnstileStatus, PASS_TTL_MS } from '../lib/human'
 
 const KEY = 'test-secret'
 const NOW = 1_800_000_000_000
@@ -82,5 +82,28 @@ describe('verifyTurnstile', () => {
     process.env.TURNSTILE_SECRET_KEY = 'cf-secret'
     expect(await verifyTurnstile('', undefined, never)).toBe(false)
     expect(await verifyTurnstile('x'.repeat(3000), undefined, never)).toBe(false)
+  })
+})
+
+describe('turnstileStatus', () => {
+  const env = { ...process.env }
+  afterEach(() => {
+    process.env = { ...env }
+  })
+  const reply = (body: unknown) => (async () => new Response(JSON.stringify(body), { status: 200 })) as unknown as typeof fetch
+
+  it('is off with no keys, and says which half is missing', async () => {
+    delete process.env.TURNSTILE_SECRET_KEY
+    delete process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
+    expect((await turnstileStatus()).state).toBe('off')
+    process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = 'site'
+    expect((await turnstileStatus()).problem).toMatch(/site key/)
+  })
+
+  it('tells a good secret from a bad one', async () => {
+    process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = 'site'
+    process.env.TURNSTILE_SECRET_KEY = 'secret'
+    expect((await turnstileStatus(reply({ success: false, 'error-codes': ['invalid-input-response'] }))).state).toBe('working')
+    expect((await turnstileStatus(reply({ success: false, 'error-codes': ['invalid-input-secret'] }))).problem).toMatch(/secret key/)
   })
 })
