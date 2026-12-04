@@ -9,6 +9,7 @@ import Score, { Histogram } from '../../components/Score';
 import SaveButton from '../../components/SaveButton';
 import MoodTap from '../../components/MoodTap';
 import AddToList from '../../components/AddToList';
+import Similar from '../../components/Similar';
 import { Loading } from '../../components/Layout';
 import { useToast } from '../../components/Toast';
 import { useSignIn } from '../../components/Human';
@@ -307,6 +308,8 @@ export default function Watch() {
                 onSaved={(body) => setStats((s) => ({ ...s, moods: body.moods, moodLine: body.moodLine, myMoods: body.myMoods }))}
               />
             )}
+
+            {signedIn && mine >= 8 && <Similar key={id} videoId={id} />}
 
             {next && (
               <Link href={`/watch/${next.id}`} className="next">

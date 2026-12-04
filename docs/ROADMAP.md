@@ -133,6 +133,14 @@ Next for the poll:
 
 `/lists` and `/lists/[id]`: make a list, add videos by link or from any video's page ("Add to a list"), reorder, add notes, share a list card, and save other people's public lists. Owners are named only when their profile is public. Next: lists on Explore, lists by topic, and a report button once moderation exists.
 
+### More like this (built Dec 2026)
+
+On the watch page, after you rate a video 8 or more: "You loved it. Want more like it?" Nothing loads until you ask. Then up to six videos that the people who loved it also loved (members who allow their ratings in picks; nobody is named, only how many), topped up with more from the same channel (`lib/similar.ts`, `/api/video/[id]/similar`). Next: the same on Today's picks once there are enough members.
+
+### Creator pages (later; the owner wants this)
+
+A page per channel: members' average across the channel, its best-rated videos here, your ratings, and what people like you rated. Built from members' ratings only, labelled as such (never YouTube's views or subscriber counts). `Video.channelId` is already stored, so it can be keyed on the channel. Later: creators claim their page.
+
 ### Taste-match invites (next for sign-ups; the owner wants this)
 
 The acquisition form of seeing friends' ratings: a link asking "How similar is our taste?", where a friend rates up to ten of your rated videos and sees the match. Each invite goes to one person, so more of them join than from a public post, and the result is made to share.
