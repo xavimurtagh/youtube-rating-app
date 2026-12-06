@@ -681,6 +681,130 @@ button.arrow-link {
   cursor: pointer;
 }
 
+/* Takeout: how to get only your history, with a sketch per step. */
+.takeout {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-6) var(--s-5);
+}
+
+.takeout__step {
+  display: grid;
+  gap: var(--s-3);
+  align-content: start;
+}
+
+.takeout__figure {
+  margin: 0;
+}
+
+.takeout__figure img,
+.takeout__sketch {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.takeout__text {
+  display: grid;
+  gap: var(--s-1);
+}
+
+.takeout__no {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: var(--t-meta);
+  color: var(--ink-3);
+}
+
+.takeout__page {
+  fill: var(--paper-2);
+  stroke: var(--rule);
+}
+
+.takeout__line {
+  fill: var(--ink-3);
+  opacity: 0.55;
+}
+
+.takeout__line--faint {
+  opacity: 0.22;
+}
+
+.takeout__box {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+
+.takeout__tick {
+  fill: var(--accent);
+}
+
+.takeout__empty {
+  fill: none;
+  stroke: var(--ink-3);
+}
+
+.takeout__check {
+  fill: none;
+  stroke: var(--paper);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.takeout__word {
+  font-family: var(--sans);
+  font-size: 10px;
+  fill: var(--accent-text);
+}
+
+.takeout__word--on {
+  fill: var(--ink);
+  font-weight: 600;
+}
+
+.takeout__word--off {
+  fill: var(--ink-3);
+}
+
+.takeout__word--button {
+  fill: var(--paper);
+  font-weight: 600;
+}
+
+.takeout__button {
+  fill: var(--accent);
+}
+
+.takeout__zip {
+  stroke: var(--accent);
+  stroke-dasharray: 4 3;
+}
+
+.takeout__arrow {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (max-width: 640px) {
+  .takeout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .takeout__step {
+    grid-template-columns: 120px minmax(0, 1fr);
+    gap: var(--s-4);
+  }
+}
+
 /* ---------- Tabs --------------------------------------------------------- */
 
 .tabs {

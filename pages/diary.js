@@ -9,6 +9,7 @@ import { Loading, SignInPrompt } from '../components/Layout';
 import { useToast } from '../components/Toast';
 import { useLibrary } from '../contexts/LibraryContext';
 import { parseGoogleTakeoutFile, validateTakeoutFile } from '../utils/googleTakeout';
+import TakeoutGuide from '../components/TakeoutGuide';
 import { dayOfMonth, monthLabel, plural } from '../lib/format';
 import { BRAND } from '../lib/brand';
 
@@ -256,32 +257,16 @@ function ImportTab({ onDone }) {
       <div className="setting-group__intro">
         <h2 className="h3">Import your watch history</h2>
         <p className="setting__desc">
-          Your file is read here, in your browser, and never uploaded. Only the videos you rate are saved to your
-          account.
+          See what you’ve watched, ready to rate. Your file is read here, in your browser, and never uploaded. Only
+          the videos you rate are saved to your account.
         </p>
       </div>
       <div className="stack">
-        <ol className="steps" style={{ gridTemplateColumns: '1fr' }}>
-          <li>
-            <p>
-              Go to{' '}
-              <a className="link" href="https://takeout.google.com" target="_blank" rel="noopener noreferrer">
-                Google Takeout
-              </a>{' '}
-              and choose only <em>YouTube and YouTube Music</em>.
-            </p>
-          </li>
-          <li>
-            <p>Under the YouTube options, keep <em>history</em> and set the format to JSON.</p>
-          </li>
-          <li>
-            <p>Download the archive and find <em>watch-history.json</em> inside it.</p>
-          </li>
-        </ol>
+        <TakeoutGuide />
         <label className="dropzone">
-          <input type="file" accept=".json,.html,application/json" onChange={onFile} disabled={busy} />
-          <span className="h3">{busy ? 'Reading your history…' : 'Choose watch-history.json'}</span>
-          <span className="setting__desc">or drop it here</span>
+          <input type="file" accept=".zip,.json,.html,application/zip,application/json,text/html" onChange={onFile} disabled={busy} />
+          <span className="h3">{busy ? 'Reading your history…' : 'Choose your Takeout zip'}</span>
+          <span className="setting__desc">or drop it here. The watch-history file from inside it works too.</span>
         </label>
         {message && <p className="note">{message}</p>}
         {error && <p className="lede">{error}</p>}

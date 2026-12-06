@@ -487,6 +487,8 @@ const SCENARIOS = {
   'watch-light': { path: '/watch/kurosawa001', theme: 'light', why: true, wait: '.watch' },
   'watch-dark': { path: '/watch/kurosawa001', theme: 'dark', why: true, wait: '.watch' },
   'diary-light': { path: '/diary', theme: 'light', history: true, wait: '.month' },
+  'diary-import': { path: '/diary?tab=import', theme: 'light', wait: '.takeout' },
+  'diary-import-dark-mobile': { path: '/diary?tab=import', theme: 'dark', wait: '.takeout', mobile: true },
   'history-light': { path: '/diary?tab=history', theme: 'light', history: true, wait: '.row' },
   'profile-light': { path: '/profile/u-sam', theme: 'light', wait: '.profile-head' },
   'settings-light': { path: '/settings', theme: 'light', wait: '.setting-group' },
