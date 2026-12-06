@@ -118,6 +118,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   // titles from the refreshed Video table, so drop the copies.
   const activityCleaned = await prisma.$executeRaw`UPDATE "Activity" SET data = (data::jsonb - 'title' - 'channel') WHERE data::jsonb ? 'title' OR data::jsonb ? 'channel'`
 
+  // The feed only shows the last week, so older activity goes. (This used to
+  // run on 1% of ratings, which on a quiet day meant almost never.)
+  const { count: activityDeleted } = await prisma.activity.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - 7 * 864e5) } } })
+
   return res
     .status(200)
     .json({
@@ -130,6 +134,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       searchesCleared,
       countersCleared,
       activityCleaned,
+      activityDeleted,
       stoppedEarly,
     })
 }

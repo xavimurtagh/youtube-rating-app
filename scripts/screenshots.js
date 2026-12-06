@@ -213,13 +213,13 @@ const POLL = {
   rules: { nominationsPerCategory: 3, nominationsToBallot: 2, minAccountDays: 7, minRatings: 10, priorWeight: 5, minCountedRatings: 5, runnersUp: 4 },
 };
 const CATS = [
-  ['video-essay', 'Video essay', 'An argument you couldn’t stop thinking about.', null],
-  ['live-performance', 'Live performance', 'Sessions, sets and concerts that felt like being in the room.', null],
-  ['music-video', 'Music video', 'A song and the film made for it, from a bedroom or a soundstage.', null],
-  ['explainer', 'Explainer', 'Science, maths and technology, made clear at last.', null],
-  ['documentary', 'Documentary and long-form', 'Deep dives worth every minute, however many there are.', null],
-  ['comedy', 'Comedy', 'Sketches, stand-up and series that made you laugh out loud.', null],
-  ['short', 'Short', 'Under ten minutes, and not a second wasted.', 599],
+  ['video-essay', 'Video essay', 'The one that changed your mind, or started an argument at dinner.', null],
+  ['live-performance', 'Live performance', 'A set you’ve rewatched more times than you’d admit.', null],
+  ['music-video', 'Music video', 'When the video made you hear the song differently.', null],
+  ['explainer', 'Explainer', 'The one that finally made something click.', null],
+  ['documentary', 'Documentary and long-form', 'Long, and you never once checked how long.', null],
+  ['comedy', 'Comedy', 'Made you laugh out loud somewhere you shouldn’t have.', null],
+  ['short', 'Short', 'Under ten minutes, and it still stays with you.', 599],
 ];
 const NV = {
   essay000001: ['Who’s Afraid of Modern Art?', 'Jacob Geller', 'PT28M14S'],
@@ -274,7 +274,7 @@ const VOTED = [
   ['neuralnet01', NV.neuralnet01[0], NV.neuralnet01[1], 9, '2027-01-08T19:00:00Z'],
 ];
 const ADMIN_EXTRA = (e, i) => ({ entryId: `entry-${e.videoId}`, removed: false, nominations: 2 + (i % 3), counted: 1 + (i % 3), flagged: e.videoId === 'boiler00001' });
-const pollView = (phase, { signedIn = true, admin = false } = {}) => ({
+const pollView = (phase, { signedIn = true, admin = false, fullMine = false } = {}) => ({
   poll: { ...POLL, phase },
   admin,
   standing: signedIn ? { ratingCount: 14, counts: true, tooNew: false, ratingsNeeded: 0, countsFrom: '2026-10-01T00:00:00Z' } : null,
@@ -282,7 +282,7 @@ const pollView = (phase, { signedIn = true, admin = false } = {}) => ({
     const entries = phase === 'upcoming' ? [] : phase === 'nominations' ? NOMINATIONS[slug].entries : BALLOT[slug].map(ballot);
     return {
       slug, title, blurb, maxSeconds, minSeconds: null,
-      mine: phase === 'nominations' && signedIn ? NOMINATIONS[slug].mine : [],
+      mine: phase === 'nominations' && signedIn ? (fullMine && !NOMINATIONS[slug].mine.length ? NOMINATIONS[slug].entries.slice(0, 1) : NOMINATIONS[slug].mine) : [],
       entries: admin ? entries.map((e, i) => ({ ...e, ...ADMIN_EXTRA(e, i) })) : entries,
     };
   }),
@@ -382,7 +382,7 @@ const ADMIN_OVERVIEW = {
 };
 
 // ---------- routing ----------
-async function wire(context, { signedIn = true, ratedCount = 14, locked = false, phase = 'upcoming', sealed = false, voted = false, savedEmpty = false, admin = false, fiveEmpty = false, listMine = true }) {
+async function wire(context, { fullMine = false, signedIn = true, ratedCount = 14, locked = false, phase = 'upcoming', sealed = false, voted = false, savedEmpty = false, admin = false, fiveEmpty = false, listMine = true }) {
   const SESSION = signedIn ? { user: { name: 'Alex Moreau', email: 'alex@example.com', image: null }, expires: '2099-01-01T00:00:00.000Z' } : {};
   // Registered first: Playwright gives later routes priority, so the specific
   // stubs below override this catch-all block.
@@ -417,7 +417,7 @@ async function wire(context, { signedIn = true, ratedCount = 14, locked = false,
     }
     if (p === '/api/moods') return json({ myMoods: ['funny'], moods: [{ mood: 'funny', share: 0.71, count: 12 }], moodLine: 'Mostly funny' });
     if (p === '/api/human') return json({ ok: true, skipped: true });
-    if (p === '/api/polls/2026') return json(pollView(phase, { signedIn, admin }));
+    if (p === '/api/polls/2026') return json(pollView(phase, { signedIn, admin, fullMine }));
     if (p === '/api/polls/2026/nominate') return json(pollView('nominations'));
     if (p === '/api/polls/2026/results') return json(RESULTS);
     if (p === '/api/me') return json({ id: 'u-me', name: 'Alex Moreau', avatar: null, bio: null });
@@ -524,6 +524,8 @@ const SCENARIOS = {
   'poll-deeplink': { path: '/polls/2026?nominate=essay000002&category=video-essay', theme: 'light', phase: 'nominations', clock: '2026-12-05T18:00:00Z', wait: '.incoming' },
   'poll-deeplink-out': { path: '/polls/2026?nominate=essay000002&category=video-essay', signedIn: false, theme: 'light', phase: 'nominations', clock: '2026-12-05T18:00:00Z', wait: '.incoming', mobile: true },
   'poll-share-mine': { path: '/polls/2026', theme: 'light', phase: 'nominations', clock: '2026-12-05T18:00:00Z', wait: '.slots', act: async (page) => { await page.click('.poll-hero__actions .arrow-link'); await page.waitForSelector('.share-panel__card img', { timeout: 20000 }); } },
+  'poll-share-mine-riso': { path: '/polls/2026', theme: 'light', phase: 'nominations', clock: '2026-12-05T18:00:00Z', wait: '.slots', act: async (page) => { await page.click('.poll-hero__actions .arrow-link'); await page.waitForSelector('.share-panel__card img', { timeout: 20000 }); await page.click('.share-panel .chip--edition:nth-child(3)'); await page.waitForTimeout(400); await page.waitForSelector('.share-panel__card img', { timeout: 20000 }); } },
+  'poll-share-mine-cyanotype': { path: '/polls/2026', theme: 'dark', fullMine: true, phase: 'nominations', clock: '2026-12-05T18:00:00Z', wait: '.slots', act: async (page) => { await page.click('.poll-hero__actions .arrow-link'); await page.waitForSelector('.share-panel__card img', { timeout: 20000 }); await page.click('.share-panel .chip--edition:nth-child(4)'); await page.waitForTimeout(400); await page.waitForSelector('.share-panel__card img', { timeout: 20000 }); } },
   'poll-share-nominee': { path: '/polls/2026', theme: 'dark', phase: 'nominations', clock: '2026-12-05T18:00:00Z', wait: '.slots', act: async (page) => { await page.click('#explainer .row-group:first-child .row__actions button:last-child'); await page.waitForSelector('.share-panel__card img', { timeout: 20000 }); } },
   'poll-ballot-link': { path: '/polls/2026?v=khruangbin1', theme: 'light', phase: 'voting', voted: true, clock: '2027-01-12T18:00:00Z', wait: '.ballot-row[data-highlight]' },
   'poll-admin': { path: '/polls/2026', theme: 'light', phase: 'nominations', admin: true, clock: '2026-12-05T18:00:00Z', wait: '.admin-tools' },

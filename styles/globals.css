@@ -2601,6 +2601,48 @@ a.row:hover .row__title {
   font-size: 1.15rem;
 }
 
+.slot__rank {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 4px;
+  width: 100%;
+  font-family: var(--mono);
+  font-size: var(--t-meta);
+  color: var(--ink-3);
+}
+
+.slot:first-child .slot__rank {
+  color: var(--accent-text);
+}
+
+.slot__moves {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.slot__moves .textbtn {
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0 4px;
+  font-family: var(--mono);
+}
+
+.slot__moves .textbtn[disabled] {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.slot[draggable='true'] {
+  cursor: grab;
+}
+
+.slot--dragging {
+  opacity: 0.45;
+}
+
 .slot__title {
   font-family: var(--serif);
   font-size: 1rem;

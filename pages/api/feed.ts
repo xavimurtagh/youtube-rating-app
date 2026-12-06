@@ -43,7 +43,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       .filter((a) => byId.get(a.videoId)?.available !== false)
       .map((a) => {
         const v = byId.get(a.videoId)
-        const data = a.data && typeof a.data === 'object' && !Array.isArray(a.data) ? a.data : {}
+        // The first version stored a bare score (10); later ones store { score: 10 }.
+        const data = typeof a.data === 'number' ? { score: a.data } : a.data && typeof a.data === 'object' && !Array.isArray(a.data) ? a.data : {}
         return { ...a, data: { ...data, title: v?.title ?? null, channel: v?.channel ?? null } }
       })
 

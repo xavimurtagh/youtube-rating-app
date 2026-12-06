@@ -217,16 +217,23 @@ export default function PollPage({ slug, origin: builtOrigin }) {
       try {
         const moderating = kind === 'remove' || kind === 'restore' || kind === 'clear-flag';
         const res = await fetch(`/api/polls/${slug}/${moderating ? 'moderate' : 'nominate'}`, {
-          method: kind === 'withdraw' ? 'DELETE' : 'POST',
+          method: kind === 'withdraw' ? 'DELETE' : kind === 'reorder' ? 'PATCH' : 'POST',
           credentials: 'include',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(moderating ? { entryId: value.entryId, action: kind } : { category: category.slug, video: value }),
+          body: JSON.stringify(
+            moderating
+              ? { entryId: value.entryId, action: kind }
+              : kind === 'reorder'
+                ? { category: category.slug, order: value }
+                : { category: category.slug, video: value }
+          ),
         });
         const body = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(body.error || 'That didn’t work. Try again.');
         setView(body);
         if (kind === 'nominate') toast(`Nominated in ${category.title}.`);
         else if (kind === 'withdraw') toast('Nomination withdrawn.');
+        else if (kind === 'reorder') toast('Order saved.');
         else toast('Done.');
         return true;
       } catch (e) {
@@ -264,7 +271,8 @@ export default function PollPage({ slug, origin: builtOrigin }) {
     () =>
       (view?.categories || [])
         .filter((c) => c.mine.length)
-        .map((c) => ({ category: c.title, titles: c.mine.map((e) => e.title) })),
+        // Your favourite in each category (first in your own order), and how many others.
+        .map((c) => ({ category: c.title, favourite: c.mine[0].title, others: c.mine.length - 1 })),
     [view]
   );
 

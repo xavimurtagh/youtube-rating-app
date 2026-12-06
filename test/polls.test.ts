@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   categoriesWord,
+  checkOrder,
   POLLS,
   POLL_RULES,
   buildBallot,
@@ -190,5 +191,20 @@ describe('seededOrder', () => {
   it('differs between seeds', () => {
     const orders = new Set(['m1', 'm2', 'm3', 'm4'].map((s) => seededOrder(items, (x) => x, s).join('')))
     expect(orders.size).toBeGreaterThan(1)
+  })
+})
+
+describe('checkOrder', () => {
+  const clean = (v: unknown) => (typeof v === 'string' && /^[\w-]{11}$/.test(v) ? v : null)
+  const mine = ['aaaaaaaaaaa', 'bbbbbbbbbbb', 'ccccccccccc']
+  it('accepts the same videos in a new order', () => {
+    expect(checkOrder(mine, ['ccccccccccc', 'aaaaaaaaaaa', 'bbbbbbbbbbb'], clean)).toEqual(['ccccccccccc', 'aaaaaaaaaaa', 'bbbbbbbbbbb'])
+  })
+  it('refuses missing, repeated, foreign or malformed ids', () => {
+    expect(checkOrder(mine, ['aaaaaaaaaaa', 'bbbbbbbbbbb'], clean)).toBeNull()
+    expect(checkOrder(mine, ['aaaaaaaaaaa', 'aaaaaaaaaaa', 'bbbbbbbbbbb'], clean)).toBeNull()
+    expect(checkOrder(mine, ['aaaaaaaaaaa', 'bbbbbbbbbbb', 'zzzzzzzzzzz'], clean)).toBeNull()
+    expect(checkOrder(mine, 'aaaaaaaaaaa', clean)).toBeNull()
+    expect(checkOrder(mine, [1, 2, 3], clean)).toBeNull()
   })
 })

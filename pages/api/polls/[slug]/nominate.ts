@@ -4,20 +4,21 @@ import { getUser } from '../../../../lib/auth'
 import { enforceRateLimit } from '../../../../lib/rateLimit'
 import { cleanVideoId } from '../../../../utils/videoUtils'
 import { ensureVideo, LIMITED_MESSAGE } from '../../../../lib/videos'
-import { POLL_RULES, checkEligibility, phaseOf, pollDay } from '../../../../lib/polls'
+import { POLL_RULES, checkEligibility, checkOrder, phaseOf, pollDay } from '../../../../lib/polls'
 import { loadPoll } from '../../../../lib/pollStore'
 import { pollView } from '../../../../lib/pollView'
 
 /**
- * Nominate a video in a category (POST), or withdraw a nomination (DELETE),
- * while nominations are open. Body: { category: <slug>, video: <id or link> }.
+ * Nominate a video in a category (POST), withdraw a nomination (DELETE), or
+ * put your nominations in a category in your own order, favourite first
+ * (PATCH, body { category, order: [videoId, …] }), while nominations are open. Body: { category: <slug>, video: <id or link> }.
  * Up to three per member per category; the video must have been published in
  * the poll's year, and fit the category (Shorts are under ten minutes).
  * Answers with the poll as it now stands.
  */
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  if (req.method !== 'POST' && req.method !== 'DELETE') {
-    res.setHeader('Allow', ['POST', 'DELETE'])
+  if (req.method !== 'POST' && req.method !== 'DELETE' && req.method !== 'PATCH') {
+    res.setHeader('Allow', ['POST', 'DELETE', 'PATCH'])
     return res.status(405).json({ error: 'Method not allowed' })
   }
 
@@ -28,6 +29,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const slug = typeof req.query.slug === 'string' ? req.query.slug.slice(0, 40) : ''
   const videoId = cleanVideoId(req.body?.video)
   const categorySlug = typeof req.body?.category === 'string' ? req.body.category.slice(0, 40) : ''
+  if (req.method === 'PATCH') return reorder(req, res, me, slug, categorySlug)
   if (!videoId) return res.status(400).json({ error: 'That doesn’t look like a YouTube link.' })
 
   try {
@@ -79,12 +81,42 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     })
     await prisma.pollNomination.upsert({
       where: { userId_entryId: { userId: me.id, entryId: entry.id } },
-      create: { userId: me.id, entryId: entry.id },
+      create: { userId: me.id, entryId: entry.id, rank: mine + 1 },
       update: {},
     })
     return res.status(200).json(await pollView(slug, me))
   } catch (error) {
     console.error('Nominate API error:', error)
+    return res.status(500).json({ error: 'That didn’t save. Try again in a moment.' })
+  }
+}
+
+/**
+ * PATCH { category, order: [videoId, ...] }: the member's own order for their
+ * nominations in a category, favourite first. It only changes how they're
+ * listed for that member (and on their card); it never affects the ballot.
+ */
+async function reorder(req: NextApiRequest, res: NextApiResponse, me: { id: string; email?: string | null }, slug: string, categorySlug: string) {
+  const userId = me.id
+  try {
+    const poll = await loadPoll(slug)
+    if (!poll) return res.status(404).json({ error: 'There’s no poll here.' })
+    const category = poll.categories.find((c) => c.slug === categorySlug)
+    if (!category) return res.status(400).json({ error: 'Choose a category.' })
+    if (phaseOf(poll) !== 'nominations') return res.status(409).json({ error: 'Nominations have closed.' })
+    const mine = await prisma.pollNomination.findMany({
+      where: { userId, entry: { categoryId: category.id } },
+      select: { id: true, entry: { select: { videoId: true } } },
+    })
+    const byVideo = new Map(mine.map((n) => [n.entry.videoId, n.id]))
+    const order = checkOrder([...byVideo.keys()], req.body?.order, cleanVideoId)
+    if (!order) {
+      return res.status(400).json({ error: 'That order doesn’t match your nominations. Reload and try again.' })
+    }
+    await prisma.$transaction(order.map((v, i) => prisma.pollNomination.update({ where: { id: byVideo.get(v)! }, data: { rank: i + 1 } })))
+    return res.status(200).json(await pollView(slug, me as any))
+  } catch (error) {
+    console.error('Reorder nominations failed:', error)
     return res.status(500).json({ error: 'That didn’t save. Try again in a moment.' })
   }
 }

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTheme } from 'next-themes';
 import { useToast } from './Toast';
 import { drawStoryCard } from './StoryCard';
+import { EDITIONS, EDITION_ORDER } from '../lib/editions';
 
 /**
  * Share something from the poll: a story card to post (drawn on the spot in
@@ -15,7 +16,10 @@ export default function SharePanel({ heading, note, url, shareText, card, fileNa
   const theme = resolvedTheme === 'dark' ? 'dark' : 'light';
   const [image, setImage] = useState(null);
   const [failed, setFailed] = useState(false);
-  const cardKey = JSON.stringify(card);
+  // The print the card comes in: your theme's until you pick another.
+  const [chosen, setChosen] = useState(null);
+  const edition = chosen || (theme === 'dark' ? 'late' : 'programme');
+  const cardKey = JSON.stringify({ ...card, edition });
 
   useEffect(() => {
     let src = null;
@@ -76,6 +80,14 @@ export default function SharePanel({ heading, note, url, shareText, card, fileNa
       <div className="share-panel__text">
         <p className="h3">{heading}</p>
         {note && <p className="note">{note}</p>}
+        <div className="chips" role="group" aria-label="Print">
+          {EDITION_ORDER.map((key) => (
+            <button key={key} type="button" className="chip chip--edition" aria-pressed={edition === key} onClick={() => setChosen(key)}>
+              <span className="edition-swatch" style={{ '--sw-paper': EDITIONS[key].coat || EDITIONS[key].paper, '--sw-ink': EDITIONS[key].accent }} aria-hidden="true" />
+              {EDITIONS[key].name}
+            </button>
+          ))}
+        </div>
         <div className="share-panel__actions">
           {canShareFile ? (
             <button type="button" className="btn" onClick={shareCard}>
