@@ -44,6 +44,9 @@ This file records what's decided and what's next, so any session can pick up fro
 - **No calls to action on cards** (Dec 2026). Cards carry the address, small, and nothing like "Make yours": people post things they're proud of, and the app and its design should be the reason anyone signs up. Pages a card links to say what the app is, quietly.
 - **The domain must change.** `youtube-rating-app.vercel.app` puts YouTube's name in the address, which YouTube's branding rules don't allow. Rename the Vercel project or, better, use a custom domain once the name is settled; then update `NEXTAUTH_URL`, Google's OAuth origins and redirect URIs, and Turnstile's hostnames.
 - **Editions are for what people take away** (Dec 2026): the Your five card comes in Programme, Late show, Riso and Cyanotype, and members draw, write and stamp on it. The app itself keeps one look, in light and dark.
+- **Members order their nominations** (Dec 2026): favourite first in each category (arrows, or drag on a computer), stored as `PollNomination.rank`. It's the member's own order, for their card and their page; it doesn't weigh on the ballot, which still counts nominations.
+- **No video thumbnails on cards** (Dec 2026). A mock with stand-in thumbnails looked like a YouTube sidebar, squeezed the titles and lost the programme look. YouTube's stills can't be drawn into an image to save anyway (the canvas is tainted without CORS, and they're the creators' images, which YouTube's terms let us show only as links to the video). Editions do the job instead: every poll and year card comes in all four prints.
+- **A saved pick stays on Today** (Dec 2026). It shows "Saved", and leaves Saved once it's rated, so there's nothing to tidy up.
 - **Saved and moods** (Nov 2026):
   - Rating a saved video takes it out of Saved; it's in the diary now.
   - Friends' saves ("Sam saved this too", "You both want to watch") follow the Show activity setting, like ratings.
@@ -60,9 +63,10 @@ This file records what's decided and what's next, so any session can pick up fro
    2. Set `ADMIN_EMAILS` in Vercel.
    3. Decide before the ballot freezes on 4 January: whether a member's ratings in a category count only once they've rated three nominees in it.
    4. Turn on Web Analytics for the project in Vercel (Analytics tab); the script is already on every page.
-3. **Your five and lists: built** (Dec 2026). Run `npx prisma db push` for `TopPick`, `List`, `ListItem`, `SavedList`, `User.signupSource` and `Video.channelId`.
-4. **The moment of delight: prototyped, not built.** A ticket punch on rating, saving and seconding, with a stamp and a projector gate as alternatives. The owner picks one; then it's a small change to `RatingStrip`, `SaveButton` and the poll's Second it.
-5. **Security hardening: the code is done** (shared rate limits, YouTube lookup budgets, accounts tied to Google's id, the "are you a person?" check, security.txt, Dependabot and CodeQL). Still for the owner, in settings rather than code:
+3. **Ordering nominations: built** (Dec 2026). Run `npx prisma db push` for `PollNomination.rank`.
+4. **Your five and lists: built** (Dec 2026). Run `npx prisma db push` for `TopPick`, `List`, `ListItem`, `SavedList`, `User.signupSource` and `Video.channelId`.
+5. **The moment of delight: prototyped, not built.** A ticket punch on rating, saving and seconding, with a stamp and a projector gate as alternatives. The owner picks one; then it's a small change to `RatingStrip`, `SaveButton` and the poll's Second it.
+6. **Security hardening: the code is done** (shared rate limits, YouTube lookup budgets, accounts tied to Google's id, the "are you a person?" check, security.txt, Dependabot and CodeQL). Still for the owner, in settings rather than code:
    - Set `UPSTASH_REDIS_REST_*` (or connect Upstash through Vercel's Marketplace, which sets `KV_REST_API_*`; the code reads either) and the Turnstile keys in Vercel, then redeploy.
    - Replace `NEXTAUTH_SECRET` with a fresh one before launch (everyone is signed out once), turn on two-factor sign-in for every account that runs the site, and set spend alerts wherever a card is on file.
    - Turn on GitHub secret scanning with push protection, Dependabot alerts and security updates, and private vulnerability reporting. Leave CodeQL's "default setup" off: the workflow in `.github/workflows/codeql.yml` replaces it.
@@ -217,15 +221,31 @@ One filter bar, used on Today's shelves, Saved, Diary, Explore and rankings:
 - Each uses a Bayesian average with a minimum number of ratings, labelled as members' ratings.
 - Creators' own ratings are excluded, and rating bursts are flagged.
 
-### Yearly recap
+### Your year (built Dec 2026)
 
-1. **Your year here:** built from ratings and saves in the app. It costs nothing to make and is ready on 1 December.
-2. **Your whole YouTube year:**
-   - one guided Takeout link, then drop the zip in;
-   - it's read in the browser, so nothing is uploaded;
-   - durations come from cached `videos.list` calls.
-3. **One tap, where Google allows it:** Google's Data Portability API (check its regions and verification cost first).
-4. **Sharing:** story-sized cards, plus a public community year-end list.
+`/year` (`lib/year.ts`, `/api/year`): your year in ratings, not in hours. YouTube's own Recap counts watching (daily rhythm, "eras", fan status by watch time); ours is about judgement, which is what people post: how many you rated, what kind of rater you were (from your average and how much of the scale you used), your 10s, your hot take (where you and everyone else disagreed most), the ones you called early (loved before most members found them), your channel, month and mood, a taste twin (named only if public, findable and in recommendations), and a nudge to your five and the poll. A card in four prints. If your history is imported, how many videos you watched is counted in the browser only. Today shows a line about it in December and January.
+
+Next:
+- A public community year: the members' best-rated of the year, beside the poll.
+- Your whole YouTube year from Takeout, read in the browser (the importer already reads the zip). Durations would need cached `videos.list` calls, so only for videos we already hold.
+- One tap, where Google allows it: Google's Data Portability API (check its regions and verification cost first).
+
+### Takeout import (eased Dec 2026)
+
+The Import tab has a drawn, four-step guide, and the importer reads the zip as downloaded and Takeout's default HTML as well as JSON, so nobody has to change the format or unzip. The owner may swap the drawings for real screenshots (`public/takeout/`, the `shot` field in `components/TakeoutGuide.js`) and link the video once it's made.
+
+### Badge codes (designed, not built)
+
+Members enter a code to get a badge, for things like supporting the project, finalists in the name poll, or being at a launch event. Never for watching or for how much anyone rates.
+- **Model:** `Badge(slug, name, line, art)`; `BadgeCode(id, badgeId, codeHash, usesLeft, expiresAt, createdBy)`, storing only a hash of each code so a database leak can't be redeemed; `UserBadge(userId, badgeId, awardedAt, via)`.
+- **Redeem:** `/redeem` and `POST /api/badges/redeem`: signed in, behind the person check and a tight rate limit (codes are guessable otherwise), constant-time comparison, one badge per member, and a generic "That code didn't work" for every failure.
+- **Codes:** made in `/admin`, long and random (at least 10 characters from an alphabet without lookalikes), single-use for supporters, multi-use with a cap and an expiry for events.
+- **Shown:** on profiles, following the privacy flags; a supporter can hide theirs. Supporter badges could later be issued automatically from the support platform's webhook instead of by code.
+
+### Poll categories, possibly next year
+
+- **Hidden gem:** a great video from a channel under a size we choose. It fits the aim of rewarding smaller channels best, but needs a size rule that doesn't use YouTube's subscriber counts as a score (it could use how many members had rated the channel before).
+- Also suggested: Debut (a channel's first year), and Collaboration.
 
 ### Taste-match invites and share cards
 

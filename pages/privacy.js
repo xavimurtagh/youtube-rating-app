@@ -68,6 +68,13 @@ export default function Privacy() {
             are left out.
           </li>
           <li>
+            For your year in ratings (Your year), which only you can see: it’s built from your own ratings and moods,
+            compared with members’ ratings as a crowd, without names. It may name a taste twin, a member whose ratings
+            moved most like yours, but only someone whose profile is public and findable and who has recommendations
+            on. If your watch history is imported, how many videos you watched that year is counted in your browser
+            and never sent to us.
+          </li>
+          <li>
             To show people who follow you what you’ve rated highly and what you’ve saved (“Sam saved this too”), if
             Show activity is on and your profile is public.
           </li>

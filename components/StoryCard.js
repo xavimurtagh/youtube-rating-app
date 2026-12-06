@@ -7,6 +7,7 @@
  *   poll     the poll itself: "Nominate the best of YouTube in 2026"
  *   mine     your favourite nomination in each category
  *   nominee  one nominee: "Nominated · Video essay", for creators and fans
+ *   year     your year in ratings (pages/year.js)
  */
 
 import { categoriesWord, pollConfig } from '../lib/polls';
@@ -87,7 +88,10 @@ function frame(ctx, p, { year, label, numeral }) {
     ctx.fillRect(0, 0, W, H);
   }
   // The poster numeral, debossed into the paper: the year, or for a list, how many are on it.
+  // A riso's second ink is let down so the words printed over it still read.
+  if (p.overprint) ctx.globalAlpha = 0.35;
   text(ctx, numeral != null ? String(numeral) : `’${String(year).slice(2)}`, W + 60, 700, { font: `italic 400 760px ${SERIF}`, color: p.deboss, align: 'right', spacing: '-30px' });
+  ctx.globalAlpha = 1;
   text(ctx, label, PAD, 170, { font: `500 30px ${MONO}`, color: p.ink3, spacing: '5px' });
 }
 
@@ -123,6 +127,7 @@ export async function drawStoryCard(data) {
   const ctx = canvas.getContext('2d');
   const p = palette(data);
   if (data.kind === 'list') return drawListCard(ctx, canvas, p, data);
+  if (data.kind === 'year') return drawYearCard(ctx, canvas, p, data);
   const label = `${data.pollName.toUpperCase()} · ${data.year}`;
   const lit = { upcoming: 2, nominations: 5, voting: 8, counting: 9, results: 10 }[data.phase] || 5;
   const width = W - PAD * 2;
@@ -240,5 +245,59 @@ function drawListCard(ctx, canvas, p, data) {
     text(ctx, `and ${l.count - shown.length} more`, PAD + 80, y, { font: `italic 400 40px ${SERIF}`, color: p.ink2 });
   }
   footer(ctx, p, { lit: 10, cta: null, path: data.path });
+  return finish(ctx, canvas, p);
+}
+
+/**
+ * Your year: the count, what kind of rater you were, your favourites, and the
+ * one where you disagreed with everyone. Whatever there's room for, in that order.
+ */
+function drawYearCard(ctx, canvas, p, data) {
+  const y0 = data.recap;
+  const width = W - PAD * 2;
+  frame(ctx, p, { year: y0.year, label: `${String(data.brand || '').toUpperCase()} · MY YEAR` });
+  text(ctx, `My ${y0.year}`, PAD, 400, { font: `400 170px ${SERIF}`, color: p.ink, spacing: '-4px' });
+  text(ctx, 'in ratings', PAD, 560, { font: `italic 400 150px ${SERIF}`, color: p.ink, spacing: '-4px' });
+  let y = 690;
+  text(ctx, `${y0.count} ${y0.count === 1 ? 'video' : 'videos'} rated`, PAD, y, { font: `500 32px ${MONO}`, color: p.accent, spacing: '3px' });
+  y += 110;
+  if (y0.type) {
+    text(ctx, y0.type.name, PAD, y, { font: `italic 400 84px ${SERIF}`, color: p.ink });
+    y += 66;
+    ctx.font = `400 40px ${SANS}`;
+    for (const line of wrap(ctx, y0.type.line, width, 2)) {
+      text(ctx, line, PAD, y, { font: `400 40px ${SANS}`, color: p.ink2 });
+      y += 52;
+    }
+    y += 50;
+  }
+  const limit = H - 450;
+  const reserve = y0.hotTake ? 150 : 0;
+  if (y0.top && y0.top.length && y + 130 + reserve <= limit) {
+    const tens = y0.top.every((t) => t.score === 10);
+    text(ctx, tens ? 'MY 10S' : 'MY FAVOURITES', PAD, y, { font: `500 26px ${MONO}`, color: p.ink3, spacing: '4px' });
+    y += 66;
+    for (const t of y0.top.slice(0, 3)) {
+      if (y + reserve > limit) break;
+      ctx.font = `400 50px ${SERIF}`;
+      const [line] = wrap(ctx, t.title || 'A video', width - (tens ? 0 : 80), 1);
+      if (!tens) text(ctx, String(t.score), PAD, y, { font: `italic 400 50px ${SERIF}`, color: p.accent });
+      text(ctx, line, PAD + (tens ? 0 : 80), y, { font: `400 50px ${SERIF}`, color: p.ink });
+      y += 64;
+    }
+    y += 24;
+  }
+  if (y0.hotTake && y + 120 <= limit) {
+    const h = y0.hotTake;
+    text(ctx, 'MY HOT TAKE', PAD, y, { font: `500 26px ${MONO}`, color: p.ink3, spacing: '4px' });
+    y += 62;
+    ctx.font = `400 46px ${SERIF}`;
+    const said = `I gave ${h.title || 'one'} ${h.yours === 8 || h.yours === 11 ? 'an' : 'a'} ${h.yours}. Everyone else: ${h.theirs}.`;
+    for (const line of wrap(ctx, said, width, Math.max(1, Math.min(2, Math.floor((limit - y) / 58) + 1)))) {
+      text(ctx, line, PAD, y, { font: `400 46px ${SERIF}`, color: p.ink });
+      y += 58;
+    }
+  }
+  footer(ctx, p, { lit: 10, cta: null, path: data.host });
   return finish(ctx, canvas, p);
 }

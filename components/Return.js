@@ -151,3 +151,27 @@ export function HomeScreenTip({ ratedCount }) {
     </div>
   );
 }
+
+/**
+ * December and January: your year in ratings is ready. One line, in the
+ * poll's style, for members with a few ratings to look back on.
+ */
+export function YearNote({ rated }) {
+  const [year, setYear] = useState(null);
+  useEffect(() => {
+    const now = new Date();
+    const m = now.getMonth();
+    if (m === 11) setYear(now.getFullYear());
+    else if (m === 0) setYear(now.getFullYear() - 1);
+  }, []);
+  if (!year || rated < 3) return null;
+  return (
+    <section className="section poll-line">
+      <p className="dateline">Your {year}</p>
+      <p className="poll-line__text">Your year in ratings is ready: your 10s, your hot take, and what kind of rater you were.</p>
+      <Link href={`/year?y=${year}`} className="arrow-link">
+        See your year <span aria-hidden="true">→</span>
+      </Link>
+    </section>
+  );
+}

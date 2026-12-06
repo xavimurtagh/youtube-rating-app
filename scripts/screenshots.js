@@ -205,6 +205,27 @@ const SAVED_ITEMS = SAVED.map(([id, title, channel, duration, d, moods, friends,
 }));
 for (const [id, title, channel, duration] of SAVED) if (!V[id]) V[id] = [title, channel, null, duration, '2026-03-01'];
 
+// Your year (sample data).
+const YEAR = {
+  year: 2026,
+  count: 86,
+  average: 7.4,
+  distribution: { 2: 1, 3: 3, 4: 4, 5: 7, 6: 11, 7: 17, 8: 20, 9: 14, 10: 9 },
+  type: { key: 'full-range', name: 'The full range', line: 'You used the whole scale, one to ten. Your 10s mean something.' },
+  top: [
+    { videoId: 'mine0000005', title: 'Satoshi Kon — Editing Space & Time', channel: 'Every Frame a Painting', score: 10 },
+    { videoId: 'mine0000012', title: 'Jackie Chan — How to Do Action Comedy', channel: 'Every Frame a Painting', score: 10 },
+    { videoId: 'mine0000008', title: 'Hiatus Kaiyote — Full Performance (Live on KEXP)', channel: 'KEXP', score: 10 },
+  ],
+  hotTake: { videoId: 'mine0000009', title: 'Why Container Ships Are So Big', yours: 3, theirs: 8.1, count: 12, gap: -5.1 },
+  early: [{ videoId: 'mine0000014', title: 'Exponential Growth and Epidemics', yours: 9, after: 14, average: 8.6 }],
+  channel: { channel: 'Every Frame a Painting', count: 6, average: 9.2 },
+  month: { month: 9, count: 19 },
+  mood: { mood: 'thought-provoking', count: 11 },
+  twin: { id: 'u-sam', name: 'Sam Okafor', avatar: null, match: 82, common: 23 },
+  nominations: 5,
+};
+
 // The poll. Real videos with sample dates, so the layouts can be judged.
 const POLL = {
   slug: '2026', title: 'The best of YouTube in 2026', year: 2026,
@@ -382,7 +403,7 @@ const ADMIN_OVERVIEW = {
 };
 
 // ---------- routing ----------
-async function wire(context, { fullMine = false, signedIn = true, ratedCount = 14, locked = false, phase = 'upcoming', sealed = false, voted = false, savedEmpty = false, admin = false, fiveEmpty = false, listMine = true }) {
+async function wire(context, { yearEmpty = false, fullMine = false, signedIn = true, ratedCount = 14, locked = false, phase = 'upcoming', sealed = false, voted = false, savedEmpty = false, admin = false, fiveEmpty = false, listMine = true }) {
   const SESSION = signedIn ? { user: { name: 'Alex Moreau', email: 'alex@example.com', image: null }, expires: '2099-01-01T00:00:00.000Z' } : {};
   // Registered first: Playwright gives later routes priority, so the specific
   // stubs below override this catch-all block.
@@ -417,6 +438,7 @@ async function wire(context, { fullMine = false, signedIn = true, ratedCount = 1
     }
     if (p === '/api/moods') return json({ myMoods: ['funny'], moods: [{ mood: 'funny', share: 0.71, count: 12 }], moodLine: 'Mostly funny' });
     if (p === '/api/human') return json({ ok: true, skipped: true });
+    if (p === '/api/year') return json(yearEmpty ? { ...YEAR, count: 0, top: [], type: null, hotTake: null, early: [], channel: null, month: null, mood: null, twin: null } : YEAR);
     if (p === '/api/polls/2026') return json(pollView(phase, { signedIn, admin, fullMine }));
     if (p === '/api/polls/2026/nominate') return json(pollView('nominations'));
     if (p === '/api/polls/2026/results') return json(RESULTS);
@@ -487,6 +509,11 @@ const SCENARIOS = {
   'watch-light': { path: '/watch/kurosawa001', theme: 'light', why: true, wait: '.watch' },
   'watch-dark': { path: '/watch/kurosawa001', theme: 'dark', why: true, wait: '.watch' },
   'diary-light': { path: '/diary', theme: 'light', history: true, wait: '.month' },
+  'year': { path: '/year', theme: 'light', clock: '2026-12-05T18:00:00Z', wait: '.year__part' },
+  'year-dark-mobile': { path: '/year', theme: 'dark', clock: '2026-12-05T18:00:00Z', wait: '.year__part', mobile: true },
+  'year-empty': { path: '/year', theme: 'light', yearEmpty: true, clock: '2026-12-05T18:00:00Z', wait: '.page-head' },
+  'year-card': { path: '/year', theme: 'light', clock: '2026-12-05T18:00:00Z', wait: '.year__part', act: async (page) => { await page.click('.year__part .btn'); await page.waitForSelector('.share-panel__card img', { timeout: 20000 }); } },
+  'year-card-riso': { path: '/year', theme: 'light', clock: '2026-12-05T18:00:00Z', wait: '.year__part', act: async (page) => { await page.click('.year__part .btn'); await page.waitForSelector('.share-panel__card img', { timeout: 20000 }); await page.click('.share-panel .chip--edition:nth-child(3)'); await page.waitForTimeout(500); await page.waitForSelector('.share-panel__card img', { timeout: 20000 }); } },
   'diary-import': { path: '/diary?tab=import', theme: 'light', wait: '.takeout' },
   'diary-import-dark-mobile': { path: '/diary?tab=import', theme: 'dark', wait: '.takeout', mobile: true },
   'history-light': { path: '/diary?tab=history', theme: 'light', history: true, wait: '.row' },
