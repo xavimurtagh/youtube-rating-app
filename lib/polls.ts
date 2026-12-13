@@ -59,13 +59,13 @@ export const POLLS: PollConfig[] = [
     // Order matters: a video nominated equally in two categories goes to the
     // earlier one, so Music video and Comedy come before Short.
     categories: [
-      { slug: 'video-essay', title: 'Video essay', blurb: 'An argument you couldn’t stop thinking about.' },
-      { slug: 'live-performance', title: 'Live performance', blurb: 'Sessions, sets and concerts that felt like being in the room.' },
-      { slug: 'music-video', title: 'Music video', blurb: 'A song and the film made for it, from a bedroom or a soundstage.' },
-      { slug: 'explainer', title: 'Explainer', blurb: 'Science, maths and technology, made clear at last.' },
-      { slug: 'documentary', title: 'Documentary and long-form', blurb: 'Deep dives worth every minute, however many there are.' },
-      { slug: 'comedy', title: 'Comedy', blurb: 'Sketches, stand-up and series that made you laugh out loud.' },
-      { slug: 'short', title: 'Short', blurb: 'Under ten minutes, and not a second wasted.', maxSeconds: 599 },
+      { slug: 'video-essay', title: 'Video essay', blurb: 'The one that changed your mind, or started an argument at dinner.' },
+      { slug: 'live-performance', title: 'Live performance', blurb: 'A set you’ve rewatched more times than you’d admit.' },
+      { slug: 'music-video', title: 'Music video', blurb: 'When the video made you hear the song differently.' },
+      { slug: 'explainer', title: 'Explainer', blurb: 'The one that finally made something click.' },
+      { slug: 'documentary', title: 'Documentary and long-form', blurb: 'Long, and you never once checked how long.' },
+      { slug: 'comedy', title: 'Comedy', blurb: 'Made you laugh out loud somewhere you shouldn’t have.' },
+      { slug: 'short', title: 'Short', blurb: 'Under ten minutes, and it still stays with you.', maxSeconds: 599 },
     ],
   },
 ]
@@ -233,6 +233,18 @@ export function rankEntries(
     .sort((a, b) => b.score - a.score || b.count - a.count || b.average - a.average || a.videoId.localeCompare(b.videoId))
     .map((r, i) => ({ ...r, rank: i + 1 }))
   return [...ranked, ...rows.filter((r) => r.count < min)]
+}
+
+/**
+ * A member's new order for their nominations in one category: exactly the
+ * videos they nominated there, each once. Returns the cleaned ids, or null.
+ */
+export function checkOrder(mine: string[], order: unknown, clean: (v: unknown) => string | null): string[] | null {
+  if (!Array.isArray(order) || order.length !== mine.length) return null
+  const ids = order.map((v) => clean(v))
+  const known = new Set(mine)
+  if (ids.some((v) => !v || !known.has(v)) || new Set(ids).size !== ids.length) return null
+  return ids as string[]
 }
 
 /** A stable shuffle, so the ballot's order doesn't favour whoever was nominated first. */

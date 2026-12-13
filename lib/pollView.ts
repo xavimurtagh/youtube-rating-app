@@ -73,16 +73,19 @@ export async function pollView(slug: string, me: Me, now: Date = new Date()) {
   const admin = isAdmin(me)
 
   const entries = phase === 'upcoming' ? [] : await entriesWithCounts(poll)
-  const mineIds = me
-    ? new Set(
-        (
-          await prisma.pollNomination.findMany({
-            where: { userId: me.id, entry: { category: { pollId: poll.id } } },
-            select: { entryId: true },
-          })
-        ).map((n) => n.entryId)
-      )
-    : new Set<string>()
+  // Your nominations, in your own order (favourite first; unranked ones last, oldest first).
+  const myNominations = me
+    ? await prisma.pollNomination.findMany({
+        where: { userId: me.id, entry: { category: { pollId: poll.id } } },
+        select: { entryId: true, rank: true, createdAt: true },
+      })
+    : []
+  const myRank = new Map(
+    [...myNominations]
+      .sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99) || a.createdAt.getTime() - b.createdAt.getTime())
+      .map((n, i) => [n.entryId, i] as const)
+  )
+  const mineIds = new Set(myNominations.map((n) => n.entryId))
 
   const live = phase === 'nominations' ? provisionalBallot(poll, entries) : null
   const placed = new Map<string, string>() // videoId -> category title where it's headed
@@ -117,7 +120,7 @@ export async function pollView(slug: string, me: Me, now: Date = new Date()) {
 
   const categories = poll.categories.map((c) => {
     const here = entries.filter((e) => e.categoryId === c.id)
-    const mine = here.filter((e) => mineIds.has(e.id))
+    const mine = here.filter((e) => mineIds.has(e.id)).sort((a, b) => (myRank.get(a.id) ?? 0) - (myRank.get(b.id) ?? 0))
     let list: EntryWithCounts[] = []
     if (phase === 'nominations') {
       const visible = here.filter((e) => !mineIds.has(e.id) && (admin || (!e.removedAt && e.video.available)))

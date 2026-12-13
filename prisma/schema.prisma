@@ -207,6 +207,7 @@ model PollNomination {
   userId    String
   entry     PollEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
   entryId   String
+  rank      Int?      // the member's own order in the category, 1 = favourite
   createdAt DateTime  @default(now())
 
   @@unique([userId, entryId])

@@ -42,12 +42,13 @@ A social rating site for YouTube videos. The working name is **Matinee**, set in
   - `diary`: tabs for rated, history and import.
   - `profile/[id]`: `me` works as the id.
   - `rate`: the bookmarklet popup.
+  - `year`: your year in ratings (`?y=2026`), with its card.
 - `pages/api/`:
   - `rate`, `my-ratings`, `recommendations`, `community`, `feed`, `favorites`, `privacy`, `profile/[id]`, `me`.
   - `saved`, `moods`, `polls/[slug]` (plus `nominate`, `moderate`, `results`), `human` (the Turnstile pass), `security-txt`.
   - `og/poll`: the poll's link-preview image (edge runtime, `next/og`, fonts from `@fontsource`). `polls/[slug]/calendar`: the poll's dates as an .ics file.
   - `five` (GET `?user=`, PUT), `five/candidates`; `lists` (plus `[id]`, `[id]/items`, `[id]/save`); `signup-source`; `admin/overview`.
-  - `follow`, `followers`, `following`, `users/search`.
+  - `follow`, `followers`, `following`, `users/search`, `year`.
   - `video-details`, `video/[id]/stats`, `video/[id]/similar` (more like this, after you love a video).
   - `youtube/search`: cached and on a budget.
   - `cron/refresh-videos`: the daily refresh that enforces the 30-day rule.
@@ -58,8 +59,8 @@ A social rating site for YouTube videos. The working name is **Matinee**, set in
   - `Entry`: `FeatureEntry`, `CardEntry`, `RowEntry`, `FriendEntry`.
   - `Player`, `RatingStrip` (with `Meter`), `Score` (with `Histogram`), `Still`, `Avatar`, `Toast`.
   - `SaveButton`, `MoodTap`, `Poll` (phase line, nomination slots, ballot, results, `PollNote`, `nomineeLink`), `Human` (the "are you a person?" check and `useSignIn`).
-  - `StoryCard` (1080 × 1920 cards drawn on a canvas, including lists), `SharePanel` (the card, Web Share or save, and the link), `SocialMeta` (a page's link-preview tags; the defaults are keyed in `_app`).
-  - `FiveCard` (the five's card in three sizes and four prints), `FiveStudio` (its options, sharing and drawing tools), `InkLayer` (pen, marker, words, stamps, rubber), `AddToList`, `Similar` (more like this), `Return` (since you were last here, the five nudge, the home-screen tip), `Analytics` (Vercel Web Analytics and the sign-up source).
+  - `StoryCard` (1080 × 1920 cards drawn on a canvas, including lists and your year, in any edition), `SharePanel` (the card, its print, Web Share or save, and the link), `SocialMeta` (a page's link-preview tags; the defaults are keyed in `_app`).
+  - `FiveCard` (the five's card in three sizes and four prints), `FiveStudio` (its options, sharing and drawing tools), `InkLayer` (pen, marker, words, stamps, rubber), `AddToList`, `Similar` (more like this), `TakeoutGuide` (the drawn import steps), `Return` (since you were last here, the five nudge, the home-screen tip), `Analytics` (Vercel Web Analytics and the sign-up source).
 - `contexts/LibraryContext.js`: the client's view of your ratings.
   - The database is the source of truth.
   - localStorage holds only the imported Takeout history and a cache.
@@ -69,12 +70,12 @@ A social rating site for YouTube videos. The working name is **Matinee**, set in
   - `quota.ts`: the search and lookup budgets, and Pacific-day helpers. `budget.ts`: atomic daily counters, `spendLookup`.
   - `videoCache.js`: per-tab video cache and today's pick order.
   - `brand.js`: name, disclaimer, contact. `site.js`: `siteOrigin()`, the public address for links and previews (`NEXTAUTH_URL`, else Vercel's production URL).
-  - `polls.ts`: poll definitions, phases, eligibility, the ballot and results maths (client-safe). `pollStore.ts`, `pollView.ts`: the database side.
+  - `polls.ts`: poll definitions, phases, eligibility, the ballot and results maths, a member's nomination order (client-safe). `pollStore.ts`, `pollView.ts`: the database side.
   - `saved.ts`, `moods.ts`: filters, "Got N minutes?", the crowd's moods (client-safe).
-  - `five.ts` (rules, client-safe), `fiveStore.ts`; `lists.ts` (rules, client-safe), `listStore.ts`; `editions.js` (print styles for cards) and `ink.js` (what members draw); `source.ts` (sign-up sources); `calendar.ts` (.ics).
+  - `five.ts` (rules, client-safe), `fiveStore.ts`; `lists.ts` (rules, client-safe), `listStore.ts`; `editions.js` (print styles for cards) and `ink.js` (what members draw); `source.ts` (sign-up sources); `calendar.ts` (.ics); `year.ts` (your year: rater type, hot take, early calls).
   - `account.ts`: which account a Google sign-in belongs to. `human.ts`: Turnstile and signed passes. `rateLimit.ts`: limits shared through Upstash Redis. `flags.ts`: rating bursts. `admin.ts`.
 - `styles/globals.css`: the whole design system, with tokens at the top and both themes. There are no CSS modules and no Tailwind.
-- `test/`: Vitest unit tests for the recommender, formatting, quota, budgets, Takeout parsing, rate limiting, validation, polls, Saved, moods, accounts and the human check.
+- `test/`: Vitest unit tests for the recommender, formatting, quota, budgets, Takeout parsing (JSON and HTML), your year, rate limiting, validation, polls, Saved, moods, accounts and the human check.
 
 ## Rules that matter
 

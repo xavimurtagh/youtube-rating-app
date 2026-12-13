@@ -4,7 +4,7 @@ import { useLibrary } from '../contexts/LibraryContext';
 import { useToast } from './Toast';
 import { FeatureEntry, CardEntry, RowEntry, FriendEntry } from './Entry';
 import { PollNote } from './Poll';
-import { FiveNudge, HomeScreenTip, SinceLastVisit } from './Return';
+import { FiveNudge, HomeScreenTip, SinceLastVisit, YearNote } from './Return';
 import RatingStrip, { Meter } from './RatingStrip';
 import Still from './Still';
 import { dateline, describeReason, plural, spelled } from '../lib/format';
@@ -359,6 +359,7 @@ export default function Today() {
 
       {fallback && <Picks title="Popular here" recs={communityRecs} />}
 
+      <YearNote rated={lib.ratedCount} />
       <PollNote />
 
       {activity && <Friends items={friends} />}

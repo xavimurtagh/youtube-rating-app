@@ -258,17 +258,59 @@ function NominatePanel({ poll, category, taken, onNominate, onClose, busy }) {
 }
 
 /** Your three nominations in a category, as three frames waiting to be filled. */
-function Slots({ category, open, onOpen, onWithdraw, onShare, busy }) {
+function Slots({ category, open, onOpen, onWithdraw, onShare, onReorder, busy }) {
   const slots = Array.from({ length: POLL_RULES.nominationsPerCategory }, (_, i) => category.mine[i] || null);
   const free = slots.findIndex((s) => !s);
+  const count = category.mine.length;
+  const [dragging, setDragging] = useState(null);
+
+  /** Your own order, favourite first: arrows anywhere, dragging on a computer. */
+  const move = (from, to) => {
+    if (!onReorder || to < 0 || to >= count || from === to) return;
+    const order = category.mine.map((m) => m.videoId);
+    const [picked] = order.splice(from, 1);
+    order.splice(to, 0, picked);
+    onReorder(order);
+  };
+
   return (
-    <ol className="slots" aria-label={`Your nominations in ${category.title}`}>
+    <ol className="slots" aria-label={`Your nominations in ${category.title}, favourite first`}>
       {slots.map((e, i) =>
         e ? (
-          <li key={e.videoId} className="slot slot--filled">
-            <Link href={`/watch/${e.videoId}`} aria-label={e.title} className="slot__frame">
+          <li
+            key={e.videoId}
+            className={`slot slot--filled${dragging === i ? ' slot--dragging' : ''}`}
+            draggable={!!onReorder && count > 1 && !busy}
+            onDragStart={(ev) => {
+              setDragging(i);
+              ev.dataTransfer.effectAllowed = 'move';
+            }}
+            onDragEnd={() => setDragging(null)}
+            onDragOver={(ev) => dragging != null && ev.preventDefault()}
+            onDrop={(ev) => {
+              ev.preventDefault();
+              if (dragging != null) move(dragging, i);
+              setDragging(null);
+            }}
+          >
+            <Link href={`/watch/${e.videoId}`} aria-label={e.title} className="slot__frame" draggable={false}>
               <Still id={e.videoId} title={e.title} />
             </Link>
+            {count > 1 && (
+              <span className="slot__rank">
+                <span>{i === 0 ? 'Favourite' : ordinalWord(i + 1)}</span>
+                {onReorder && (
+                  <span className="slot__moves">
+                    <button type="button" className="textbtn" disabled={busy || i === 0} onClick={() => move(i, i - 1)} aria-label={`Move ${e.title} up`}>
+                      ←
+                    </button>
+                    <button type="button" className="textbtn" disabled={busy || i === count - 1} onClick={() => move(i, i + 1)} aria-label={`Move ${e.title} down`}>
+                      →
+                    </button>
+                  </span>
+                )}
+              </span>
+            )}
             <span className="slot__title">{e.title}</span>
             <Status entry={e} />
             <span className="row__actions">
@@ -300,6 +342,11 @@ function Slots({ category, open, onOpen, onWithdraw, onShare, busy }) {
       )}
     </ol>
   );
+}
+
+const ORDINAL_WORDS = ['1st', '2nd', '3rd', '4th', '5th'];
+function ordinalWord(n) {
+  return ORDINAL_WORDS[n - 1] || `No. ${n}`;
 }
 
 /** Where a nominee's share link should take people: to second it, or to its place on the ballot. */
@@ -348,6 +395,7 @@ export function NominationCategory({ poll, category, index, signedIn, open, onTo
           open={open}
           onOpen={signedIn ? onToggle : () => signIn()}
           onWithdraw={(id) => act('withdraw', category, id)}
+          onReorder={(order) => act('reorder', category, order)}
           onShare={share}
           busy={busy}
         />

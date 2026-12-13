@@ -2,8 +2,8 @@ import Head from 'next/head';
 import Link from 'next/link';
 import { BRAND } from '../lib/brand';
 
-// Written in the first person on purpose: this is one person's project, and
-// the page should sound like them. Edit freely; keep it honest and plain.
+// Written by the person who makes this, in their own words. Keep it that way:
+// edit for spelling and facts, not for tone.
 export default function HowItWorks() {
   return (
     <>
@@ -26,12 +26,27 @@ export default function HowItWorks() {
           <h2 className="h2">Why I’m making it</h2>
           <div className="prose">
             <p>
-              The best things I’ve watched on YouTube were never the ones the feed pushed hardest. They were the essay
-              a friend sent me, the live session I couldn’t stop replaying, the documentary someone wouldn’t stop
-              talking about. I wanted a place for those: somewhere to keep the videos that were worth the time, and to
-              hear about the next ones from people whose taste I trust.
+              I’ve spent a mind-blowing amount of my life on YouTube: for entertainment, philosophy, research,
+              learning, music and so much more. I’ve had this idea for a few years now, and even built an earlier
+              prototype, but I finally feel ready to release a version publicly for people to use.
             </p>
-            <p>So this is the opposite of a feed. You rate what you watch, you see what your friends loved, and you get a few picks a day, each with the reason it was chosen.</p>
+            <p>My main reasons:</p>
+            <ul>
+              <li>
+                <strong>The fun, social side.</strong> I get to see what my friends are loving, their lists and their
+                favourites.
+              </li>
+              <li>
+                <strong>Transparency.</strong> I want to know how likely I am to like a video before I watch it, not
+                just guess from a thumbnail and a title.
+              </li>
+              <li>
+                <strong>Rewarding smaller channels.</strong> The videos being promoted aren’t always the new and
+                inventive ones. I want a way for people to find creators who make great videos but never appear on
+                anyone’s home screen, and to reward them for it.
+              </li>
+            </ul>
+            <p>I hope these features add to and improve your experience. If there’s anything you’d like added, please let me know.</p>
           </div>
         </section>
 
@@ -39,14 +54,18 @@ export default function HowItWorks() {
           <h2 className="h2">How your picks are chosen</h2>
           <div className="prose">
             <p>
-              Mostly by people. When someone has rated the same videos the way you have, the ones they loved and you
-              haven’t seen move up your list. The more videos you agree on, the more their taste counts.
+              By people. The aim is to find your sort of taste and recommend videos that people with similar taste
+              liked. I’ll aim to give you an expected rating too, and in theory, the more ratings there are, the more
+              accurate it gets.
             </p>
             <p>
-              Until there’s enough to go on, you’ll see what members here rate best, weighted so that three perfect
-              scores can’t beat three hundred strong ones.
+              The problem is that this has only just started, so I can’t recommend videos accurately yet. Until I can,
+              you’ll see the best-rated videos from your friends and everyone else.
             </p>
-            <p>Every pick tells you why it’s there. If a reason ever looks wrong, tell me: that’s exactly what I need to hear.</p>
+            <p>
+              If you don’t agree with a pick or its reason, give it a low rating, which should help the algorithm, or
+              let me know. If there’s an issue, telling me helps the recommendations improve for everyone.
+            </p>
           </div>
         </section>
 
@@ -56,7 +75,7 @@ export default function HowItWorks() {
             <p>
               Views, likes, watch time, or how long you stay. Every score you see is from members’ own ratings, one to
               ten. There’s no autoplay and no endless scroll: you get your picks, and you can keep browsing if you
-              want to. Nothing here is sold to advertisers.
+              want to. Your data is never sold.
             </p>
           </div>
         </section>
@@ -71,6 +90,10 @@ export default function HowItWorks() {
                 Settings
               </Link>
               . Those choices are enforced on the server, not just hidden on the page.
+            </p>
+            <p>
+              As for how to rate: as with most rating systems, the higher the better. Rate however you like, but in
+              theory, the more of the scale you use, from 1 to 10, the better your recommendations will be.
             </p>
           </div>
         </section>
@@ -91,8 +114,18 @@ export default function HowItWorks() {
           </h2>
           <div className="prose">
             <p>
-              Plenty here is a first go. The name, for one: {BRAND.name} is a working title. In the new year I’d like
-              members to choose the real one in a poll, and whoever suggests the winner gets the credit.
+              Plenty here is a first prototype. The name, for one: {BRAND.name} is a working title. (I don’t think it’s
+              great, I just couldn’t come up with a good one.) In the new year I’d like members to choose the real one
+              in a poll. Whoever suggests the winner gets the credit plus a special profile, and the finalists will get
+              some kind of prize too.
+            </p>
+            <p>
+              I want this to feel like it belongs to everyone, so wherever I can, I’ll ask for your input, put things
+              to a vote, and build a community everyone enjoys being part of.
+            </p>
+            <p>
+              If you’d like to help with the design, a new look or profile pages, please let me know. I want to use the
+              creativity and talent of the people who use this, and I hope to run some competitions for it.
             </p>
             <p>
               If something is confusing, broken or missing, or you just have an idea,{' '}
@@ -106,7 +139,30 @@ export default function HowItWorks() {
               ) : (
                 'tell me'
               )}
-              . I read all of it.
+              .
+            </p>
+          </div>
+        </section>
+
+        <section className="section stack">
+          <h2 className="h2">How to support it</h2>
+          <div className="prose">
+            <p>
+              Just use it. Seeing people use it will make me really happy: I’ve put a lot of time and heart into this,
+              and there’s no better reward than that.
+            </p>
+            <p>
+              I hope never to put the main features behind a paywall; I want everyone to be able to use it. What I can’t
+              promise is that it stays ad-free. At launch it hasn’t cost me anything, but if it grows I’ll need to start
+              paying for quota and storage. We’ll cross that bridge when we come to it, but for now my guess is that
+              some ads will come in to cover server costs.
+            </p>
+            <p>
+              You can also support the project through{' '}
+              <a className="link" href={BRAND.supportUrl} target="_blank" rel="noopener noreferrer">
+                Support the project
+              </a>{' '}
+              at the bottom of every page. The plan is to give supporters a special badge as a thank-you.
             </p>
           </div>
         </section>

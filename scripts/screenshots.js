@@ -205,6 +205,27 @@ const SAVED_ITEMS = SAVED.map(([id, title, channel, duration, d, moods, friends,
 }));
 for (const [id, title, channel, duration] of SAVED) if (!V[id]) V[id] = [title, channel, null, duration, '2026-03-01'];
 
+// Your year (sample data).
+const YEAR = {
+  year: 2026,
+  count: 86,
+  average: 7.4,
+  distribution: { 2: 1, 3: 3, 4: 4, 5: 7, 6: 11, 7: 17, 8: 20, 9: 14, 10: 9 },
+  type: { key: 'full-range', name: 'The full range', line: 'You used the whole scale, one to ten. Your 10s mean something.' },
+  top: [
+    { videoId: 'mine0000005', title: 'Satoshi Kon — Editing Space & Time', channel: 'Every Frame a Painting', score: 10 },
+    { videoId: 'mine0000012', title: 'Jackie Chan — How to Do Action Comedy', channel: 'Every Frame a Painting', score: 10 },
+    { videoId: 'mine0000008', title: 'Hiatus Kaiyote — Full Performance (Live on KEXP)', channel: 'KEXP', score: 10 },
+  ],
+  hotTake: { videoId: 'mine0000009', title: 'Why Container Ships Are So Big', yours: 3, theirs: 8.1, count: 12, gap: -5.1 },
+  early: [{ videoId: 'mine0000014', title: 'Exponential Growth and Epidemics', yours: 9, after: 14, average: 8.6 }],
+  channel: { channel: 'Every Frame a Painting', count: 6, average: 9.2 },
+  month: { month: 9, count: 19 },
+  mood: { mood: 'thought-provoking', count: 11 },
+  twin: { id: 'u-sam', name: 'Sam Okafor', avatar: null, match: 82, common: 23 },
+  nominations: 5,
+};
+
 // The poll. Real videos with sample dates, so the layouts can be judged.
 const POLL = {
   slug: '2026', title: 'The best of YouTube in 2026', year: 2026,
@@ -213,13 +234,13 @@ const POLL = {
   rules: { nominationsPerCategory: 3, nominationsToBallot: 2, minAccountDays: 7, minRatings: 10, priorWeight: 5, minCountedRatings: 5, runnersUp: 4 },
 };
 const CATS = [
-  ['video-essay', 'Video essay', 'An argument you couldn’t stop thinking about.', null],
-  ['live-performance', 'Live performance', 'Sessions, sets and concerts that felt like being in the room.', null],
-  ['music-video', 'Music video', 'A song and the film made for it, from a bedroom or a soundstage.', null],
-  ['explainer', 'Explainer', 'Science, maths and technology, made clear at last.', null],
-  ['documentary', 'Documentary and long-form', 'Deep dives worth every minute, however many there are.', null],
-  ['comedy', 'Comedy', 'Sketches, stand-up and series that made you laugh out loud.', null],
-  ['short', 'Short', 'Under ten minutes, and not a second wasted.', 599],
+  ['video-essay', 'Video essay', 'The one that changed your mind, or started an argument at dinner.', null],
+  ['live-performance', 'Live performance', 'A set you’ve rewatched more times than you’d admit.', null],
+  ['music-video', 'Music video', 'When the video made you hear the song differently.', null],
+  ['explainer', 'Explainer', 'The one that finally made something click.', null],
+  ['documentary', 'Documentary and long-form', 'Long, and you never once checked how long.', null],
+  ['comedy', 'Comedy', 'Made you laugh out loud somewhere you shouldn’t have.', null],
+  ['short', 'Short', 'Under ten minutes, and it still stays with you.', 599],
 ];
 const NV = {
   essay000001: ['Who’s Afraid of Modern Art?', 'Jacob Geller', 'PT28M14S'],
@@ -274,7 +295,7 @@ const VOTED = [
   ['neuralnet01', NV.neuralnet01[0], NV.neuralnet01[1], 9, '2027-01-08T19:00:00Z'],
 ];
 const ADMIN_EXTRA = (e, i) => ({ entryId: `entry-${e.videoId}`, removed: false, nominations: 2 + (i % 3), counted: 1 + (i % 3), flagged: e.videoId === 'boiler00001' });
-const pollView = (phase, { signedIn = true, admin = false } = {}) => ({
+const pollView = (phase, { signedIn = true, admin = false, fullMine = false } = {}) => ({
   poll: { ...POLL, phase },
   admin,
   standing: signedIn ? { ratingCount: 14, counts: true, tooNew: false, ratingsNeeded: 0, countsFrom: '2026-10-01T00:00:00Z' } : null,
@@ -282,7 +303,7 @@ const pollView = (phase, { signedIn = true, admin = false } = {}) => ({
     const entries = phase === 'upcoming' ? [] : phase === 'nominations' ? NOMINATIONS[slug].entries : BALLOT[slug].map(ballot);
     return {
       slug, title, blurb, maxSeconds, minSeconds: null,
-      mine: phase === 'nominations' && signedIn ? NOMINATIONS[slug].mine : [],
+      mine: phase === 'nominations' && signedIn ? (fullMine && !NOMINATIONS[slug].mine.length ? NOMINATIONS[slug].entries.slice(0, 1) : NOMINATIONS[slug].mine) : [],
       entries: admin ? entries.map((e, i) => ({ ...e, ...ADMIN_EXTRA(e, i) })) : entries,
     };
   }),
@@ -382,7 +403,7 @@ const ADMIN_OVERVIEW = {
 };
 
 // ---------- routing ----------
-async function wire(context, { signedIn = true, ratedCount = 14, locked = false, phase = 'upcoming', sealed = false, voted = false, savedEmpty = false, admin = false, fiveEmpty = false, listMine = true }) {
+async function wire(context, { yearEmpty = false, fullMine = false, signedIn = true, ratedCount = 14, locked = false, phase = 'upcoming', sealed = false, voted = false, savedEmpty = false, admin = false, fiveEmpty = false, listMine = true }) {
   const SESSION = signedIn ? { user: { name: 'Alex Moreau', email: 'alex@example.com', image: null }, expires: '2099-01-01T00:00:00.000Z' } : {};
   // Registered first: Playwright gives later routes priority, so the specific
   // stubs below override this catch-all block.
@@ -417,7 +438,8 @@ async function wire(context, { signedIn = true, ratedCount = 14, locked = false,
     }
     if (p === '/api/moods') return json({ myMoods: ['funny'], moods: [{ mood: 'funny', share: 0.71, count: 12 }], moodLine: 'Mostly funny' });
     if (p === '/api/human') return json({ ok: true, skipped: true });
-    if (p === '/api/polls/2026') return json(pollView(phase, { signedIn, admin }));
+    if (p === '/api/year') return json(yearEmpty ? { ...YEAR, count: 0, top: [], type: null, hotTake: null, early: [], channel: null, month: null, mood: null, twin: null } : YEAR);
+    if (p === '/api/polls/2026') return json(pollView(phase, { signedIn, admin, fullMine }));
     if (p === '/api/polls/2026/nominate') return json(pollView('nominations'));
     if (p === '/api/polls/2026/results') return json(RESULTS);
     if (p === '/api/me') return json({ id: 'u-me', name: 'Alex Moreau', avatar: null, bio: null });
@@ -487,6 +509,13 @@ const SCENARIOS = {
   'watch-light': { path: '/watch/kurosawa001', theme: 'light', why: true, wait: '.watch' },
   'watch-dark': { path: '/watch/kurosawa001', theme: 'dark', why: true, wait: '.watch' },
   'diary-light': { path: '/diary', theme: 'light', history: true, wait: '.month' },
+  'year': { path: '/year', theme: 'light', clock: '2026-12-05T18:00:00Z', wait: '.year__part' },
+  'year-dark-mobile': { path: '/year', theme: 'dark', clock: '2026-12-05T18:00:00Z', wait: '.year__part', mobile: true },
+  'year-empty': { path: '/year', theme: 'light', yearEmpty: true, clock: '2026-12-05T18:00:00Z', wait: '.page-head' },
+  'year-card': { path: '/year', theme: 'light', clock: '2026-12-05T18:00:00Z', wait: '.year__part', act: async (page) => { await page.click('.year__part .btn'); await page.waitForSelector('.share-panel__card img', { timeout: 20000 }); } },
+  'year-card-riso': { path: '/year', theme: 'light', clock: '2026-12-05T18:00:00Z', wait: '.year__part', act: async (page) => { await page.click('.year__part .btn'); await page.waitForSelector('.share-panel__card img', { timeout: 20000 }); await page.click('.share-panel .chip--edition:nth-child(3)'); await page.waitForTimeout(500); await page.waitForSelector('.share-panel__card img', { timeout: 20000 }); } },
+  'diary-import': { path: '/diary?tab=import', theme: 'light', wait: '.takeout' },
+  'diary-import-dark-mobile': { path: '/diary?tab=import', theme: 'dark', wait: '.takeout', mobile: true },
   'history-light': { path: '/diary?tab=history', theme: 'light', history: true, wait: '.row' },
   'profile-light': { path: '/profile/u-sam', theme: 'light', wait: '.profile-head' },
   'settings-light': { path: '/settings', theme: 'light', wait: '.setting-group' },
@@ -524,6 +553,8 @@ const SCENARIOS = {
   'poll-deeplink': { path: '/polls/2026?nominate=essay000002&category=video-essay', theme: 'light', phase: 'nominations', clock: '2026-12-05T18:00:00Z', wait: '.incoming' },
   'poll-deeplink-out': { path: '/polls/2026?nominate=essay000002&category=video-essay', signedIn: false, theme: 'light', phase: 'nominations', clock: '2026-12-05T18:00:00Z', wait: '.incoming', mobile: true },
   'poll-share-mine': { path: '/polls/2026', theme: 'light', phase: 'nominations', clock: '2026-12-05T18:00:00Z', wait: '.slots', act: async (page) => { await page.click('.poll-hero__actions .arrow-link'); await page.waitForSelector('.share-panel__card img', { timeout: 20000 }); } },
+  'poll-share-mine-riso': { path: '/polls/2026', theme: 'light', phase: 'nominations', clock: '2026-12-05T18:00:00Z', wait: '.slots', act: async (page) => { await page.click('.poll-hero__actions .arrow-link'); await page.waitForSelector('.share-panel__card img', { timeout: 20000 }); await page.click('.share-panel .chip--edition:nth-child(3)'); await page.waitForTimeout(400); await page.waitForSelector('.share-panel__card img', { timeout: 20000 }); } },
+  'poll-share-mine-cyanotype': { path: '/polls/2026', theme: 'dark', fullMine: true, phase: 'nominations', clock: '2026-12-05T18:00:00Z', wait: '.slots', act: async (page) => { await page.click('.poll-hero__actions .arrow-link'); await page.waitForSelector('.share-panel__card img', { timeout: 20000 }); await page.click('.share-panel .chip--edition:nth-child(4)'); await page.waitForTimeout(400); await page.waitForSelector('.share-panel__card img', { timeout: 20000 }); } },
   'poll-share-nominee': { path: '/polls/2026', theme: 'dark', phase: 'nominations', clock: '2026-12-05T18:00:00Z', wait: '.slots', act: async (page) => { await page.click('#explainer .row-group:first-child .row__actions button:last-child'); await page.waitForSelector('.share-panel__card img', { timeout: 20000 }); } },
   'poll-ballot-link': { path: '/polls/2026?v=khruangbin1', theme: 'light', phase: 'voting', voted: true, clock: '2027-01-12T18:00:00Z', wait: '.ballot-row[data-highlight]' },
   'poll-admin': { path: '/polls/2026', theme: 'light', phase: 'nominations', admin: true, clock: '2026-12-05T18:00:00Z', wait: '.admin-tools' },
