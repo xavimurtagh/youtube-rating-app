@@ -162,6 +162,9 @@ export async function drawStoryCard(data) {
     const sizes = [
       { size: 56, lineH: 64, lines: 2, gap: 34 },
       { size: 50, lineH: 58, lines: 2, gap: 26 },
+      // A whole title in smaller type reads better than a bigger one cut short.
+      { size: 44, lineH: 50, lines: 2, gap: 20 },
+      { size: 40, lineH: 46, lines: 2, gap: 16 },
       { size: 48, lineH: 56, lines: 1, gap: 22 },
       { size: 42, lineH: 50, lines: 1, gap: 14 },
       { size: 38, lineH: 44, lines: 1, gap: 12 },

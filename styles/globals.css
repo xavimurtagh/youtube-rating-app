@@ -4249,3 +4249,11 @@ a.programme__title:hover {
 .year__part > .btn {
   justify-self: start;
 }
+
+/* The share panel's column is narrow on phones: its four prints wrap rather than scroll out of reach. */
+.share-panel .chips {
+  flex-wrap: wrap;
+  overflow: visible;
+  margin-right: 0;
+  padding-right: 0;
+}
