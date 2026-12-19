@@ -43,6 +43,10 @@ describe('campaigns', () => {
     expect(normaliseCampaign('S-Tier')).toBe('tier')
     expect(normaliseCampaign('doomscrolling')).toBe('instead')
     expect(normaliseCampaign('Christmas')).toBe('pairings')
+    expect(normaliseCampaign('tiny-list')).toBe('tiny')
+    expect(normaliseCampaign('Hidden Gems')).toBe('gems')
+    expect(normaliseCampaign('food')).toBe('menu')
+    expect(normaliseCampaign('taste_test')).toBe('taste')
   })
 
   it('stores any other word as other, and nothing as nothing', () => {
