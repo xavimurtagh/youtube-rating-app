@@ -3,13 +3,13 @@ import { prisma } from '../../../lib/prisma'
 import { getUser } from '../../../lib/auth'
 import { enforceRateLimit, clientIp } from '../../../lib/rateLimit'
 import { ensureVideo, LIMITED_MESSAGE } from '../../../lib/videos'
-import { cleanListDescription, cleanListTitle, LISTS_PER_MEMBER } from '../../../lib/lists'
+import { cleanLayout, cleanListDescription, cleanListTitle, LISTS_PER_MEMBER } from '../../../lib/lists'
 import { listsOf, savedListsOf } from '../../../lib/listStore'
 import { cleanVideoId } from '../../../utils/videoUtils'
 
 /**
  * GET ?user=me|<id>  your lists and the lists you saved, or someone's public lists
- * POST               make a list: { title, description?, isPublic?, videoId? }
+ * POST               make a list: { title, description?, isPublic?, layout?, videoId? }
  */
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   const me = await getUser(req, res)
@@ -46,6 +46,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (!title) return res.status(400).json({ error: 'Give the list a title.' })
     const description = cleanListDescription(req.body?.description)
     const isPublic = req.body?.isPublic !== false
+    const layout = cleanLayout(req.body?.layout) || 'ranked'
     const videoId = req.body?.videoId == null ? null : cleanVideoId(req.body.videoId)
     if (req.body?.videoId != null && !videoId) return res.status(400).json({ error: 'That doesn’t look like a YouTube link.' })
     try {
@@ -63,6 +64,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           title,
           description,
           isPublic,
+          layout,
           ...(videoId ? { items: { create: { videoId, position: 1 } } } : {}),
         },
         select: { id: true },

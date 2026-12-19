@@ -3,14 +3,14 @@ import { prisma } from '../../../../lib/prisma'
 import { getUser } from '../../../../lib/auth'
 import { enforceRateLimit } from '../../../../lib/rateLimit'
 import { ensureVideo, LIMITED_MESSAGE } from '../../../../lib/videos'
-import { cleanListNote, LIST_ITEMS_MAX, sameIds } from '../../../../lib/lists'
+import { cleanListNote, cleanTier, LIST_ITEMS_MAX, sameIds } from '../../../../lib/lists'
 import { findList, viewList } from '../../../../lib/listStore'
 import { cleanVideoId } from '../../../../utils/videoUtils'
 
 /**
  * The owner's changes to a list's videos.
  * POST    add { videoId, note? } at the end
- * PATCH   { order: [videoId, ...] } to reorder, or { videoId, note } to change a note
+ * PATCH   { order: [videoId, ...] } to reorder, or { videoId, note?, tier? } to change a note or a tier
  * DELETE  ?videoId= to take one out
  * Each answers with the whole list, as GET /api/lists/[id] would.
  */
@@ -58,8 +58,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         return res.status(200).json(await viewList(list.id, me))
       }
       const videoId = cleanVideoId(req.body?.videoId)
-      if (!videoId) return res.status(400).json({ error: 'Nothing to change.' })
-      const { count } = await prisma.listItem.updateMany({ where: { listId: list.id, videoId }, data: { note: cleanListNote(req.body?.note) } })
+      const data: { note?: string | null; tier?: string | null } = {}
+      if (req.body?.note !== undefined) data.note = cleanListNote(req.body.note)
+      if (req.body?.tier !== undefined) {
+        const tier = cleanTier(req.body.tier)
+        if (tier === undefined) return res.status(400).json({ error: 'Tiers go from S to D.' })
+        data.tier = tier
+      }
+      if (!videoId || !Object.keys(data).length) return res.status(400).json({ error: 'Nothing to change.' })
+      const { count } = await prisma.listItem.updateMany({ where: { listId: list.id, videoId }, data })
       if (!count) return res.status(404).json({ error: 'Not found' })
       return res.status(200).json(await viewList(list.id, me))
     }

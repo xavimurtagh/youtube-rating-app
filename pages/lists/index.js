@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useSession } from 'next-auth/react';
 import { Loading, SignInPrompt } from '../../components/Layout';
+import LayoutChoice from '../../components/LayoutChoice';
 import { useToast } from '../../components/Toast';
 import { BRAND } from '../../lib/brand';
 import { plural } from '../../lib/format';
@@ -18,7 +19,14 @@ export default function Lists() {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [isPublic, setIsPublic] = useState(true);
+  const [layout, setLayout] = useState('ranked');
   const [busy, setBusy] = useState(false);
+  // ?new=tiers, from a link in a post: the form starts as a tier list.
+  const startTiers = router.query.new === 'tiers';
+
+  useEffect(() => {
+    if (startTiers) setLayout('tiers');
+  }, [startTiers]);
 
   useEffect(() => {
     if (status !== 'authenticated') return;
@@ -30,6 +38,9 @@ export default function Lists() {
 
   if (status === 'loading') return <Loading />;
   if (status !== 'authenticated') {
+    if (startTiers) {
+      return <SignInPrompt title="Make your own tier list" body="Put the videos you love from S to D, then share the card. Your friends can save it, or argue with it." />;
+    }
     return <SignInPrompt title="Lists" body="Make a list for a mood, a person or a rainy Sunday. Share it, or save someone else’s." />;
   }
 
@@ -41,7 +52,7 @@ export default function Lists() {
       const res = await fetch('/api/lists', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title, description, isPublic }),
+        body: JSON.stringify({ title, description, isPublic, layout }),
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.error || 'That didn’t work. Try again in a moment.');
@@ -69,7 +80,7 @@ export default function Lists() {
             value={title}
             maxLength={LIST_TITLE_MAX}
             onChange={(ev) => setTitle(ev.target.value)}
-            placeholder="Call it something, like “Explainers that made me cry”"
+            placeholder={layout === 'tiers' ? 'Call it something, like “Every video essay I’ve finished, ranked”' : 'Call it something, like “Explainers that made me cry”'}
             aria-label="The list’s title"
           />
           <input
@@ -81,6 +92,7 @@ export default function Lists() {
             aria-label="A line about the list"
           />
           <div className="new-list__foot">
+            <LayoutChoice value={layout} onChange={setLayout} />
             <label className="check">
               <input type="checkbox" checked={isPublic} onChange={(ev) => setIsPublic(ev.target.checked)} />
               Anyone with the link can see it
@@ -110,6 +122,7 @@ export default function Lists() {
                         <span className="list-row__title">{l.title}</span>
                         <span className="meta">
                           {plural(l.count, 'video')}
+                          {l.tiers ? ' · tier list' : ''}
                           {l.isPublic ? '' : ' · private'}
                           {l.saves ? ` · saved by ${plural(l.saves, 'person', 'people')}` : ''}
                         </span>

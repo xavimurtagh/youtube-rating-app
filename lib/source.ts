@@ -65,5 +65,63 @@ export function sourceFromSearch(search: string): Source | null {
   }
 }
 
+/**
+ * Which series of posts a link came from (?utm_campaign=tier). A fixed set of
+ * words again, so it says which kind of post works without storing anything else.
+ */
+export const CAMPAIGNS = [
+  'dinner',
+  'tier',
+  'changed',
+  'instead',
+  'skit',
+  'replies',
+  'pairings',
+  'app',
+  'poll',
+  'five',
+  'year',
+  'lists',
+  'launch',
+  'other',
+] as const
+
+export type Campaign = (typeof CAMPAIGNS)[number]
+
+const CAMPAIGN_ALIASES: Record<string, Campaign> = {
+  stier: 'tier',
+  tierlist: 'tier',
+  changedmylife: 'changed',
+  doomscroll: 'instead',
+  doomscrolling: 'instead',
+  christmas: 'pairings',
+  pairing: 'pairings',
+  eating: 'dinner',
+  food: 'dinner',
+  reply: 'replies',
+  comments: 'replies',
+  features: 'app',
+  awards: 'poll',
+  wrapped: 'year',
+}
+
+/** A known campaign, 'other' for any other word, or null for nothing. */
+export function normaliseCampaign(raw: unknown): Campaign | null {
+  if (typeof raw !== 'string') return null
+  const word = raw.trim().toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 24)
+  if (!word) return null
+  if ((CAMPAIGNS as readonly string[]).includes(word)) return word as Campaign
+  return CAMPAIGN_ALIASES[word] || 'other'
+}
+
+/** The campaign named in a page's query string, if any. */
+export function campaignFromSearch(search: string): Campaign | null {
+  try {
+    return normaliseCampaign(new URLSearchParams(search).get('utm_campaign'))
+  } catch {
+    return null
+  }
+}
+
 /** Only accounts this new can have a source recorded, so it's always the link they joined from. */
 export const SOURCE_WINDOW_MS = 30 * 60 * 1000

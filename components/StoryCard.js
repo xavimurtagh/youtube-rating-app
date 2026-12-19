@@ -220,7 +220,7 @@ export async function drawStoryCard(data) {
 function drawListCard(ctx, canvas, p, data) {
   const l = data.list;
   const width = W - PAD * 2;
-  frame(ctx, p, { year: data.year, label: `${String(data.brand || '').toUpperCase()} · A LIST`, numeral: l.count });
+  frame(ctx, p, { year: data.year, label: `${String(data.brand || '').toUpperCase()} · ${l.tiers ? 'A TIER LIST' : 'A LIST'}`, numeral: l.count });
   ctx.font = `400 104px ${SERIF}`;
   const titleLines = wrap(ctx, l.title, width, 4);
   let y = 430;
@@ -234,6 +234,7 @@ function drawListCard(ctx, canvas, p, data) {
   }
   text(ctx, l.meta, PAD, y + 40, { font: `500 30px ${MONO}`, color: p.ink3, spacing: '2px' });
   y += 140;
+  if (l.tiers && l.tiers.some((g) => g.tier)) return drawTiers(ctx, canvas, p, data, y);
   const room = H - 470 - y;
   const rowH = 66;
   const shown = l.titles.slice(0, Math.max(0, Math.floor(room / rowH)));
@@ -247,6 +248,67 @@ function drawListCard(ctx, canvas, p, data) {
   if (l.count > shown.length && shown.length) {
     text(ctx, `and ${l.count - shown.length} more`, PAD + 80, y, { font: `italic 400 40px ${SERIF}`, color: p.ink2 });
   }
+  footer(ctx, p, { lit: 10, cta: null, path: data.path });
+  return finish(ctx, canvas, p);
+}
+
+/**
+ * A tier list's card: each tier's letter, then its videos beside it, as many
+ * as fit. Videos not placed in a tier yet are left off.
+ */
+function drawTiers(ctx, canvas, p, data, top) {
+  const groups = data.list.tiers.filter((g) => g.tier && g.titles.length);
+  const room = H - 470 - top;
+  const indent = 140;
+  const width = W - PAD * 2 - indent;
+  // Whichever size shows the most titles, the bigger one on a tie.
+  const sizes = [
+    { size: 44, lineH: 56, gap: 40 },
+    { size: 40, lineH: 50, gap: 32 },
+    { size: 36, lineH: 44, gap: 26 },
+    { size: 32, lineH: 40, gap: 20 },
+  ];
+  const plan = (s) => {
+    let left = Math.floor((room - (groups.length - 1) * s.gap) / s.lineH);
+    // Share the lines out a row at a time, so a long S tier doesn't crowd out D.
+    const counts = groups.map(() => 0);
+    let given = true;
+    while (left > 0 && given) {
+      given = false;
+      groups.forEach((g, i) => {
+        if (left > 0 && counts[i] < g.titles.length) {
+          counts[i] += 1;
+          left -= 1;
+          given = true;
+        }
+      });
+    }
+    return { ...s, counts, shown: counts.reduce((sum, c) => sum + c, 0) };
+  };
+  let fit = plan(sizes[0]);
+  for (const s of sizes.slice(1)) {
+    const pl = plan(s);
+    if (pl.shown > fit.shown) fit = pl;
+  }
+  let y = top;
+  groups.forEach((g, i) => {
+    const count = fit.counts[i];
+    if (!count) return;
+    text(ctx, g.tier, PAD, y + 14, { font: `400 ${Math.round(Math.min(fit.size * 2.2, (fit.lineH + fit.gap) * 0.95))}px ${SERIF}`, color: g.tier === 'S' ? p.accent : p.ink });
+    const more = g.titles.length - count;
+    const shown = g.titles.slice(0, more > 0 ? Math.max(1, count - 1) : count);
+    for (const title of shown) {
+      ctx.font = `400 ${fit.size}px ${SERIF}`;
+      const [line] = wrap(ctx, title || 'A video', width, 1);
+      text(ctx, line, PAD + indent, y, { font: `400 ${fit.size}px ${SERIF}`, color: p.ink });
+      y += fit.lineH;
+    }
+    if (g.titles.length > shown.length && shown.length < count) {
+      text(ctx, `and ${g.titles.length - shown.length} more`, PAD + indent, y, { font: `italic 400 ${fit.size - 4}px ${SERIF}`, color: p.ink2 });
+      y += fit.lineH;
+    }
+    y += fit.gap;
+  });
   footer(ctx, p, { lit: 10, cta: null, path: data.path });
   return finish(ctx, canvas, p);
 }

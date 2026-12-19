@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { canViewList, cleanListTitle, cleanListNote, listOwnerName, sameIds, LIST_TITLE_MAX } from '../lib/lists'
+import { canViewList, cleanLayout, cleanListTitle, cleanListNote, cleanTier, groupByTier, listOwnerName, moveWithinTier, sameIds, LIST_TITLE_MAX } from '../lib/lists'
 
 describe('list text', () => {
   it('makes titles one capped line, and empty means none', () => {
@@ -50,5 +50,50 @@ describe('sameIds', () => {
     expect(sameIds(['a', 'b'], ['a', 'c'])).toBeNull()
     expect(sameIds(['a', 'b'], ['a'])).toBeNull()
     expect(sameIds(['a'], 'a')).toBeNull()
+  })
+})
+
+describe('tier lists', () => {
+  it('knows the two layouts and nothing else', () => {
+    expect(cleanLayout('tiers')).toBe('tiers')
+    expect(cleanLayout('ranked')).toBe('ranked')
+    expect(cleanLayout('grid')).toBeNull()
+    expect(cleanLayout(1)).toBeNull()
+  })
+
+  it('takes S to D in either case, null to unplace, and refuses the rest', () => {
+    expect(cleanTier('s')).toBe('S')
+    expect(cleanTier(' D ')).toBe('D')
+    expect(cleanTier(null)).toBeNull()
+    expect(cleanTier('')).toBeNull()
+    expect(cleanTier('F')).toBeUndefined()
+    expect(cleanTier('SS')).toBeUndefined()
+    expect(cleanTier(3)).toBeUndefined()
+  })
+
+  const items = [
+    { videoId: 'a', tier: 'B' },
+    { videoId: 'b', tier: 'S' },
+    { videoId: 'c', tier: null },
+    { videoId: 'd', tier: 'B' },
+    { videoId: 'e', tier: 'S' },
+  ]
+
+  it('groups S first, keeps list order inside a tier, and puts the unplaced last', () => {
+    const groups = groupByTier(items)
+    expect(groups.map((g) => g.tier)).toEqual(['S', 'B', null])
+    expect(groups[0].items.map((i) => i.videoId)).toEqual(['b', 'e'])
+    expect(groups[1].items.map((i) => i.videoId)).toEqual(['a', 'd'])
+    expect(groups[2].items.map((i) => i.videoId)).toEqual(['c'])
+    expect(groupByTier([])).toEqual([])
+  })
+
+  it('moves a video only within its own tier', () => {
+    // 'd' is the second B: up swaps it with 'a', jumping over 'b' and 'c'.
+    expect(moveWithinTier(items, 3, -1)).toEqual(['d', 'b', 'c', 'a', 'e'])
+    expect(moveWithinTier(items, 3, 1)).toBeNull()
+    expect(moveWithinTier(items, 1, 1)).toEqual(['a', 'e', 'c', 'd', 'b'])
+    expect(moveWithinTier(items, 2, -1)).toBeNull()
+    expect(moveWithinTier(items, 9, 1)).toBeNull()
   })
 })

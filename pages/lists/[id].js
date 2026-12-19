@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useSession } from 'next-auth/react';
 import Still from '../../components/Still';
+import LayoutChoice from '../../components/LayoutChoice';
 import SharePanel from '../../components/SharePanel';
 import SocialMeta from '../../components/SocialMeta';
 import { Consent, Loading } from '../../components/Layout';
@@ -11,7 +12,7 @@ import { useSignIn } from '../../components/Human';
 import { useToast } from '../../components/Toast';
 import { BRAND } from '../../lib/brand';
 import { minutesLabel, durationSeconds, plural, runningTime } from '../../lib/format';
-import { LIST_DESCRIPTION_MAX, LIST_NOTE_MAX, LIST_TITLE_MAX } from '../../lib/lists';
+import { groupByTier, LIST_DESCRIPTION_MAX, LIST_NOTE_MAX, LIST_TITLE_MAX, moveWithinTier, TIERS } from '../../lib/lists';
 import { cleanVideoId } from '../../utils/videoUtils';
 
 async function call(url, options) {
@@ -102,13 +103,22 @@ export default function ListPage({ id, meta, origin }) {
       toast('Added.');
     });
   };
+  const tiers = list.layout === 'tiers';
+  // On a tier list the arrows move a video within its tier, never into another.
+  const neighbour = (i, by) => (tiers ? moveWithinTier(list.items, i, by) : null);
   const move = (i, by) => {
-    const order = list.items.map((x) => x.videoId);
-    const j = i + by;
-    if (j < 0 || j >= order.length) return;
-    [order[i], order[j]] = [order[j], order[i]];
+    let order = list.items.map((x) => x.videoId);
+    if (tiers) {
+      order = neighbour(i, by);
+      if (!order) return;
+    } else {
+      const j = i + by;
+      if (j < 0 || j >= order.length) return;
+      [order[i], order[j]] = [order[j], order[i]];
+    }
     run(async () => setList(await call(`/api/lists/${id}/items`, json('PATCH', { order }))));
   };
+  const place = (videoId, tier) => run(async () => setList(await call(`/api/lists/${id}/items`, json('PATCH', { videoId, tier }))));
   const remove = (videoId) => run(async () => setList(await call(`/api/lists/${id}/items?videoId=${videoId}`, { method: 'DELETE' })));
   const saveNote = (videoId, note) => run(async () => setList(await call(`/api/lists/${id}/items`, json('PATCH', { videoId, note }))));
   const setNote = (videoId, note) => setList((l) => ({ ...l, items: l.items.map((x) => (x.videoId === videoId ? { ...x, note } : x)) }));
@@ -135,7 +145,7 @@ export default function ListPage({ id, meta, origin }) {
   };
 
   const facts = [
-    plural(list.items.length, 'video'),
+    tiers ? `a tier list of ${plural(list.items.length, 'video')}` : plural(list.items.length, 'video'),
     list.totalSeconds ? `${runningTime(list.totalSeconds)} in all` : null,
     list.saveCount ? `saved by ${plural(list.saveCount, 'person', 'people')}` : null,
     list.isPublic ? null : 'private',
@@ -152,8 +162,72 @@ export default function ListPage({ id, meta, origin }) {
       count: list.items.length,
       meta: [plural(list.items.length, 'video'), list.totalSeconds ? runningTime(list.totalSeconds) : null].filter(Boolean).join(' · ').toUpperCase(),
       titles: list.items.map((x) => x.title),
+      tiers: tiers ? groupByTier(list.items).map((g) => ({ tier: g.tier, titles: g.items.map((x) => x.title) })) : null,
     },
   };
+
+  const entry = (v, i) => (
+    <li key={v.videoId} className="programme__item">
+      {!tiers && (
+        <span className="programme__n" aria-hidden="true">
+          {i + 1}
+        </span>
+      )}
+      <Link href={`/watch/${v.videoId}`} className="programme__still" aria-label={v.title}>
+        <Still id={v.videoId} title={v.title} />
+      </Link>
+      <div className="programme__body">
+        <Link href={`/watch/${v.videoId}`} className="programme__title">
+          {v.title}
+        </Link>
+        <span className="meta">
+          {[v.channel, v.duration ? minutesLabel(durationSeconds(v.duration)) : null].filter(Boolean).join(' · ')}
+        </span>
+        {list.mine ? (
+          <input
+            className="five-slot__note"
+            value={v.note || ''}
+            maxLength={LIST_NOTE_MAX}
+            placeholder="Why it’s here (optional)"
+            aria-label={`Your note on ${v.title}`}
+            onChange={(ev) => setNote(v.videoId, ev.target.value)}
+            onBlur={(ev) => saveNote(v.videoId, ev.target.value)}
+          />
+        ) : (
+          v.note && <p className="note">{v.note}</p>
+        )}
+        {list.mine && tiers && (
+          <div className="chips tier-picker" role="group" aria-label={`Which tier for ${v.title}`}>
+            {TIERS.map((t) => (
+              <button
+                key={t}
+                type="button"
+                className="chip chip--tier"
+                aria-pressed={v.tier === t}
+                disabled={busy}
+                onClick={() => place(v.videoId, v.tier === t ? null : t)}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+        )}
+        {list.mine && (
+          <div className="five-slot__moves">
+            <button type="button" className="textbtn" onClick={() => move(i, -1)} disabled={busy || (tiers ? !neighbour(i, -1) : i === 0)} aria-label="Move up">
+              ↑
+            </button>
+            <button type="button" className="textbtn" onClick={() => move(i, 1)} disabled={busy || (tiers ? !neighbour(i, 1) : i === list.items.length - 1)} aria-label="Move down">
+              ↓
+            </button>
+            <button type="button" className="textbtn" onClick={() => remove(v.videoId)} disabled={busy} aria-label="Take it off the list">
+              ×
+            </button>
+          </div>
+        )}
+      </div>
+    </li>
+  );
 
   return (
     <>
@@ -190,6 +264,7 @@ export default function ListPage({ id, meta, origin }) {
                 aria-label="A line about the list"
               />
               <div className="new-list__foot">
+                <LayoutChoice value={draft.layout} onChange={(layout) => setDraft({ ...draft, layout })} />
                 <label className="check">
                   <input type="checkbox" checked={draft.isPublic} onChange={(ev) => setDraft({ ...draft, isPublic: ev.target.checked })} />
                   Anyone with the link can see it
@@ -217,7 +292,7 @@ export default function ListPage({ id, meta, origin }) {
                   type="button"
                   className="btn btn--ghost"
                   onClick={() => {
-                    setDraft({ title: list.title, description: list.description || '', isPublic: list.isPublic });
+                    setDraft({ title: list.title, description: list.description || '', isPublic: list.isPublic, layout: list.layout });
                     setEditing(true);
                   }}
                 >
@@ -269,52 +344,18 @@ export default function ListPage({ id, meta, origin }) {
             {list.mine ? 'Nothing on it yet. Paste a link above, or use “Add to a list” on any video’s page.' : 'Nothing on this list yet.'}
           </p>
         ) : (
-          <ol className="programme">
-            {list.items.map((v, i) => (
-              <li key={v.videoId} className="programme__item">
-                <span className="programme__n" aria-hidden="true">
-                  {i + 1}
-                </span>
-                <Link href={`/watch/${v.videoId}`} className="programme__still" aria-label={v.title}>
-                  <Still id={v.videoId} title={v.title} />
-                </Link>
-                <div className="programme__body">
-                  <Link href={`/watch/${v.videoId}`} className="programme__title">
-                    {v.title}
-                  </Link>
-                  <span className="meta">
-                    {[v.channel, v.duration ? minutesLabel(durationSeconds(v.duration)) : null].filter(Boolean).join(' · ')}
-                  </span>
-                  {list.mine ? (
-                    <input
-                      className="five-slot__note"
-                      value={v.note || ''}
-                      maxLength={LIST_NOTE_MAX}
-                      placeholder="Why it’s here (optional)"
-                      aria-label={`Your note on ${v.title}`}
-                      onChange={(ev) => setNote(v.videoId, ev.target.value)}
-                      onBlur={(ev) => saveNote(v.videoId, ev.target.value)}
-                    />
-                  ) : (
-                    v.note && <p className="note">{v.note}</p>
-                  )}
-                  {list.mine && (
-                    <div className="five-slot__moves">
-                      <button type="button" className="textbtn" onClick={() => move(i, -1)} disabled={busy || i === 0} aria-label="Move up">
-                        ↑
-                      </button>
-                      <button type="button" className="textbtn" onClick={() => move(i, 1)} disabled={busy || i === list.items.length - 1} aria-label="Move down">
-                        ↓
-                      </button>
-                      <button type="button" className="textbtn" onClick={() => remove(v.videoId)} disabled={busy} aria-label="Take it off the list">
-                        ×
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ol>
+          tiers ? (
+            groupByTier(list.items).map((group) => (
+              <section key={group.tier || 'none'} className="tier-group" aria-label={group.tier ? `${group.tier} tier` : 'Not placed yet'}>
+                <h2 className="tier-group__head">
+                  {group.tier ? <span className={`tier-group__letter${group.tier === 'S' ? ' tier-group__letter--top' : ''}`}>{group.tier}</span> : <span className="tier-group__none">Not placed yet</span>}
+                </h2>
+                <ol className="programme programme--tier">{group.items.map((v) => entry(v, list.items.indexOf(v)))}</ol>
+              </section>
+            ))
+          ) : (
+            <ol className="programme">{list.items.map((v, i) => entry(v, i))}</ol>
+          )
         )}
 
         {list.mine && (

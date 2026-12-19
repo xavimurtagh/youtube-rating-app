@@ -36,7 +36,7 @@ A social rating site for YouTube videos. The working name is **Matinee**, set in
   - `watch/[id]`, `search`, `people`, `settings`, `how-it-works`, `privacy`, `terms`, `security`.
   - `saved`: watch later, with "Got 20 minutes?", the reel, and length and mood filters. `share`: the Android share target.
   - `five` (your five: choose, order, notes, and the card studio), `five/[id]` (someone's five, public profiles only).
-  - `lists`, `lists/[id]`: make, share and save lists. `admin`: new members by day and by source (admins only).
+  - `lists`, `lists/[id]`: make, share and save lists, ranked or as tier lists (S to D; `?new=tiers` opens the form for one). `admin`: new members by day and by source (admins only).
   - `polls`, `polls/[slug]` (nominations, then the ballot), `polls/[slug]/results` (public, server-rendered).
     - `?nominate=<id>&category=<slug>` opens one video above the hero, ready to second (signed-out visitors sign in and come back to it). `?v=<id>` points at a nominee on the ballot.
   - `diary`: tabs for rated, history and import.
@@ -72,7 +72,7 @@ A social rating site for YouTube videos. The working name is **Matinee**, set in
   - `brand.js`: name, disclaimer, contact. `site.js`: `siteOrigin()`, the public address for links and previews (`NEXTAUTH_URL`, else Vercel's production URL).
   - `polls.ts`: poll definitions, phases, eligibility, the ballot and results maths, a member's nomination order (client-safe). `pollStore.ts`, `pollView.ts`: the database side.
   - `saved.ts`, `moods.ts`: filters, "Got N minutes?", the crowd's moods (client-safe).
-  - `five.ts` (rules, client-safe), `fiveStore.ts`; `lists.ts` (rules, client-safe), `listStore.ts`; `editions.js` (print styles for cards) and `ink.js` (what members draw); `source.ts` (sign-up sources); `calendar.ts` (.ics); `year.ts` (your year: rater type, hot take, early calls).
+  - `five.ts` (rules, client-safe), `fiveStore.ts`; `lists.ts` (rules, client-safe), `listStore.ts`; `editions.js` (print styles for cards) and `ink.js` (what members draw); `source.ts` (sign-up sources and campaign words); `calendar.ts` (.ics); `year.ts` (your year: rater type, hot take, early calls).
   - `account.ts`: which account a Google sign-in belongs to. `human.ts`: Turnstile and signed passes. `rateLimit.ts`: limits shared through Upstash Redis. `flags.ts`: rating bursts. `admin.ts`.
 - `styles/globals.css`: the whole design system, with tokens at the top and both themes. There are no CSS modules and no Tailwind.
 - `test/`: Vitest unit tests for the recommender, formatting, quota, budgets, Takeout parsing (JSON and HTML), your year, rate limiting, validation, polls, Saved, moods, accounts and the human check.
