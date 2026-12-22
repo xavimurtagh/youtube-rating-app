@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  pearson,
+  tasteMatch,
   computeNeighbours,
   scoreCollaborative,
   affinitySet,
@@ -13,18 +13,35 @@ import {
   type RatingLite,
 } from '../lib/recommend'
 
-describe('pearson', () => {
-  it('is 1 for perfectly correlated series', () => {
-    expect(pearson([1, 2, 3], [2, 4, 6])).toBeCloseTo(1, 10)
+describe('tasteMatch', () => {
+  const times = (n: number, a: number[]) => Array.from({ length: n }, () => a).flat()
+
+  it('is low for people who love and hate the same things in the same order', () => {
+    // The same ups and downs, at opposite ends of the scale.
+    expect(tasteMatch([9, 9, 10, 8], [2, 2, 3, 1])).toBe(0)
   })
-  it('is -1 for perfectly anti-correlated series', () => {
-    expect(pearson([1, 2, 3], [6, 4, 2])).toBeCloseTo(-1, 10)
+  it('sees agreement when someone gives everything the same score', () => {
+    expect(tasteMatch([9, 9, 10, 8], [9, 9, 9, 9])).toBeGreaterThan(0.55)
   })
-  it('is 0 when one series is constant (no variance)', () => {
-    expect(pearson([1, 2, 3], [5, 5, 5])).toBe(0)
+  it('grows with the number of videos shared, and is never certain', () => {
+    const at = (n: number) => tasteMatch(times(n, [9]), times(n, [9]))
+    expect(at(3)).toBeCloseTo(0.6, 10)
+    expect(at(10)).toBeCloseTo(0.833, 2)
+    expect(at(40)).toBeGreaterThan(0.95)
+    expect(at(500)).toBeLessThan(1)
   })
-  it('returns 0 for empty input', () => {
-    expect(pearson([], [])).toBe(0)
+  it('is about a half for people who rate everything well but agree on nothing in particular', () => {
+    // Every pairing of 7, 8, 9 and 10: no relationship between the two.
+    const a: number[] = [], b: number[] = []
+    for (const x of [7, 8, 9, 10]) for (const y of [7, 8, 9, 10]) { a.push(x); b.push(y) }
+    const m = tasteMatch(a, b)
+    expect(m).toBeGreaterThan(0.35)
+    expect(m).toBeLessThan(0.6)
+  })
+  it('is 0 for reversed scores and for nothing in common, and the same either way round', () => {
+    expect(tasteMatch([2, 4, 6, 8, 10], [10, 8, 6, 4, 2])).toBe(0)
+    expect(tasteMatch([], [])).toBe(0)
+    expect(tasteMatch([9, 7, 4], [8, 8, 5])).toBe(tasteMatch([8, 8, 5], [9, 7, 4]))
   })
 })
 
@@ -36,27 +53,26 @@ describe('computeNeighbours', () => {
   const mk = (name: string, scores: Record<string, number>): NeighbourRating[] =>
     Object.entries(scores).map(([videoId, score]) => ({ videoId, score, user: { name } }))
 
-  it('ranks positive neighbours, weights by overlap, drops weak/short ones', () => {
+  it('ranks people by match, drops opposites and those with too little in common', () => {
     const ratingsByUser = new Map<string, NeighbourRating[]>([
-      ['A', mk('Alice', { v1: 2, v2: 4, v3: 6, v4: 8, v5: 10 })], // identical → corr 1, overlap 5
-      ['B', mk('Bob',   { v1: 10, v2: 8, v3: 6, v4: 4, v5: 2 })], // reversed → corr -1 → dropped
+      ['A', mk('Alice', { v1: 2, v2: 4, v3: 6, v4: 8, v5: 10 })], // identical
+      ['B', mk('Bob',   { v1: 10, v2: 8, v3: 6, v4: 4, v5: 2 })], // reversed → dropped
       ['C', mk('Cara',  { v1: 2, v2: 4 })],                       // overlap 2 → dropped
-      ['D', mk('Dave',  { v1: 3, v2: 5, v3: 7, v4: 9 })],         // corr 1, overlap 4
+      ['D', mk('Dave',  { v1: 3, v2: 5, v3: 7, v4: 9 })],         // a point apart, four shared
     ])
 
     const neighbours = computeNeighbours(myScoreByVideo, ratingsByUser)
-    expect(neighbours.map(n => n.userId)).toEqual(['A', 'D']) // A (sim .25) before D (sim .2)
-    expect(neighbours[0].correlation).toBeCloseTo(1, 10)
+    expect(neighbours.map(n => n.userId)).toEqual(['A', 'D'])
     expect(neighbours[0].commonRatings).toBe(5)
-    expect(neighbours[0].similarity).toBeCloseTo(0.25, 10) // 1 * 5/20
-    expect(neighbours[1].similarity).toBeCloseTo(0.2, 10)  // 1 * 4/20
+    expect(neighbours[0].similarity).toBeCloseTo(5 / 7, 10)
+    expect(neighbours[1].similarity).toBeLessThan(neighbours[0].similarity)
   })
 })
 
 describe('scoreCollaborative', () => {
   const neighbours: Neighbour[] = [
-    { userId: 'A', user: { name: 'Alice' }, similarity: 0.25, correlation: 1, commonRatings: 5 },
-    { userId: 'D', user: { name: 'Dave' }, similarity: 0.2, correlation: 1, commonRatings: 4 },
+    { userId: 'A', user: { name: 'Alice' }, similarity: 0.8, commonRatings: 5 },
+    { userId: 'D', user: { name: 'Dave' }, similarity: 0.6, commonRatings: 4 },
   ]
 
   it('scores by similarity-weighted predicted rating, ignores non-neighbours', () => {
@@ -68,13 +84,22 @@ describe('scoreCollaborative', () => {
     ]
     const recs = scoreCollaborative(neighbours, candidates)
     expect(recs.map(r => r.video.id)).toEqual(['x', 'y'])
-    // predicted x = (0.25*10 + 0.2*8) / 0.45 = 9.111 → 91
-    expect(recs[0].matchScore).toBe(91)
+    // predicted x = (0.8*10 + 0.6*8 + 7.5) / 2.4 = 8.458 → 85
+    expect(recs[0].matchScore).toBe(85)
     expect(recs[0].recommenderCount).toBe(2)
     expect(recs[0].avgRating).toBe(9)
-    // predicted y = 7 → 70
-    expect(recs[1].matchScore).toBe(70)
+    // predicted y = (0.8*7 + 7.5) / 1.8 = 7.28 → 73
+    expect(recs[1].matchScore).toBe(73)
     expect(recs.every(r => r.matchScore >= 0 && r.matchScore <= 100)).toBe(true)
+  })
+
+  it('leaves out what most of them disliked, and puts three 9s above one 10', () => {
+    const three: Neighbour[] = ['A', 'B', 'C', 'D'].map(id => ({ userId: id, user: { name: id }, similarity: 0.7, commonRatings: 8 }))
+    const give = (videoId: string, scores: number[]) =>
+      scores.map((score, i) => ({ userId: three[i].userId, videoId, score, video: { id: videoId } }))
+    const recs = scoreCollaborative(three, [...give('one', [10]), ...give('split', [10, 2, 3]), ...give('solid', [9, 9, 9]), ...give('mostly', [9, 9, 6])])
+    expect(recs.map(r => r.video.id)).toEqual(['solid', 'one', 'mostly'])
+    expect(recs[2].recommenderCount).toBe(2) // only the two who liked it are counted as recommending it
   })
 
   it('returns nothing without neighbours', () => {
@@ -147,15 +172,15 @@ describe('mergeRecommendations', () => {
 describe('explanations (because)', () => {
   it('credits the neighbour who contributed most', () => {
     const neighbours: Neighbour[] = [
-      { userId: 'A', user: { name: 'Alice' }, similarity: 0.25, correlation: 0.9, commonRatings: 5 },
-      { userId: 'D', user: { name: 'Dave' }, similarity: 0.2, correlation: 0.6, commonRatings: 4 },
+      { userId: 'A', user: { name: 'Alice' }, similarity: 0.8, commonRatings: 5 },
+      { userId: 'D', user: { name: 'Dave' }, similarity: 0.6, commonRatings: 4 },
     ]
     const recs = scoreCollaborative(neighbours, [
       { userId: 'A', videoId: 'x', score: 9, video: { id: 'x' } },
       { userId: 'D', videoId: 'x', score: 10, video: { id: 'x' } },
     ])
-    // Alice: 9 * 90 = 810 beats Dave: 10 * 60 = 600
-    expect(recs[0].because).toEqual({ kind: 'neighbour', name: 'Alice', similarity: 90, rating: 9 })
+    // Alice: 9 * 80 = 720 beats Dave: 10 * 60 = 600
+    expect(recs[0].because).toEqual({ kind: 'neighbour', name: 'Alice', similarity: 80, rating: 9 })
   })
 
   it('labels fallback picks by kind', () => {

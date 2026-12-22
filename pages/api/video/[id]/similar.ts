@@ -3,13 +3,14 @@ import { prisma } from '../../../../lib/prisma'
 import { getUser } from '../../../../lib/auth'
 import { enforceRateLimit } from '../../../../lib/rateLimit'
 import { LOVED, rankSimilar, similarReason } from '../../../../lib/similar'
+import { answeredIds } from '../../../../lib/pickStore'
 import { cleanVideoId } from '../../../../utils/videoUtils'
 
 /**
  * GET: videos like this one, for a signed-in member who loved it. First what
  * the people who loved it also loved (members who allow their ratings to shape
  * picks; nobody is named), then more from the same channel. Leaves out what
- * the member has already rated.
+ * the member has already rated or waved away.
  */
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'GET') {
@@ -23,7 +24,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (!id) return res.status(400).json({ error: 'Invalid video' })
 
   try {
-    const [fans, mine, video] = await Promise.all([
+    const [fans, mine, video, answered] = await Promise.all([
       prisma.rating.findMany({
         where: { videoId: id, score: { gte: LOVED }, userId: { not: me.id }, user: { allowRecommendations: true } },
         select: { userId: true },
@@ -31,8 +32,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }),
       prisma.rating.findMany({ where: { userId: me.id }, select: { videoId: true } }),
       prisma.video.findUnique({ where: { id }, select: { channel: true, channelId: true } }),
+      answeredIds(me.id),
     ])
-    const exclude = new Set([id, ...mine.map((m) => m.videoId)])
+    const exclude = new Set([id, ...mine.map((m) => m.videoId), ...answered])
 
     const theirs = fans.length
       ? await prisma.rating.findMany({

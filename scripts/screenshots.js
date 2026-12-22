@@ -480,6 +480,7 @@ async function wire(context, { yearEmpty = false, fullMine = false, signedIn = t
     if (p === '/api/polls/2026/results') return json(RESULTS);
     if (p === '/api/me') return json({ id: 'u-me', name: 'Alex Moreau', avatar: null, bio: null });
     if (p === '/api/recommendations') return locked ? json({ error: 'Need at least 10 ratings', userRatingCount: ratedCount }, 400) : json({ recommendations: RECS });
+    if (p === '/api/picks') return json({ ok: true });
     if (p === '/api/community') return json(COMMUNITY);
     if (p === '/api/feed') return json(FEED);
     if (p === '/api/video-details') {
@@ -619,6 +620,8 @@ const SCENARIOS = {
   'list-share': { path: '/lists/list-rainy', theme: 'dark', listMine: false, wait: '.programme', act: async (page) => { await page.click('.list-actions .btn--ghost'); await page.waitForSelector('.share-panel__card img', { timeout: 20000 }); } },
   'watch-addtolist': { path: '/watch/mine0000001', theme: 'light', wait: '.watch', act: async (page) => { await page.click('.add-to-list .textbtn'); await page.waitForSelector('.add-to-list__menu .check'); } },
   'profile-me': { path: '/profile/me', theme: 'light', wait: '.favourites--five' },
+  'today-seen': { path: '/', theme: 'light', history: true, wait: '.feature', act: async (page) => { await page.click('.feature .pick-actions .textbtn:first-child'); await page.click('.bill--four .entry:nth-child(2) .pick-actions .textbtn:first-child'); await page.click('.bill--four .entry:nth-child(1) .pick-actions .textbtn:last-child'); await page.click('.more .arrow-link'); } },
+  'today-seen-mobile': { path: '/', theme: 'dark', history: true, mobile: true, wait: '.feature', act: async (page) => { await page.click('.feature .pick-actions .textbtn:first-child'); await page.click('.bill--four .entry:nth-child(2) .pick-actions .textbtn:first-child'); await page.click('.more .arrow-link'); } },
   'today-return': { path: '/', theme: 'light', history: true, away: true, fiveEmpty: true, wait: '.since' },
   'today-cold-five': { path: '/', theme: 'light', history: false, ratedCount: 2, locked: true, wait: '.doors--three' },
   'admin-light': { path: '/admin', theme: 'light', wait: '.tally' },

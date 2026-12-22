@@ -7,7 +7,8 @@ import { PollNote } from './Poll';
 import { FiveNudge, HomeScreenTip, SinceLastVisit, YearNote } from './Return';
 import RatingStrip, { Meter } from './RatingStrip';
 import Still from './Still';
-import { dateline, describeReason, plural, spelled } from '../lib/format';
+import { dateline, describeReason, plural, spelled, withArticle } from '../lib/format';
+import { localDay } from '../lib/picks';
 import { rememberProgramme, rememberVideos } from '../lib/videoCache';
 
 const UNLOCK = 10;
@@ -141,7 +142,7 @@ function Friends({ items }) {
   );
 }
 
-function Picks({ title, recs }) {
+function Picks({ title, recs, ...actions }) {
   if (recs.length === 0) return null;
   return (
     <section className="section">
@@ -150,7 +151,7 @@ function Picks({ title, recs }) {
       </div>
       <div className="bill bill--four">
         {recs.map((rec) => (
-          <CardEntry key={rec.video.id} rec={rec} />
+          <CardEntry key={rec.video.id} rec={rec} {...actions} />
         ))}
       </div>
     </section>
@@ -166,21 +167,31 @@ export default function Today() {
   const [community, setCommunity] = useState([]);
   const [activity, setActivity] = useState(null);
   const [showMore, setShowMore] = useState(false);
+  const [day, setDay] = useState(null);
+  const [gone, setGone] = useState([]);
 
   const unlocked = lib.ratedCount >= UNLOCK;
   const firstName = ((lib.me && lib.me.name) || '').trim().split(/\s+/)[0];
 
   useEffect(() => {
-    setToday(dateline());
-    setHello(greeting());
+    const turn = () => {
+      if (document.visibilityState === 'hidden') return;
+      setDay(localDay());
+      setToday(dateline());
+      setHello(greeting());
+    };
+    turn();
+    // Left open overnight, it's a new day when they come back to it.
+    document.addEventListener('visibilitychange', turn);
+    return () => document.removeEventListener('visibilitychange', turn);
   }, []);
 
   useEffect(() => {
-    if (!lib.synced) return;
+    if (!lib.synced || !day) return;
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch('/api/recommendations', { credentials: 'include' });
+        const res = await fetch(`/api/recommendations?day=${day}`, { credentials: 'include' });
         const body = await res.json().catch(() => ({}));
         if (cancelled) return;
         if (res.status === 400) setProgramme({ state: 'locked', recs: [] });
@@ -189,7 +200,6 @@ export default function Today() {
         else {
           const recs = (body.recommendations || []).slice(0, 12);
           rememberVideos(recs.map((r) => ({ ...r.video, why: describeReason(r) })));
-          rememberProgramme(recs.map((r) => r.video.id));
           setProgramme({ state: 'ready', recs });
         }
       } catch {
@@ -199,7 +209,13 @@ export default function Today() {
     return () => {
       cancelled = true;
     };
-  }, [lib.synced, unlocked]);
+  }, [lib.synced, unlocked, day]);
+
+  const recs = useMemo(() => programme.recs.filter((r) => !gone.includes(r.video.id)), [programme.recs, gone]);
+
+  useEffect(() => {
+    if (programme.state === 'ready') rememberProgramme(recs.map((r) => r.video.id));
+  }, [programme.state, recs]);
 
   useEffect(() => {
     if (!lib.synced) return;
@@ -223,14 +239,14 @@ export default function Today() {
 
   const communityRecs = useMemo(
     () =>
-      community.slice(0, 4).map((p) => ({
+      community.filter((p) => !gone.includes(p.video.id)).slice(0, 4).map((p) => ({
         video: p.video,
         avgRating: p.avgRating,
         recommenderCount: p.ratingCount,
         source: 'popular',
         because: { kind: 'community' },
       })),
-    [community]
+    [community, gone]
   );
 
   // The latest things friends rated highly, newest first, skipping anything
@@ -258,7 +274,9 @@ export default function Today() {
     try {
       await lib.rate(video, score);
       const left = UNLOCK - (lib.ratedCount + 1);
-      toast(left > 0 ? `Rated ${score}. ${spelled(left, { capital: true })} to go.` : `Rated ${score}. Your picks are ready.`);
+      if (left > 0) toast(`Rated ${score}. ${spelled(left, { capital: true })} to go.`);
+      else if (left === 0) toast(`Rated ${score}. Your picks are ready.`);
+      else toast(`Saved. You gave it ${withArticle(score)}.`);
     } catch (e) {
       toast(e.message, { tone: 'error' });
     }
@@ -269,7 +287,39 @@ export default function Today() {
     toast('Skipped.', { action: { label: 'Undo', onClick: () => lib.ignore(video.id, false) } });
   };
 
-  const { state, recs } = programme;
+  const sendAnswer = async (method, body) => {
+    const res = await fetch('/api/picks', {
+      method,
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'Couldn’t save that. Try again in a moment.');
+  };
+  const bringBack = (id) => setGone((g) => g.filter((x) => x !== id));
+
+  /** Take a suggestion away for good: "seen" or "no" (not for me). */
+  const answer = async (video, why) => {
+    setGone((g) => [...g, video.id]);
+    try {
+      await sendAnswer('POST', { videoId: video.id, answer: why });
+      toast(why === 'seen' ? 'Skipped. We won’t suggest it again.' : 'Noted. We won’t suggest it again.', {
+        action: {
+          label: 'Undo',
+          onClick: () => {
+            bringBack(video.id);
+            sendAnswer('DELETE', { videoId: video.id }).catch((e) => toast(e.message, { tone: 'error' }));
+          },
+        },
+      });
+    } catch (e) {
+      bringBack(video.id);
+      toast(e.message, { tone: 'error' });
+    }
+  };
+  const actions = { onRate: rate, onAnswer: answer };
+
+  const { state } = programme;
   const waiting = !lib.synced || state === 'loading';
   const [feature, ...rest] = recs;
   const also = rest.slice(0, 4);
@@ -297,7 +347,7 @@ export default function Today() {
           <StartHere />
         )}
 
-        <Picks title="Or start with these" recs={communityRecs} />
+        <Picks title="Or start with these" recs={communityRecs} {...actions} />
         <PollNote />
         {activity && <Friends items={friends} />}
       </div>
@@ -337,15 +387,15 @@ export default function Today() {
         <SinceLastVisit activity={activity} />
       </header>
 
-      {feature && <FeatureEntry rec={feature} />}
-      <Picks title="Also for you" recs={also} />
+      {feature && <FeatureEntry key={feature.video.id} rec={feature} {...actions} />}
+      <Picks title="Also for you" recs={also} {...actions} />
 
       {more.length > 0 && (
         <div className="more">
           {showMore ? (
             <div className="rows">
               {more.map((rec) => (
-                <RowEntry key={rec.video.id} rec={rec} />
+                <RowEntry key={rec.video.id} rec={rec} {...actions} />
               ))}
             </div>
           ) : (
@@ -357,7 +407,7 @@ export default function Today() {
         </div>
       )}
 
-      {fallback && <Picks title="Popular here" recs={communityRecs} />}
+      {fallback && <Picks title="Popular here" recs={communityRecs} {...actions} />}
 
       <YearNote rated={lib.ratedCount} />
       <PollNote />

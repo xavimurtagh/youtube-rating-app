@@ -54,6 +54,9 @@ describe('describeReason', () => {
       'A favourite with people here.'
     )
   })
+  it('doesn’t call one person’s rating a favourite', () => {
+    expect(describeReason({ because: { kind: 'community' }, recommenderCount: 1 })).toBe('Someone here rated it highly.')
+  })
   it('falls back to the server reason', () => {
     expect(describeReason({ reason: 'Plain text' })).toBe('Plain text')
     expect(describeReason(null)).toBe('')

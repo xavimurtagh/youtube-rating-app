@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import Still from './Still';
 import Avatar from './Avatar';
+import PickActions from './PickActions';
 import SaveButton from './SaveButton';
 import { describeReason, withArticle } from '../lib/format';
 import { rememberVideos } from '../lib/videoCache';
@@ -10,7 +11,7 @@ function remember(rec) {
 }
 
 /** The first pick: a large still beside its title and reason. */
-export function FeatureEntry({ rec }) {
+export function FeatureEntry({ rec, ...actions }) {
   const href = `/watch/${rec.video.id}`;
   return (
     <article className="feature">
@@ -29,13 +30,14 @@ export function FeatureEntry({ rec }) {
           </Link>
           <SaveButton video={rec.video} source="card" label="Save for later" />
         </div>
+        <PickActions video={rec.video} {...actions} />
       </div>
     </article>
   );
 }
 
 /** A pick: still, title, channel and the reason it's here. */
-export function CardEntry({ rec }) {
+export function CardEntry({ rec, ...actions }) {
   const href = `/watch/${rec.video.id}`;
   return (
     <article className="entry">
@@ -50,25 +52,27 @@ export function CardEntry({ rec }) {
         <SaveButton video={rec.video} source="card" />
       </p>
       <p className="entry__why">{describeReason(rec, { short: true })}</p>
+      <PickActions video={rec.video} {...actions} />
     </article>
   );
 }
 
 /** A compact pick, for the longer list behind "More picks". */
-export function RowEntry({ rec }) {
+export function RowEntry({ rec, ...actions }) {
   const href = `/watch/${rec.video.id}`;
   return (
     <div className="row row--link">
       <Link href={href} onClick={() => remember(rec)} aria-label={rec.video.title}>
         <Still id={rec.video.id} title={rec.video.title} size="sm" />
       </Link>
-      <span className="row__body">
+      <div className="row__body">
         <Link href={href} onClick={() => remember(rec)} className="row__title">
           {rec.video.title}
         </Link>
         <span className="row__sub">{rec.video.channel}</span>
         <span className="row__why">{describeReason(rec, { short: true })}</span>
-      </span>
+        <PickActions video={rec.video} {...actions} />
+      </div>
       <span className="row__end">
         <SaveButton video={rec.video} source="card" />
       </span>

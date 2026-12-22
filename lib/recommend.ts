@@ -30,10 +30,8 @@ export interface NeighbourRating {
 export interface Neighbour {
   userId: string
   user: { id?: string; name: string; publicProfile?: boolean }
-  /** Significance-weighted correlation — used for ranking and weighting. */
+  /** tasteMatch: 0 to 1. Used for ranking, for weighting, and as the % shown. */
   similarity: number
-  /** Raw Pearson correlation in [-1, 1] — used for display. */
-  correlation: number
   commonRatings: number
 }
 
@@ -67,7 +65,6 @@ export interface Recommendation {
 
 export interface RecommendOptions {
   minOverlap: number
-  significanceN: number
   minSimilarity: number
   maxNeighbours: number
   minCandidateScore: number
@@ -77,43 +74,53 @@ export interface RecommendOptions {
 
 export const RECOMMEND_DEFAULTS: RecommendOptions = {
   minOverlap: 3,           // common ratings needed to compare two users
-  significanceN: 20,       // overlap at which a correlation is fully trusted
-  minSimilarity: 0.1,      // ignore neighbours at/below this raw correlation
+  minSimilarity: 0.5,      // below this, two people aren't a match
   maxNeighbours: 25,
   minCandidateScore: 7,    // only surface videos rated this highly
-  maxRecommendations: 20,
+  maxRecommendations: 60,  // the pool each day's picks are chosen from
   likedAffinityMinAvg: 7,  // channel/category counts as "liked" at this avg
 }
 
 export const round1 = (n: number) => Math.round(n * 10) / 10
 export const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n))
 
-/** Pearson correlation over two equal-length, index-aligned arrays. */
-export function pearson(a: number[], b: number[]): number {
+/** Where a rating stops being so-so and starts being a recommendation. */
+const NEUTRAL = 7.5
+/** Softens the comparison, so a point's difference on so-so videos isn't a clash. */
+const SOFTEN = 2
+/** How many shared videos it takes for a match to count for half of what it looks like. */
+const DOUBT = 2
+
+/**
+ * How alike two people's taste is, from 0 to 1, given their scores for the same
+ * videos (index-aligned arrays). It looks at two things:
+ *
+ * - How far apart their scores are, next to how strongly they feel. Loving what
+ *   someone else hates pulls it down, however similar the ups and downs look.
+ *   Ratings bunch up near the top of the scale, so it measures from NEUTRAL:
+ *   two people who both rate everything 7 to 10, in no particular agreement,
+ *   come out around a half rather than looking like twins.
+ * - How many videos they share. Three the same is a promising start (60%), and
+ *   it takes dozens to get near 100%.
+ */
+export function tasteMatch(a: number[], b: number[]): number {
   const n = Math.min(a.length, b.length)
   if (n === 0) return 0
-
-  let sumA = 0, sumB = 0, sumASq = 0, sumBSq = 0, sumAB = 0
+  let apart = 0
+  let feeling = 0
   for (let i = 0; i < n; i++) {
-    sumA += a[i]
-    sumB += b[i]
-    sumASq += a[i] * a[i]
-    sumBSq += b[i] * b[i]
-    sumAB += a[i] * b[i]
+    apart += (a[i] - b[i]) ** 2
+    feeling += (a[i] - NEUTRAL) ** 2 + (b[i] - NEUTRAL) ** 2
   }
-
-  const numerator = sumAB - (sumA * sumB) / n
-  const denominator = Math.sqrt((sumASq - (sumA * sumA) / n) * (sumBSq - (sumB * sumB) / n))
-  return denominator === 0 ? 0 : numerator / denominator
+  const agreement = 1 - apart / (feeling + SOFTEN * n)
+  return clamp(agreement, 0, 1) * (n / (n + DOUBT))
 }
 
 /**
  * Rank other users by taste similarity to me.
  *
  * `ratingsByUser` maps each other user's id to *their ratings of videos I have
- * also rated* (the caller is expected to pre-filter to my video ids). The raw
- * correlation is down-weighted by overlap so a lucky 3-video match can't
- * outrank a solid 30-video one.
+ * also rated* (the caller is expected to pre-filter to my video ids).
  */
 export function computeNeighbours(
   myScoreByVideo: Map<string, number>,
@@ -123,8 +130,6 @@ export function computeNeighbours(
   const neighbours: Neighbour[] = []
 
   for (const [userId, theirCommon] of ratingsByUser) {
-    if (theirCommon.length < opts.minOverlap) continue
-
     const mine: number[] = []
     const theirs: number[] = []
     for (const r of theirCommon) {
@@ -135,17 +140,10 @@ export function computeNeighbours(
     }
     if (mine.length < opts.minOverlap) continue
 
-    const correlation = pearson(mine, theirs)
-    if (correlation <= opts.minSimilarity) continue
+    const similarity = tasteMatch(mine, theirs)
+    if (similarity < opts.minSimilarity) continue
 
-    const significance = Math.min(mine.length, opts.significanceN) / opts.significanceN
-    neighbours.push({
-      userId,
-      user: theirCommon[0].user,
-      similarity: correlation * significance,
-      correlation,
-      commonRatings: mine.length,
-    })
+    neighbours.push({ userId, user: theirCommon[0].user, similarity, commonRatings: mine.length })
   }
 
   return neighbours
@@ -156,7 +154,9 @@ export function computeNeighbours(
 /**
  * Collaborative-filtering recommendations: videos my neighbours rated highly
  * that I haven't seen, scored by a similarity-weighted predicted rating mapped
- * to 0–100.
+ * to 0–100. `candidates` should include their low ratings of those videos too:
+ * one fan among three people who disliked it isn't a pick. The prediction
+ * starts from an ordinary rating, so one person's 10 doesn't outrank three 9s.
  */
 export function scoreCollaborative(
   neighbours: Neighbour[],
@@ -189,17 +189,20 @@ export function scoreCollaborative(
     v.simSum += neighbour.similarity
     v.scoreSum += r.score
     v.count += 1
+    if (r.score < opts.minCandidateScore) continue
     v.reasons.push({
       user: neighbour.user.name,
       named: neighbour.user.publicProfile !== false,
       rating: r.score,
-      similarity: Math.round(neighbour.correlation * 100),
+      similarity: Math.round(neighbour.similarity * 100),
     })
   }
 
   const recs: Recommendation[] = []
   for (const v of byVideo.values()) {
-    const predicted = v.simSum > 0 ? v.weightedSum / v.simSum : v.scoreSum / v.count
+    if (v.reasons.length === 0) continue
+    const predicted = (v.weightedSum + NEUTRAL) / (v.simSum + 1)
+    if (predicted < opts.minCandidateScore) continue
     const avgRating = v.scoreSum / v.count
     const lead = v.reasons
       .slice()
@@ -208,7 +211,7 @@ export function scoreCollaborative(
       video: v.video,
       matchScore: clamp(Math.round(predicted * 10), 0, 100),
       avgRating: round1(avgRating),
-      recommenderCount: v.count,
+      recommenderCount: v.reasons.length,
       source: 'similar_users',
       reason: similarUsersReason(v.reasons.length),
       because: lead.named

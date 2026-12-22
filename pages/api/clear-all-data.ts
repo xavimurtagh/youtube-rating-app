@@ -20,7 +20,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   try {
     // Deleting is complete: ratings, activity, saves, mood taps, poll
     // nominations, follows in both directions, favourites, then the account
-    // itself. Signing in again starts afresh.
+    // itself (its picks go with it). Signing in again starts afresh.
     await prisma.$transaction(async (tx) => {
       await tx.rating.deleteMany({ where: { userId: me.id } })
       await tx.activity.deleteMany({ where: { userId: me.id } })

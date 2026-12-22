@@ -1149,6 +1149,29 @@ a:focus-visible .still img {
   padding-top: var(--s-2);
 }
 
+/* Under a suggestion: "Seen it" and "Not for me", quieter than its reason. */
+.pick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-4);
+  min-height: 24px;
+}
+
+/* The number shows once it's saved; an empty space for it would push Skip away. */
+.pick-actions .rating__value--empty {
+  display: none;
+}
+
+.pick-actions .textbtn {
+  min-height: 24px;
+  color: var(--ink-3);
+}
+
+.pick-actions .textbtn:hover {
+  color: var(--ink);
+}
+
 .entry__foot {
   display: flex;
   align-items: baseline;
@@ -3423,6 +3446,12 @@ a.row:hover .row__title {
   .bill--four .entry > a:first-child {
     grid-row: 1 / span 4;
     margin-bottom: 0;
+  }
+
+  /* The scale needs more room than the words column has. */
+  .bill--four .pick-actions--asking {
+    grid-column: 1 / -1;
+    margin-top: var(--s-2);
   }
 
   .welcome {

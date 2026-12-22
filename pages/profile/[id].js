@@ -10,11 +10,11 @@ import { Loading, SignInPrompt } from '../../components/Layout';
 import { useToast } from '../../components/Toast';
 import { useLibrary } from '../../contexts/LibraryContext';
 import { socialAPI } from '../../utils/api';
-import { pearson } from '../../lib/recommend';
+import { tasteMatch } from '../../lib/recommend';
 import { plural, spelled } from '../../lib/format';
 import { BRAND } from '../../lib/brand';
 
-function tasteMatch(theirRatings, ratingOf) {
+function compareTaste(theirRatings, ratingOf) {
   const mine = [];
   const theirs = [];
   for (const r of theirRatings) {
@@ -24,14 +24,13 @@ function tasteMatch(theirRatings, ratingOf) {
     theirs.push(r.score);
   }
   if (mine.length < 3) return { common: mine.length, percent: null };
-  const r = pearson(mine, theirs);
-  return { common: mine.length, percent: Math.round(Math.max(0, r) * 100), r };
+  return { common: mine.length, percent: Math.round(tasteMatch(mine, theirs) * 100) };
 }
 
-function matchWords(r) {
-  if (r >= 0.7) return 'Very similar taste';
-  if (r >= 0.4) return 'Similar taste';
-  if (r >= 0.1) return 'Some overlap';
+function matchWords(percent) {
+  if (percent >= 75) return 'Very similar taste';
+  if (percent >= 50) return 'Similar taste';
+  if (percent >= 30) return 'Some overlap';
   return 'Different tastes';
 }
 
@@ -91,7 +90,7 @@ export default function Profile() {
   }, [ratings]);
 
   const average = ratings.length ? ratings.reduce((s, r) => s + r.score, 0) / ratings.length : null;
-  const match = useMemo(() => (profile && !isMe ? tasteMatch(ratings, lib.ratingOf) : null), [profile, isMe, ratings, lib]);
+  const match = useMemo(() => (profile && !isMe ? compareTaste(ratings, lib.ratingOf) : null), [profile, isMe, ratings, lib]);
 
   if (status === 'loading' || (!profile && !error && status === 'authenticated')) return <Loading />;
   if (status !== 'authenticated') return <SignInPrompt title="Sign in to see profiles." />;
@@ -180,9 +179,12 @@ export default function Profile() {
                   {match.percent != null ? (
                     <>
                       <p className="h2">
-                        {match.percent}% taste match. <em>{matchWords(match.r)}.</em>
+                        {match.percent}% taste match. <em>{matchWords(match.percent)}.</em>
                       </p>
-                      <p className="prose">From {plural(match.common, 'video')} you’ve both rated.</p>
+                      <p className="prose">
+                        From {plural(match.common, 'video')} you’ve both rated.
+                        {match.common < 10 && ' It gets surer the more you share.'}
+                      </p>
                     </>
                   ) : (
                     <p className="prose">

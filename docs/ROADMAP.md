@@ -51,6 +51,8 @@ This file records what's decided and what's next, so any session can pick up fro
 - **Campaign words on links** (Dec 2026): `?utm_campaign=` keeps one word from a fixed set (`lib/source.ts`) beside the source, so `/admin` shows which series of posts brings members, not just which app.
 - **No AI summaries or quizzes of videos** (Dec 2026). Summaries would stand in for watching, built from someone else's work; the point is to choose well and then watch.
 - **A saved pick stays on Today** (Dec 2026). It shows "Saved", and leaves Saved once it's rated, so there's nothing to tidy up.
+- **Picks change every day** (Dec 2026). Each day's five leading picks rest for two weeks before they can lead again, and the day turns at the member's own midnight. Within a day they stay put. Under each: "Seen it", which asks for a score on the spot, and "Not for me", which takes it away for good. "Not for me" isn't a rating, isn't shown to anyone and doesn't affect anyone else's picks.
+- **A taste match is about how you both feel, and it's earned** (Dec 2026). It compares scores, not just their ups and downs, so loving what someone else hates is never a match; and it grows with the number of videos shared, so three the same is 60%, not 100%. Below 50% nobody is named as a match. The same score is used on picks, profiles and Your year.
 - **Saved and moods** (Nov 2026):
   - Rating a saved video takes it out of Saved; it's in the diary now.
   - Friends' saves ("Sam saved this too", "You both want to watch") follow the Show activity setting, like ratings.
@@ -69,9 +71,10 @@ This file records what's decided and what's next, so any session can pick up fro
    4. Turn on Web Analytics for the project in Vercel (Analytics tab); the script is already on every page.
 3. **Ordering nominations: built** (Dec 2026). Run `npx prisma db push` for `PollNomination.rank`.
 4. **Tier lists and campaign words: built** (Dec 2026). Run `npx prisma db push` for `List.layout`, `ListItem.tier` and `User.signupCampaign` (one push covers this and the line above).
-5. **Your five and lists: built** (Dec 2026). Run `npx prisma db push` for `TopPick`, `List`, `ListItem`, `SavedList`, `User.signupSource` and `Video.channelId`.
-6. **The moment of delight: prototyped, not built.** A ticket punch on rating, saving and seconding, with a stamp and a projector gate as alternatives. The owner picks one; then it's a small change to `RatingStrip`, `SaveButton` and the poll's Second it.
-7. **Security hardening: the code is done** (shared rate limits, YouTube lookup budgets, accounts tied to Google's id, the "are you a person?" check, security.txt, Dependabot and CodeQL). Still for the owner, in settings rather than code:
+5. **Daily picks, "Seen it" and "Not for me": built** (Dec 2026). Run `npx prisma db push` for `Pick`. Until then picks still arrive, but they don't change from day to day and can't be waved away.
+6. **Your five and lists: built** (Dec 2026). Run `npx prisma db push` for `TopPick`, `List`, `ListItem`, `SavedList`, `User.signupSource` and `Video.channelId`.
+7. **The moment of delight: prototyped, not built.** A ticket punch on rating, saving and seconding, with a stamp and a projector gate as alternatives. The owner picks one; then it's a small change to `RatingStrip`, `SaveButton` and the poll's Second it.
+8. **Security hardening: the code is done** (shared rate limits, YouTube lookup budgets, accounts tied to Google's id, the "are you a person?" check, security.txt, Dependabot and CodeQL). Still for the owner, in settings rather than code:
    - Set `UPSTASH_REDIS_REST_*` (or connect Upstash through Vercel's Marketplace, which sets `KV_REST_API_*`; the code reads either) and the Turnstile keys in Vercel, then redeploy.
    - Replace `NEXTAUTH_SECRET` with a fresh one before launch (everyone is signed out once), turn on two-factor sign-in for every account that runs the site, and set spend alerts wherever a card is on file.
    - Turn on GitHub secret scanning with push protection, Dependabot alerts and security updates, and private vulnerability reporting. Leave CodeQL's "default setup" off: the workflow in `.github/workflows/codeql.yml` replaces it.

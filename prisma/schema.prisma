@@ -43,6 +43,7 @@ model User {
   topPicks       TopPick[]
   lists          List[]
   savedLists     SavedList[]
+  picks          Pick[]
 
   // Which tagged link a new member joined from (lib/source.ts): one of a fixed
   // set of words, recorded once, in the account's first half hour.
@@ -75,6 +76,7 @@ model Video {
   pollEntries   PollEntry[]
   topPicks      TopPick[]
   listItems     ListItem[]
+  picks         Pick[]
 
   @@index([refreshedAt])
   @@index([channelId])
@@ -126,6 +128,25 @@ model SavedVideo {
   videoId   String
   savedAt   DateTime @default(now())
   source    String   @db.VarChar(16)   // watch | card | link | share | poll
+
+  @@id([userId, videoId])
+  @@index([videoId])
+}
+
+/// A video suggested to a member: when it was last among their day's picks, and
+/// whether they waved it away. It's what makes the picks change each day
+/// (lib/picks.ts). Private to the member, and deleted with their account. It
+/// doesn't keep a video alive: the daily job still deletes unused ones.
+model Pick {
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  video     Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  videoId   String
+  day       String?  @db.VarChar(10)   // the member's date, YYYY-MM-DD
+  place     Int      @default(0)
+  ledOn     String?  @db.VarChar(10)   // the last day it was one of the leading picks
+  answer    String?  @db.VarChar(8)    // seen | no
+  updatedAt DateTime @updatedAt
 
   @@id([userId, videoId])
   @@index([videoId])
