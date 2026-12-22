@@ -2,7 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next'
 import { prisma } from '../../lib/prisma'
 import { getUser } from '../../lib/auth'
 import { enforceRateLimit } from '../../lib/rateLimit'
-import { pearson } from '../../lib/recommend'
+import { tasteMatch } from '../../lib/recommend'
 import {
   busiestMonth,
   channelOfYear,
@@ -96,7 +96,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 }
 
-/** The member whose ratings this year moved most like yours, if they can be named. */
+/** The member whose ratings this year were most like yours, if they can be named. */
 async function tasteTwin(mine: YearRating[], others: { userId: string; videoId: string; score: number }[]) {
   const myScore = new Map(mine.map((r) => [r.videoId, r.score]))
   const byUser = new Map<string, { a: number[]; b: number[] }>()
@@ -110,9 +110,9 @@ async function tasteTwin(mine: YearRating[], others: { userId: string; videoId: 
   }
   const ranked = [...byUser.entries()]
     .filter(([, u]) => u.a.length >= 4)
-    .map(([userId, u]) => ({ userId, common: u.a.length, r: pearson(u.a, u.b) }))
-    .filter((x) => x.r >= 0.5)
-    .sort((x, y) => y.r * Math.min(y.common, 20) - x.r * Math.min(x.common, 20))
+    .map(([userId, u]) => ({ userId, common: u.a.length, match: tasteMatch(u.a, u.b) }))
+    .filter((x) => x.match >= 0.5)
+    .sort((x, y) => y.match - x.match)
     .slice(0, 10)
   if (!ranked.length) return null
   const people = await prisma.user.findMany({
@@ -123,5 +123,5 @@ async function tasteTwin(mine: YearRating[], others: { userId: string; videoId: 
   const best = ranked.find((x) => byId.has(x.userId))
   if (!best) return null
   const p = byId.get(best.userId)!
-  return { id: p.id, name: p.name, avatar: p.avatar, match: Math.round(best.r * 100), common: best.common }
+  return { id: p.id, name: p.name, avatar: p.avatar, match: Math.round(best.match * 100), common: best.common }
 }

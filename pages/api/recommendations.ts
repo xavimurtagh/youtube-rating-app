@@ -12,10 +12,16 @@ import {
   type CandidateRating,
   type Recommendation,
 } from '../../lib/recommend'
+import { pickDay } from '../../lib/picks'
+import { answeredIds, picksForDay } from '../../lib/pickStore'
 
 const MIN_RATINGS_REQUIRED = 10
 const POPULARITY_SCAN_LIMIT = 2000 // cap the fallback scan for large datasets
 
+/**
+ * GET ?day=YYYY-MM-DD (the member's own date): the day's picks, in order. They
+ * change each day and stay put within it (lib/picks.ts).
+ */
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'GET') {
     return res.status(405).json({ error: 'Method not allowed' })
@@ -54,6 +60,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const myVideoIds = myRatings.map(r => r.videoId)
     const myScoreByVideo = new Map<string, number>(myRatings.map(r => [r.videoId, r.score]))
 
+    // Never suggested: anything rated (including beyond the most recent 1,000)
+    // or waved away.
+    const [allMine, answered] = await Promise.all([
+      prisma.rating.findMany({ where: { userId: me.id }, select: { videoId: true } }),
+      answeredIds(me.id),
+    ])
+    const exclude = new Set([...allMine.map((r) => r.videoId), ...answered])
+
     // 1) Collaborative filtering. Only consider ratings from users who allow
     //    their data to power recommendations.
     const others = await prisma.rating.findMany({
@@ -77,29 +91,26 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     let recommendations: Recommendation[] = []
     if (neighbours.length > 0) {
-      const candidates = await prisma.rating.findMany({
-        where: {
-          userId: { in: neighbours.map(n => n.userId) },
-          videoId: { notIn: myVideoIds },
-          score: { gte: D.minCandidateScore },
-          user: { allowRecommendations: true },
-          video: { available: true },
-        },
-        include: { video: true, user: { select: { id: true, name: true } } },
-        orderBy: { score: 'desc' },
+      const theirs = { userId: { in: neighbours.map(n => n.userId) }, user: { allowRecommendations: true } }
+      const select = { userId: true, videoId: true, score: true, video: true } as const
+      const liked = (
+        await prisma.rating.findMany({
+          where: { ...theirs, videoId: { notIn: myVideoIds }, score: { gte: D.minCandidateScore }, video: { available: true } },
+          select,
+          orderBy: { score: 'desc' },
+          take: 5000,
+        })
+      ).filter(c => !exclude.has(c.videoId))
+      // And what the others among them thought of those same videos.
+      const disliked = await prisma.rating.findMany({
+        where: { ...theirs, videoId: { in: [...new Set(liked.map(c => c.videoId))] }, score: { lt: D.minCandidateScore } },
+        select,
         take: 5000,
       })
-      // Anything rated outside the most recent 1,000 is still excluded here.
-      const allMine = new Set(
-        (await prisma.rating.findMany({ where: { userId: me.id }, select: { videoId: true } })).map(r => r.videoId)
-      )
-      const candLite: CandidateRating[] = candidates.filter(c => !allMine.has(c.videoId)).map(c => ({
-        userId: c.userId,
-        videoId: c.videoId,
-        score: c.score,
-        video: c.video,
-      }))
+      const candLite: CandidateRating[] = [...liked, ...disliked]
       recommendations = scoreCollaborative(neighbours, candLite)
+      // Weighed up and turned down: it doesn't come back as a general favourite.
+      for (const c of candLite) exclude.add(c.videoId)
     }
 
     // 2) Cold-start / sparsity fallback: category & channel affinity + popularity.
@@ -121,11 +132,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         score: c.score,
         video: c.video,
       }))
-      const fallback = scoreFallback(myRatings, popLite, recommendations.map(r => r.video.id))
+      const fallback = scoreFallback(myRatings, popLite, [...exclude])
       recommendations = mergeRecommendations(recommendations, fallback, D.maxRecommendations)
     }
 
-    return res.status(200).json({ recommendations })
+    const byId = new Map(recommendations.map(r => [r.video.id, r]))
+    const today = await picksForDay(me.id, [...byId.keys()], pickDay(req.query.day))
+    return res.status(200).json({ recommendations: today.map(id => byId.get(id)) })
   } catch (error) {
     console.error('Recommendations API error:', error)
     return res.status(500).json({ error: 'Internal server error' })

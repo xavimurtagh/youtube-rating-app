@@ -8,7 +8,7 @@ export default function Privacy() {
   return (
     <LegalPage
       title="Privacy"
-      updated="19 December 2026"
+      updated="22 December 2026"
       intro={`What ${n} keeps, why, and how to remove it. In short: we keep what you choose to add, we never see your password, your imported watch history stays in your browser, and you can delete everything at any time.`}
     >
       <section>
@@ -23,7 +23,8 @@ export default function Privacy() {
           <li>
             <strong>What you do here:</strong> your ratings, favourites, your five (the videos and creators you
             choose, with any notes), the lists you make and save, the videos you save for later, the moods you tap
-            after rating, your poll nominations, the people you follow, your bio if you write one, and your privacy
+            after rating, which videos we’ve suggested to you and any you marked “Seen it” or “Not for me”, your poll
+            nominations, the people you follow, your bio if you write one, and your privacy
             settings.
           </li>
           <li>
@@ -69,9 +70,13 @@ export default function Privacy() {
             are left out.
           </li>
           <li>
+            To make your picks change each day, and to stop suggesting what you’ve waved away. Only you are affected:
+            “Not for me” isn’t a rating, and nobody else sees it.
+          </li>
+          <li>
             For your year in ratings (Your year), which only you can see: it’s built from your own ratings and moods,
             compared with members’ ratings as a crowd, without names. It may name a taste twin, a member whose ratings
-            moved most like yours, but only someone whose profile is public and findable and who has recommendations
+            were most like yours, but only someone whose profile is public and findable and who has recommendations
             on. If your watch history is imported, how many videos you watched that year is counted in your browser
             and never sent to us.
           </li>
@@ -144,7 +149,7 @@ export default function Privacy() {
         <h2 className="h3">How long we keep it</h2>
         <p>
           Your account, ratings, saves and moods stay until you delete them. A video leaves your Saved list when you
-          rate it. Video details from YouTube are refreshed or deleted within 30 days, as YouTube’s rules require,
+          rate it. We forget a suggestion you didn’t answer after about 90 days. Video details from YouTube are refreshed or deleted within 30 days, as YouTube’s rules require,
           and search results are kept for a day. Limit counters last minutes to a day.
         </p>
       </section>
@@ -154,7 +159,7 @@ export default function Privacy() {
         <p>
           In <Link className="link" href="/settings">Settings</Link> you can hide your profile, stop appearing in
           search, hide your activity, turn off personalised recommendations, download your data, and delete your
-          account. Deleting removes your account, ratings, favourites, saves, moods, poll nominations, follows and
+          account. Deleting removes your account, ratings, favourites, saves, moods, suggestions, poll nominations, follows and
           activity from our database straight away.
         </p>
       </section>

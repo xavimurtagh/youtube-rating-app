@@ -45,7 +45,7 @@ A social rating site for YouTube videos. The working name is **Matinee**, set in
   - `rate`: the bookmarklet popup.
   - `year`: your year in ratings (`?y=2026`), with its card.
 - `pages/api/`:
-  - `rate`, `my-ratings`, `recommendations`, `community`, `feed`, `favorites`, `privacy`, `profile/[id]`, `me`.
+  - `rate`, `my-ratings`, `recommendations` (`?day=`, the member's date), `picks` ("Seen it" and "Not for me"), `community`, `feed`, `favorites`, `privacy`, `profile/[id]`, `me`.
   - `saved`, `moods`, `polls/[slug]` (plus `nominate`, `moderate`, `results`), `human` (the Turnstile pass), `security-txt`, `robots`, `sitemap`.
   - `og/poll`: the poll's link-preview image (edge runtime, `next/og`, fonts from `@fontsource`). `polls/[slug]/calendar`: the poll's dates as an .ics file.
   - `five` (GET `?user=`, PUT), `five/candidates`; `lists` (plus `[id]`, `[id]/items`, `[id]/save`); `signup-source`; `admin/overview`.
@@ -58,6 +58,7 @@ A social rating site for YouTube videos. The working name is **Matinee**, set in
   - `Layout`: masthead, `LightsToggle`, footer, `Consent`, `SignInPrompt`.
   - `Today`, `Landing`, `Legal`.
   - `Entry`: `FeatureEntry`, `CardEntry`, `RowEntry`, `FriendEntry`.
+  - `PickActions`: "Seen it" (rate it on the spot) and "Not for me", under every suggestion.
   - `Player`, `RatingStrip` (with `Meter`), `Score` (with `Histogram`), `Still`, `Avatar`, `Toast`.
   - `SaveButton`, `MoodTap`, `Poll` (phase line, nomination slots, ballot, results, `PollNote`, `nomineeLink`), `Human` (the "are you a person?" check and `useSignIn`).
   - `StoryCard` (1080 × 1920 cards drawn on a canvas, including lists and your year, in any edition), `SharePanel` (the card, its print, Web Share or save, and the link), `SocialMeta` (a page's link-preview tags; the defaults are keyed in `_app`).
@@ -66,7 +67,8 @@ A social rating site for YouTube videos. The working name is **Matinee**, set in
   - The database is the source of truth.
   - localStorage holds only the imported Takeout history and a cache.
 - `lib/`:
-  - `recommend.ts`: user-to-user Pearson with significance weighting, structured `because` reasons, and Bayesian community favourites.
+  - `recommend.ts`: `tasteMatch` (the one match score, for picks, profiles and your year), user-to-user picks weighted by it, structured `because` reasons, and Bayesian community favourites.
+  - `picks.ts` (rules, client-safe), `pickStore.ts`: the day's picks. They change daily, stay put within a day, and never repeat what was rated or waved away.
   - `format.js`: `describeReason`, `withArticle` ("an 8"), and dates.
   - `quota.ts`: the search and lookup budgets, and Pacific-day helpers. `budget.ts`: atomic daily counters, `spendLookup`.
   - `videoCache.js`: per-tab video cache and today's pick order.
@@ -77,7 +79,7 @@ A social rating site for YouTube videos. The working name is **Matinee**, set in
   - `searchPages.ts`: what search engines are told (`/robots.txt`, `/sitemap.xml`, the Google verification code). Members' pages are never listed.
   - `account.ts`: which account a Google sign-in belongs to. `human.ts`: Turnstile and signed passes. `rateLimit.ts`: limits shared through Upstash Redis. `flags.ts`: rating bursts. `admin.ts`.
 - `styles/globals.css`: the whole design system, with tokens at the top and both themes. There are no CSS modules and no Tailwind.
-- `test/`: Vitest unit tests for the recommender, formatting, quota, budgets, Takeout parsing (JSON and HTML), your year, rate limiting, validation, polls, Saved, moods, accounts and the human check.
+- `test/`: Vitest unit tests for the recommender, daily picks, formatting, quota, budgets, Takeout parsing (JSON and HTML), your year, rate limiting, validation, polls, Saved, moods, accounts and the human check.
 
 ## Rules that matter
 
