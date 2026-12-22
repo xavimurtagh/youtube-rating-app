@@ -6,6 +6,10 @@
 //   node scripts/screenshots.js 1 all   (DSF 1 for review, 2 for sharing)
 //   node scripts/screenshots.js 1 today-light,watch-dark
 //
+// The home page works out who's signed in on the server, so the browser also
+// carries a real session cookie, signed with NEXTAUTH_SECRET. The dev server has
+// to use the same one: put it in .env, or set it for both commands.
+//
 // Env: SHOTS_BASE (default http://localhost:3123), SHOTS_DIR (default
 // .screenshots/), STANDINS_DIR (optional folder of photos to use as stills;
 // without it, stills are flat placeholder tones), SHOTS_FULL=1 (capture
@@ -13,11 +17,19 @@
 const { chromium, devices } = require('playwright');
 const fs = require('fs');
 const path = require('path');
+const { loadEnvConfig } = require('@next/env');
+const { encode } = require('next-auth/jwt');
 
 const ROOT = path.join(__dirname, '..');
 const OUT = process.env.SHOTS_DIR || path.join(ROOT, '.screenshots');
 const SRC = process.env.STANDINS_DIR || null;
 const BASE = process.env.SHOTS_BASE || 'http://localhost:3123';
+loadEnvConfig(ROOT, true);
+const SECRET = process.env.NEXTAUTH_SECRET;
+if (!SECRET) {
+  console.error('Set NEXTAUTH_SECRET (any value), the same for the dev server and this script.');
+  process.exit(1);
+}
 fs.mkdirSync(OUT, { recursive: true });
 
 const DSF = Number(process.argv[2] || 1);
@@ -424,6 +436,10 @@ const ADMIN_OVERVIEW = {
 
 // ---------- routing ----------
 async function wire(context, { yearEmpty = false, fullMine = false, signedIn = true, ratedCount = 14, locked = false, phase = 'upcoming', sealed = false, voted = false, savedEmpty = false, admin = false, fiveEmpty = false, listMine = true }) {
+  if (signedIn) {
+    const token = { name: 'Alex Moreau', email: 'alex@example.com', sub: 'g-me', uid: 'u-me' };
+    await context.addCookies([{ name: 'next-auth.session-token', value: await encode({ token, secret: SECRET }), url: BASE }]);
+  }
   const SESSION = signedIn ? { user: { name: 'Alex Moreau', email: 'alex@example.com', image: null }, expires: '2099-01-01T00:00:00.000Z' } : {};
   // Registered first: Playwright gives later routes priority, so the specific
   // stubs below override this catch-all block.

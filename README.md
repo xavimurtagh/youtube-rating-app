@@ -166,6 +166,7 @@ Copy `.env.example` to `.env` and fill in the values:
 | `YOUTUBE_API_KEY` | Server-side YouTube Data API key (video details and search) |
 | `CRON_SECRET` | Shared secret for the daily refresh job (Vercel sends it automatically) |
 | `NEXT_PUBLIC_CONTACT_EMAIL` | Optional. Overrides the support address in `lib/brand.js`, shown on the privacy, terms, security and How it works pages and in `/.well-known/security.txt` |
+| `GOOGLE_SITE_VERIFICATION` | Optional. The code (or whole tag) from Google Search Console's "HTML tag" method |
 | `ADMIN_EMAILS` | Comma-separated admins, who can take poll entries off the ballot |
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | Recommended. Rate limits shared by every server instance |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` | Recommended. The "are you a person?" check on new accounts and rating bursts |
