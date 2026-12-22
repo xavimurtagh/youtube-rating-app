@@ -1,5 +1,5 @@
 import { prisma } from './prisma'
-import { POLLS, buildBallot, pollConfig, priorMean, qualifiesAt, rankEntries } from './polls'
+import { POLLS, POLL_RULES, buildBallot, pollConfig, priorMean, qualifiesAt, rankEntries } from './polls'
 
 /**
  * The database side of polls. Definitions live in lib/polls.ts and are copied
@@ -68,14 +68,14 @@ export type LoadedPoll = NonNullable<Awaited<ReturnType<typeof loadPoll>>>
 const unique = <T,>(xs: T[]) => Array.from(new Set(xs))
 
 /** The members among these who count at a moment (lib/polls.ts qualifiesAt). */
-export async function qualifyingUsers(userIds: string[], at: Date): Promise<Set<string>> {
+export async function qualifyingUsers(userIds: string[], at: Date, minDays: number = POLL_RULES.minAccountDays): Promise<Set<string>> {
   if (userIds.length === 0) return new Set()
   const [users, counts] = await Promise.all([
     prisma.user.findMany({ where: { id: { in: userIds } }, select: { id: true, createdAt: true } }),
     prisma.rating.groupBy({ by: ['userId'], where: { userId: { in: userIds } }, _count: { _all: true } }),
   ])
   const n = new Map(counts.map((c) => [c.userId, c._count._all]))
-  return new Set(users.filter((u) => qualifiesAt({ createdAt: u.createdAt, ratingCount: n.get(u.id) || 0 }, at)).map((u) => u.id))
+  return new Set(users.filter((u) => qualifiesAt({ createdAt: u.createdAt, ratingCount: n.get(u.id) || 0 }, at, minDays)).map((u) => u.id))
 }
 
 /**
@@ -97,7 +97,7 @@ export async function entriesWithCounts(poll: LoadedPoll) {
     },
     orderBy: { createdAt: 'asc' },
   })
-  const counting = await qualifyingUsers(unique(entries.flatMap((e) => e.nominations.map((n) => n.userId))), poll.votingAt)
+  const counting = await qualifyingUsers(unique(entries.flatMap((e) => e.nominations.map((n) => n.userId))), poll.votingAt, POLL_RULES.minAccountDaysToNominate)
   return entries.map((e) => ({
     ...e,
     total: e.nominations.length,

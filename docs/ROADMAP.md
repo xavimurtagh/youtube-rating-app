@@ -28,11 +28,11 @@ This file records what's decided and what's next, so any session can pick up fro
 - **Theme:** a "Lights down / Lights up" switch in the masthead, and Auto in Settings.
 - **Quota:** apply early, and stay inside the default allowances until it's granted. See `docs/YOUTUBE_API.md`.
 - **The 2026 poll runs longer** (Dec 2026): nominations 1 December to 3 January, voting 4 to 31 January, results at noon on 8 February. The masthead shows it until eight weeks after the results.
-- **Anyone can take part in the poll from their first visit** (Dec 2026). There's no minimum number of ratings to nominate or vote: a new app should let people try it before asking anything of them. The account-age rule stays.
+- **Anyone can take part in the poll from their first visit** (Dec 2026). There's no minimum number of ratings to nominate or vote: a new app should let people try it before asking anything of them. The account-age rule stays, for votes only.
 - **Poll rules, filled in while building it** (Nov 2026; the owner can overturn any of these, most are one line in `lib/polls.ts`):
   - Anything published on YouTube in 2026 can be nominated. Dates are UK days (UTC in winter).
   - Each video appears on the ballot once, in the category where most people nominated it (ties go to the earlier category).
-  - An account counts if it's a week old at the end of the phase: for nominations, at the start of voting (4 January, so accounts made from 28 December don't count); for votes, at the close (1 February, so accounts made from 25 January don't count). Nominations from new members show as pending until then.
+  - Nominations count from anyone who joins before they close on 3 January (the owner's decision, Dec 2026: the week's wait is gone). Votes count if the account is a week old at the close (1 February, so votes from accounts made from 25 January don't count).
   - During nominations a nominee shows "On the ballot" or "Needs one more nomination", never who nominated it.
   - The ballot is decided once, when voting opens, and the results are frozen when it closes: a rating changed after the close doesn't count.
   - Members' scores for nominees are sealed on the server from the start of voting until the results, on the watch page too.

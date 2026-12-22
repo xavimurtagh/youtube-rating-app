@@ -159,7 +159,7 @@ function Rules({ poll }) {
         <li>
           <p>
             Votes are ratings from one to ten, and anyone with an account can take part from their first visit.
-            Nominations and votes from accounts made in the last week of each phase are kept but not counted.
+            Votes from accounts made in the last week of voting are kept but not counted.
           </p>
         </li>
         <li>

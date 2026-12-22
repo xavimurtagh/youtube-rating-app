@@ -83,8 +83,10 @@ export function categoriesWord(poll: { categories: unknown[] }, { lower = false 
 export const POLL_RULES = {
   nominationsPerCategory: 3,
   nominationsToBallot: 2,
-  /** Accounts count once they're this old at the close of the phase, so nobody can flood it with new accounts at the end. */
+  /** Votes count from accounts at least this old when voting closes, so nobody can flood it with new accounts at the end. */
   minAccountDays: 7,
+  /** Nominations count from any account made before they close: two people joining on the last day can still put a video up. */
+  minAccountDaysToNominate: 0,
   /** Ratings an account needs elsewhere before its nominations and votes count. None: anyone can take part from their first visit. */
   minRatings: 0,
   /** Bayesian prior weight: each result is pulled towards the poll's mean by this many ratings. */
@@ -126,8 +128,12 @@ export function pollDay(date: string | Date, { lastDay = false, short = false } 
 }
 
 /** Whether an account counts at a moment: old enough, and with any ratings the rules ask for. */
-export function qualifiesAt(user: { createdAt: string | Date; ratingCount: number }, at: string | Date): boolean {
-  return t(user.createdAt) <= t(at) - POLL_RULES.minAccountDays * 864e5 && user.ratingCount >= POLL_RULES.minRatings
+export function qualifiesAt(
+  user: { createdAt: string | Date; ratingCount: number },
+  at: string | Date,
+  minDays: number = POLL_RULES.minAccountDays
+): boolean {
+  return t(user.createdAt) <= t(at) - minDays * 864e5 && user.ratingCount >= POLL_RULES.minRatings
 }
 
 export interface Eligibility {
