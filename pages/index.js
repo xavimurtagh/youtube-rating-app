@@ -5,9 +5,10 @@ import Landing from '../components/Landing';
 import Today from '../components/Today';
 import { Loading } from '../components/Layout';
 import { siteOrigin } from '../lib/site';
+import { starterVideos } from '../lib/starterStore';
 import { authOptions } from './api/auth/[...nextauth]';
 
-export default function Home({ origin }) {
+export default function Home({ origin, starters }) {
   const { status } = useSession();
   return (
     <>
@@ -17,7 +18,7 @@ export default function Home({ origin }) {
           <meta property="og:url" content={`${origin}/`} key="og:url" />
         </Head>
       )}
-      {status === 'loading' ? <Loading /> : status === 'authenticated' ? <Today /> : <Landing />}
+      {status === 'loading' ? <Loading /> : status === 'authenticated' ? <Today /> : <Landing starters={starters || []} />}
     </>
   );
 }
@@ -35,6 +36,15 @@ export async function getServerSideProps({ req, res }) {
     props.session = session ? JSON.parse(JSON.stringify(session)) : null;
   } catch (error) {
     console.error('Home session error:', error);
+  }
+  if (!props.session) {
+    // The shelf on the front page. A slow database never holds the page up:
+    // the browser asks for the shelf itself if it isn't here.
+    const late = new Promise((resolve) => setTimeout(() => resolve([]), 1200));
+    props.starters = await Promise.race([starterVideos(), late]).catch((error) => {
+      console.error('Home shelf error:', error?.message || error);
+      return [];
+    });
   }
   return { props };
 }

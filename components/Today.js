@@ -5,13 +5,17 @@ import { useToast } from './Toast';
 import { FeatureEntry, CardEntry, RowEntry, FriendEntry } from './Entry';
 import { PollNote } from './Poll';
 import { FiveNudge, HomeScreenTip, SinceLastVisit, YearNote } from './Return';
-import RatingStrip, { Meter } from './RatingStrip';
+import RatingStrip from './RatingStrip';
+import Shelf, { Progress } from './Shelf';
 import Still from './Still';
 import { dateline, describeReason, plural, spelled, withArticle } from '../lib/format';
 import { localDay } from '../lib/picks';
+import { UNLOCK } from '../lib/starters';
+import { markUnseen, readTrial } from '../lib/trial';
 import { rememberProgramme, rememberVideos } from '../lib/videoCache';
 
-const UNLOCK = 10;
+/** Below this many ratings, Today still offers the shelf: more in common means better matches. */
+const SETTLED = 20;
 const LOVED = 8;
 
 function greeting(date = new Date()) {
@@ -79,7 +83,7 @@ function QuickRate({ items, total, onRate, onSkip }) {
               </span>
             </div>
             <div className="row__end">
-              <RatingStrip value={null} onChange={(score) => onRate(v, score)} size="sm" label={`Rate ${v.title}`} />
+              <RatingStrip value={null} onChange={(score) => onRate(v, score)} size="sm" label={`Rate ${v.title}`} once />
               <button type="button" className="textbtn" onClick={() => onSkip(v)}>
                 Skip
               </button>
@@ -91,9 +95,14 @@ function QuickRate({ items, total, onRate, onSkip }) {
   );
 }
 
-function StartHere() {
+function StartHere({ title }) {
   return (
     <section className="section">
+      {title && (
+        <div className="section__head">
+          <h2 className="h2">{title}</h2>
+        </div>
+      )}
       <div className="doors doors--three">
         <Link href="/five" className="door">
           <span className="door__title">Choose your five</span>
@@ -169,6 +178,9 @@ export default function Today() {
   const [showMore, setShowMore] = useState(false);
   const [day, setDay] = useState(null);
   const [gone, setGone] = useState([]);
+  const [shelf, setShelf] = useState(null);
+  const [trial, setTrial] = useState({ ratings: [], unseen: [] });
+  const [revealed, setRevealed] = useState(false);
 
   const unlocked = lib.ratedCount >= UNLOCK;
   const firstName = ((lib.me && lib.me.name) || '').trim().split(/\s+/)[0];
@@ -209,7 +221,19 @@ export default function Today() {
     return () => {
       cancelled = true;
     };
-  }, [lib.synced, unlocked, day]);
+    // Not when the fifth rating lands: the page stays put, mid-shelf, until they ask to see their picks.
+  }, [lib.synced, day, revealed]);
+
+  // The shelf of well-known videos, for people with only a few ratings.
+  const offerShelf = lib.synced && lib.ratedCount < SETTLED;
+  useEffect(() => {
+    if (!offerShelf) return;
+    setTrial(readTrial());
+    fetch('/api/starters')
+      .then((r) => (r.ok ? r.json() : { videos: [] }))
+      .then((b) => setShelf(b.videos || []))
+      .catch(() => setShelf([]));
+  }, [offerShelf]);
 
   const recs = useMemo(() => programme.recs.filter((r) => !gone.includes(r.video.id)), [programme.recs, gone]);
 
@@ -249,6 +273,8 @@ export default function Today() {
     [community, gone]
   );
 
+  const shelfRatings = useMemo(() => lib.ratedList.map((r) => ({ videoId: r.video.id, score: r.score })), [lib.ratedList]);
+
   // The latest things friends rated highly, newest first, skipping anything
   // you've rated or that's already among today's picks.
   const friends = useMemo(() => {
@@ -273,13 +299,25 @@ export default function Today() {
   const rate = async (video, score) => {
     try {
       await lib.rate(video, score);
-      const left = UNLOCK - (lib.ratedCount + 1);
-      if (left > 0) toast(`Rated ${score}. ${spelled(left, { capital: true })} to go.`);
-      else if (left === 0) toast(`Rated ${score}. Your picks are ready.`);
+      if (!lib.ratingOf(video.id) && lib.ratedCount + 1 === UNLOCK) toast(`Rated ${score}. Your picks are ready.`);
       else toast(`Saved. You gave it ${withArticle(score)}.`);
     } catch (e) {
       toast(e.message, { tone: 'error' });
     }
+  };
+
+  /** The shelf says what happened itself, so only a failure needs a message. */
+  const rateFromShelf = (video, score) => lib.rate(video, score).catch((e) => toast(e.message, { tone: 'error' }));
+
+  const undoFromShelf = (video, score) => {
+    if (score == null) setTrial((t) => markUnseen(t, video.id, false));
+    else lib.unrate(video.id).catch((e) => toast(e.message, { tone: 'error' }));
+  };
+
+  const reveal = () => {
+    setProgramme({ state: 'loading', recs: [] });
+    setRevealed(true);
+    window.scrollTo(0, 0);
   };
 
   const skip = (video) => {
@@ -324,32 +362,53 @@ export default function Today() {
   const [feature, ...rest] = recs;
   const also = rest.slice(0, 4);
   const more = rest.slice(4);
-  const hi = `${hello}${firstName ? `, ${firstName}` : ''}.`;
+  const hi = revealed ? 'Your first picks.' : `${hello}${firstName ? `, ${firstName}` : ''}.`;
+  const shelfOf = (extra) => (
+    <Shelf
+      videos={shelf}
+      ratings={shelfRatings}
+      unseen={trial.unseen}
+      onRate={rateFromShelf}
+      onUnseen={(v) => setTrial((t) => markUnseen(t, v.id))}
+      onUndo={undoFromShelf}
+      wide
+    >
+      {extra}
+    </Shelf>
+  );
 
   if (state === 'locked' && !waiting) {
-    const left = Math.max(0, UNLOCK - lib.ratedCount);
+    const stocked = !!shelf && shelf.length > 0;
+    const progress = (
+      <Progress
+        count={lib.ratedCount}
+        ready={
+          <button type="button" className="btn" onClick={reveal}>
+            See my picks
+          </button>
+        }
+      />
+    );
     return (
       <div className="page">
         {lib.legacyCount > 0 && <LegacyBanner />}
         <header className="page-head">
           <p className="dateline">{today || ' '}</p>
           <h1 className="h1">{firstName ? `Welcome, ${firstName}.` : 'Welcome.'}</h1>
-          <p className="lede">Rate a few videos you’ve already seen, and your picks start here.</p>
-          <div className="progress">
-            <Meter value={Math.min(lib.ratedCount, UNLOCK)} label={`${lib.ratedCount} of ${UNLOCK} ratings`} />
-            <span className="meta">{left === 1 ? 'One to go' : `${spelled(left, { capital: true })} to go`}</span>
-          </div>
+          <p className="lede">
+            {unlocked
+              ? 'Your picks are ready. Rate more if you like: they get better with every one.'
+              : `Rate ${spelled(UNLOCK)} videos you’ve already seen, and your picks begin.`}
+          </p>
+          {(history.length > 0 || !stocked) && progress}
         </header>
 
-        {history.length > 0 ? (
-          <QuickRate items={history} total={lib.history.length} onRate={rate} onSkip={skip} />
-        ) : (
-          <StartHere />
-        )}
+        {history.length > 0 && <QuickRate items={history} total={lib.history.length} onRate={rate} onSkip={skip} />}
+        {stocked && <section className={history.length > 0 ? 'section' : 'section section--first'}>{shelfOf(history.length > 0 ? null : progress)}</section>}
+        {history.length === 0 && shelf && <StartHere title={stocked ? 'Or bring your own' : null} />}
 
-        <Picks title="Or start with these" recs={communityRecs} {...actions} />
         <PollNote />
-        {activity && <Friends items={friends} />}
+        {friends.length > 0 && <Friends items={friends} />}
       </div>
     );
   }
@@ -408,6 +467,15 @@ export default function Today() {
       )}
 
       {fallback && <Picks title="Popular here" recs={communityRecs} {...actions} />}
+
+      {!waiting && state === 'ready' && shelf && shelf.length > 0 && (
+        <section className="section">
+          <div className="section__head">
+            <h2 className="h2">Rate a few more</h2>
+          </div>
+          {shelfOf(null)}
+        </section>
+      )}
 
       <YearNote rated={lib.ratedCount} />
       <PollNote />

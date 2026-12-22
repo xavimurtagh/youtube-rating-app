@@ -114,3 +114,10 @@ describe('durationSeconds / minutesLabel / runningTime', () => {
     expect(runningTime(180 * 60)).toBe('3 h')
   })
 })
+
+describe('describeReason for hand-picked videos', () => {
+  it('says it was chosen by us, and why when they liked that kind', () => {
+    expect(describeReason({ because: { kind: 'house', liked: 'music' } })).toBe('Hand-picked, because you liked the music.');
+    expect(describeReason({ because: { kind: 'house', liked: null } })).toBe('Hand-picked by us.');
+  });
+});

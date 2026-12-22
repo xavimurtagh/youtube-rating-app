@@ -4,6 +4,8 @@ import { REFRESH_AFTER_DAYS } from '../../../lib/quota'
 import { getVideosDetails } from '../../../utils/youtube'
 import { detailsData, unavailableData } from '../../../lib/videos'
 import { settlePolls } from '../../../lib/pollStore'
+import { STARTER_IDS } from '../../../lib/starters'
+import { fillStarters } from '../../../lib/starterStore'
 
 // Vercel runs this once a day (see vercel.json) with
 // `Authorization: Bearer $CRON_SECRET`.
@@ -86,10 +88,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   // A video row nobody has rated, saved, favourited, tagged, nominated, put in
   // their five or added to a list is YouTube data we no longer need: delete it
-  // rather than refresh it. Rows touched in the last day are left, so one being
+  // rather than refresh it (the starter shelf is in use whoever has rated it). Rows touched in the last day are left, so one being
   // added right now is safe.
   const { count: orphansDeleted } = await prisma.video.deleteMany({
     where: {
+      id: { notIn: STARTER_IDS },
       refreshedAt: { lt: new Date(Date.now() - 24 * 3600 * 1000) },
       ratings: { none: {} },
       saved: { none: {} },
@@ -100,6 +103,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       listItems: { none: {} },
     },
   })
+
+  let startersAdded = 0
+  try {
+    startersAdded = await fillStarters()
+  } catch (error: any) {
+    console.error('Filling the starter shelf failed:', error?.message || error)
+  }
 
   let pollsSettled: string[] = []
   try {
@@ -130,6 +140,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       unavailable,
       failedBatches,
       orphansDeleted,
+      startersAdded,
       pollsSettled,
       searchesCleared,
       countersCleared,

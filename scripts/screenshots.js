@@ -425,9 +425,25 @@ const MY_LISTS = {
   ],
   saved: [{ id: 'list-tiny', title: 'Tiny Desks, ranked', count: 20, by: 'Ines Halloran', updatedAt: '2026-11-28T20:00:00Z' }],
 };
+// The starter shelf, with the real ids so the order and kinds are the real ones.
+const STARTERS = [
+  ['dQw4w9WgXcQ', 'Rick Astley - Never Gonna Give You Up (Official Video) (4K Remaster)', 'Rick Astley'],
+  ['_OBlgSz8sSM', 'Charlie bit my finger - again !', 'HDCYT'],
+  ['h6fcK_fRYaI', 'The Egg - A Short Story', 'Kurzgesagt – In a Nutshell'],
+  ['Dd7FixvoKBw', 'Substitute Teacher - Key & Peele', 'Comedy Central'],
+  ['0e3GPea1Tyg', '$456,000 Squid Game In Real Life!', 'MrBeast'],
+  ['9bZkp7q19f0', 'PSY - GANGNAM STYLE(강남스타일) M/V', 'officialpsy'],
+  ['jNQXAC9IVRw', 'Me at the zoo', 'jawed'],
+  ['kNw8V_Fkw28', 'Hair Love | Oscar®-Winning Short Film', 'Sony Pictures Animation'],
+  ['xuCn8ux2gbs', 'history of the entire world, i guess', 'bill wurtz'],
+  ['U9DyHthJ6LA', 'Gordon Ramsay Savagely Critiques Spicy Wings | Hot Ones', 'First We Feast'],
+  ['xoxhDk-hwuo', 'Glitter Bomb 1.0 vs. Porch Pirates', 'Mark Rober'],
+  ['OPf0YbXqDm0', 'Mark Ronson - Uptown Funk ft. Bruno Mars', 'MarkRonsonVEVO'],
+].map(([id, title, channel]) => ({ id, title, channel }));
 const ADMIN_OVERVIEW = {
   setup: { sharedLimits: { state: 'working', via: 'KV_REST_API_*', ms: 21 }, turnstile: { state: 'working' }, host: 'example.com', cron: true, siteUrl: 'https://example.com' },
   joined30: 87,
+  firstWeeks: { joined: 87, rated: 66, unlocked: 49, settled: 52, cameBack: 17 },
   byCampaign: [{ campaign: 'tier', count: 14 }, { campaign: 'pairings', count: 9 }, { campaign: 'skit', count: 4 }],
   totals: { members: 412, ratingsWeek: 1936, fives: 58, lists: 74, nominations: 233 },
   bySource: [['tiktok', 31], ['card', 19], ['instagram', 14], ['untagged', 11], ['bluesky', 7], ['print', 3], ['reddit', 2]].map(([source, count]) => ({ source, count })),
@@ -435,7 +451,7 @@ const ADMIN_OVERVIEW = {
 };
 
 // ---------- routing ----------
-async function wire(context, { yearEmpty = false, fullMine = false, signedIn = true, ratedCount = 14, locked = false, phase = 'upcoming', sealed = false, voted = false, savedEmpty = false, admin = false, fiveEmpty = false, listMine = true }) {
+async function wire(context, { yearEmpty = false, fullMine = false, signedIn = true, ratedCount = 14, locked = false, phase = 'upcoming', sealed = false, voted = false, savedEmpty = false, admin = false, fiveEmpty = false, listMine = true, shelfEmpty = false }) {
   if (signedIn) {
     const token = { name: 'Alex Moreau', email: 'alex@example.com', sub: 'g-me', uid: 'u-me' };
     await context.addCookies([{ name: 'next-auth.session-token', value: await encode({ token, secret: SECRET }), url: BASE }]);
@@ -479,8 +495,9 @@ async function wire(context, { yearEmpty = false, fullMine = false, signedIn = t
     if (p === '/api/polls/2026/nominate') return json(pollView('nominations'));
     if (p === '/api/polls/2026/results') return json(RESULTS);
     if (p === '/api/me') return json({ id: 'u-me', name: 'Alex Moreau', avatar: null, bio: null });
-    if (p === '/api/recommendations') return locked ? json({ error: 'Need at least 10 ratings', userRatingCount: ratedCount }, 400) : json({ recommendations: RECS });
+    if (p === '/api/recommendations') return locked ? json({ error: 'Need at least 5 ratings', userRatingCount: ratedCount }, 400) : json({ recommendations: RECS });
     if (p === '/api/picks') return json({ ok: true });
+    if (p === '/api/starters') return json(route.request().method() === 'POST' ? { saved: 5 } : { videos: shelfEmpty ? [] : STARTERS });
     if (p === '/api/community') return json(COMMUNITY);
     if (p === '/api/feed') return json(FEED);
     if (p === '/api/video-details') {
@@ -543,7 +560,7 @@ const SCENARIOS = {
   'landing-dark': { path: '/', signedIn: false, theme: 'dark', wait: '.welcome' },
   'today-light': { path: '/', theme: 'light', history: true, wait: '.feature' },
   'today-dark': { path: '/', theme: 'dark', history: true, wait: '.feature' },
-  'today-cold': { path: '/', theme: 'light', history: true, ratedCount: 4, locked: true, wait: '.meter' },
+  'today-cold': { path: '/', theme: 'light', history: true, ratedCount: 3, locked: true, wait: '.meter' },
   'watch-light': { path: '/watch/kurosawa001', theme: 'light', why: true, wait: '.watch' },
   'watch-dark': { path: '/watch/kurosawa001', theme: 'dark', why: true, wait: '.watch' },
   'diary-light': { path: '/diary', theme: 'light', history: true, wait: '.month' },
@@ -623,7 +640,17 @@ const SCENARIOS = {
   'today-seen': { path: '/', theme: 'light', history: true, wait: '.feature', act: async (page) => { await page.click('.feature .pick-actions .textbtn:first-child'); await page.click('.bill--four .entry:nth-child(2) .pick-actions .textbtn:first-child'); await page.click('.bill--four .entry:nth-child(1) .pick-actions .textbtn:last-child'); await page.click('.more .arrow-link'); } },
   'today-seen-mobile': { path: '/', theme: 'dark', history: true, mobile: true, wait: '.feature', act: async (page) => { await page.click('.feature .pick-actions .textbtn:first-child'); await page.click('.bill--four .entry:nth-child(2) .pick-actions .textbtn:first-child'); await page.click('.more .arrow-link'); } },
   'today-return': { path: '/', theme: 'light', history: true, away: true, fiveEmpty: true, wait: '.since' },
-  'today-cold-five': { path: '/', theme: 'light', history: false, ratedCount: 2, locked: true, wait: '.doors--three' },
+  'today-cold-five': { path: '/', theme: 'light', history: false, ratedCount: 2, locked: true, shelfEmpty: true, wait: '.doors--three' },
+  // The first five minutes: the shelf, before and after signing in.
+  'landing-shelf': { path: '/', signedIn: false, theme: 'light', wait: '.shelf', act: async (page) => { await rateShelf(page, [9, 0, 7]); } },
+  'landing-shelf-dark-mobile': { path: '/', signedIn: false, theme: 'dark', mobile: true, wait: '.shelf', act: async (page) => { await rateShelf(page, [9, 7]); } },
+  'landing-done': { path: '/', signedIn: false, theme: 'light', wait: '.shelf', act: async (page) => { await rateShelf(page, [9, 7, 10, 6, 8]); await page.waitForSelector('.example--done'); } },
+  'landing-done-mobile': { path: '/', signedIn: false, theme: 'dark', mobile: true, wait: '.shelf', act: async (page) => { await rateShelf(page, [9, 7, 10, 6, 8]); await page.waitForSelector('.example--done'); } },
+  'landing-tiktok': { path: '/', signedIn: false, theme: 'light', mobile: true, agent: 'Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 Chrome/130 Mobile Safari/537.36 musical_ly BytedanceWebview', wait: '.shelf', act: async (page) => { await rateShelf(page, [9]); await page.evaluate(() => window.scrollTo(0, 0)); await page.click('.welcome__copy .btn'); await page.waitForSelector('.way-out'); } },
+  'today-first': { path: '/', theme: 'light', history: false, ratedCount: 0, locked: true, wait: '.shelf' },
+  'today-first-mobile': { path: '/', theme: 'dark', history: false, ratedCount: 0, locked: true, mobile: true, wait: '.shelf' },
+  'today-first-ready': { path: '/', theme: 'dark', history: false, ratedCount: 4, locked: true, wait: '.shelf', act: async (page) => { await rateShelf(page, [9]); await page.waitForSelector('.progress .btn'); } },
+  'today-first-more': { path: '/', theme: 'light', history: false, ratedCount: 6, wait: '.shelf' },
   'admin-light': { path: '/admin', theme: 'light', wait: '.tally' },
   'watch-similar': { path: '/watch/mine0000001', theme: 'light', wait: '.similar', act: async (page) => { await page.click('.similar .btn'); await page.waitForSelector('.similar__list'); } },
   'watch-similar-mobile': { path: '/watch/mine0000001', theme: 'dark', wait: '.similar', mobile: true, act: async (page) => { await page.click('.similar .btn'); await page.waitForSelector('.similar__list'); await page.evaluate(() => document.querySelector('.similar').scrollIntoView()); } },
@@ -683,11 +710,20 @@ async function drawOnCard(page, edition, file, shape) {
   await page.click('.studio__tools .chip[aria-pressed="true"]');
 }
 
+/** Works down the starter shelf: a score rates, 0 is "Haven't seen it". */
+async function rateShelf(page, scores) {
+  for (const n of scores) {
+    const was = await page.textContent('.shelf__title');
+    if (n) await page.click(`.shelf [data-n="${n}"]`);
+    else await page.click('.shelf__rate .btn');
+    await page.waitForFunction((t) => (document.querySelector('.shelf__title') || {}).textContent !== t, was, { timeout: 5000 });
+  }
+}
 (async () => {
   const browser = await chromium.launch();
   for (const [name, sc] of Object.entries(SCENARIOS)) {
     if (!WANT.includes('all') && !WANT.includes(name)) continue;
-    const opts = sc.mobile ? { ...devices[process.env.SHOTS_DEVICE || 'iPhone 13'] } : { viewport: { width: 1440, height: 900 }, deviceScaleFactor: DSF };
+    const opts = sc.mobile ? { ...devices[process.env.SHOTS_DEVICE || 'iPhone 13'], ...(sc.agent ? { userAgent: sc.agent } : {}) } : { viewport: { width: 1440, height: 900 }, deviceScaleFactor: DSF };
     const context = await browser.newContext(opts);
     await wire(context, sc);
     await prime(context, sc);

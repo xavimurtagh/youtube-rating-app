@@ -2,6 +2,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useSession } from 'next-auth/react';
 import { loadVideos, saveVideos, loadRatings, saveRatings, loadIgnored, saveIgnored } from '../utils/localStorage';
 import { useHuman } from '../components/Human';
+import { useToast } from '../components/Toast';
+import { clearTrialRatings, readTrial } from '../lib/trial';
+import { spelled } from '../lib/format';
 
 /**
  * The user's library: videos they know about (imported history + anything
@@ -32,6 +35,7 @@ async function failure(res, fallback) {
 export function LibraryProvider({ children }) {
   const { data: session, status } = useSession();
   const human = useHuman();
+  const toast = useToast();
   const [videos, setVideos] = useState([]);
   const [saved, setSaved] = useState({});
   const [ratings, setRatings] = useState({});
@@ -107,6 +111,23 @@ export function LibraryProvider({ children }) {
         }
         const local = loadRatings();
 
+        // What they rated on the front page before signing in goes in first, so
+        // it counts towards their picks. If it can't be saved, it keeps for next time.
+        const tried = readTrial().ratings;
+        if (tried.length > 0) {
+          const res = await fetch('/api/starters', {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ratings: tried }),
+          }).catch(() => null);
+          if (res && res.ok) {
+            clearTrialRatings();
+            const { saved: n } = await res.json().catch(() => ({}));
+            if (n > 0) toast(n === 1 ? 'Saved the one you rated.' : `Saved the ${spelled(n)} you rated.`);
+          }
+        }
+
         const [{ rows, next }, meRes, savedRes] = await Promise.all([
           loadFromServer(),
           fetch('/api/me', { credentials: 'include' }),
@@ -151,7 +172,7 @@ export function LibraryProvider({ children }) {
     return () => {
       cancelled = true;
     };
-  }, [status, ready, session?.user?.email, loadFromServer]);
+  }, [status, ready, session?.user?.email, loadFromServer, toast]);
 
   const rate = useCallback(
     async (video, score) => {

@@ -47,6 +47,14 @@ This file records what's decided and what's next, so any session can pick up fro
 - **Editions are for what people take away** (Dec 2026): the Your five card comes in Programme, Late show, Riso and Cyanotype, and members draw, write and stamp on it. The app itself keeps one look, in light and dark.
 - **Members order their nominations** (Dec 2026): favourite first in each category (arrows, or drag on a computer), stored as `PollNomination.rank`. It's the member's own order, for their card and their page; it doesn't weigh on the ballot, which still counts nominations.
 - **No video thumbnails on cards** (Dec 2026). A mock with stand-in thumbnails looked like a YouTube sidebar, squeezed the titles and lost the programme look. YouTube's stills can't be drawn into an image to save anyway (the canvas is tainted without CORS, and they're the creators' images, which YouTube's terms let us show only as links to the video). Editions do the job instead: every poll and year card comes in all four prints.
+- **The first five minutes** (Dec 2026):
+  - Picks begin at five ratings, not ten (`UNLOCK` in `lib/starters.ts`).
+  - A shelf of 64 well-known videos (`STARTERS`) is offered one at a time: a tap to rate, or "Haven't seen it". People rating the same videos is also what makes matching work, so edit the list with care. "Haven't seen it" isn't "Not for me": the video can still be suggested later.
+  - Visitors can try it before signing in. Their ratings stay in the browser for up to a week and are saved when they sign in, never over a rating they already have.
+  - At five the page stays put and offers "See my picks", so nobody is interrupted mid-shelf.
+  - Until there are enough members' ratings, hand-picked videos fill the day and say so ("Hand-picked, because you liked the music."). Members' picks always come first.
+  - Google refuses sign-in inside TikTok's and Instagram's built-in browsers, so sign-in there offers the way to a real browser, with the ratings carried in the link.
+  - `/admin` shows how many newcomers get their picks, and how many rate again in their second week.
 - **Tier lists are a kind of list** (Dec 2026), not a separate feature: `List.layout` is `ranked` or `tiers`, and each video on a tier list has a tier, S to D (`ListItem.tier`). They share, save and card like any list. `/lists?new=tiers` opens the form ready for one.
 - **Campaign words on links** (Dec 2026): `?utm_campaign=` keeps one word from a fixed set (`lib/source.ts`) beside the source, so `/admin` shows which series of posts brings members, not just which app.
 - **No AI summaries or quizzes of videos** (Dec 2026). Summaries would stand in for watching, built from someone else's work; the point is to choose well and then watch.
@@ -72,9 +80,10 @@ This file records what's decided and what's next, so any session can pick up fro
 3. **Ordering nominations: built** (Dec 2026). Run `npx prisma db push` for `PollNomination.rank`.
 4. **Tier lists and campaign words: built** (Dec 2026). Run `npx prisma db push` for `List.layout`, `ListItem.tier` and `User.signupCampaign` (one push covers this and the line above).
 5. **Daily picks, "Seen it" and "Not for me": built** (Dec 2026). Run `npx prisma db push` for `Pick`. Until then picks still arrive, but they don't change from day to day and can't be waved away.
-6. **Your five and lists: built** (Dec 2026). Run `npx prisma db push` for `TopPick`, `List`, `ListItem`, `SavedList`, `User.signupSource` and `Video.channelId`.
-7. **The moment of delight: prototyped, not built.** A ticket punch on rating, saving and seconding, with a stamp and a projector gate as alternatives. The owner picks one; then it's a small change to `RatingStrip`, `SaveButton` and the poll's Second it.
-8. **Security hardening: the code is done** (shared rate limits, YouTube lookup budgets, accounts tied to Google's id, the "are you a person?" check, security.txt, Dependabot and CodeQL). Still for the owner, in settings rather than code:
+6. **The first five minutes: built** (Dec 2026), with no database change. The shelf stocks itself the first time someone opens the site.
+7. **Your five and lists: built** (Dec 2026). Run `npx prisma db push` for `TopPick`, `List`, `ListItem`, `SavedList`, `User.signupSource` and `Video.channelId`.
+8. **The moment of delight: prototyped, not built.** A ticket punch on rating, saving and seconding, with a stamp and a projector gate as alternatives. The owner picks one; then it's a small change to `RatingStrip`, `SaveButton` and the poll's Second it.
+9. **Security hardening: the code is done** (shared rate limits, YouTube lookup budgets, accounts tied to Google's id, the "are you a person?" check, security.txt, Dependabot and CodeQL). Still for the owner, in settings rather than code:
    - Set `UPSTASH_REDIS_REST_*` (or connect Upstash through Vercel's Marketplace, which sets `KV_REST_API_*`; the code reads either) and the Turnstile keys in Vercel, then redeploy.
    - Replace `NEXTAUTH_SECRET` with a fresh one before launch (everyone is signed out once), turn on two-factor sign-in for every account that runs the site, and set spend alerts wherever a card is on file.
    - Turn on GitHub secret scanning with push protection, Dependabot alerts and security updates, and private vulnerability reporting. Leave CodeQL's "default setup" off: the workflow in `.github/workflows/codeql.yml` replaces it.
@@ -155,7 +164,7 @@ A page per channel: members' average across the channel, its best-rated videos h
 
 ### Taste-match invites (next for sign-ups; the owner wants this)
 
-The acquisition form of seeing friends' ratings: a link asking "How similar is our taste?", where a friend rates up to ten of your rated videos and sees the match. Each invite goes to one person, so more of them join than from a public post, and the result is made to share.
+The acquisition form of seeing friends' ratings: a link asking "How similar is our taste?", where a friend rates a few of your rated videos and sees the match. They can do it before signing in, using the same shelf and the same kept ratings as the front page. Each invite goes to one person, so more of them join than from a public post, and the result is made to share.
 
 ### A poll for the name (later, announced early)
 

@@ -24,7 +24,7 @@ export default function PickActions({ video, onRate, onAnswer }) {
   if (asking) {
     return (
       <div className="pick-actions pick-actions--asking" ref={ref}>
-        <RatingStrip value={null} onChange={(n) => onRate(video, n)} size="sm" label={`Rate ${name}`} />
+        <RatingStrip value={null} onChange={(n) => onRate(video, n)} size="sm" label={`Rate ${name}`} once />
         <button type="button" className="textbtn" onClick={() => onAnswer(video, 'seen')}>
           Skip
         </button>

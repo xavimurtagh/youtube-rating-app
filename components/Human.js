@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useRef, useState } from 'react';
 import { signIn } from 'next-auth/react';
+import { useRealBrowser } from './AppBrowser';
 
 /**
  * The browser side of "are you a person?" (Cloudflare Turnstile). Mostly
@@ -122,8 +123,11 @@ export function lastCheckFailure() {
 
 export function useSignIn() {
   const check = useHuman();
+  const realBrowser = useRealBrowser();
   return useCallback(
     async (options) => {
+      // Inside TikTok, Instagram and so on, Google refuses: point to a real browser first.
+      if (!(await realBrowser())) return undefined;
       try {
         await check('signup');
         rememberCheck(null);
@@ -135,6 +139,6 @@ export function useSignIn() {
       }
       return signIn('google', options);
     },
-    [check]
+    [check, realBrowser]
   );
 }

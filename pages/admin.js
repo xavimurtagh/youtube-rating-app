@@ -1,6 +1,41 @@
 import { useEffect, useState } from 'react';
 import Head from 'next/head';
 import { BRAND } from '../lib/brand';
+import { UNLOCK } from '../lib/starters';
+
+const share = (n, of) => (of > 0 ? `${n} · ${Math.round((n / of) * 100)}%` : '0');
+
+/** How newcomers get on: as far as their picks, and back again the week after. */
+function FirstWeeks({ joined, rated, unlocked, settled, cameBack }) {
+  return (
+    <section className="section">
+      <div className="section__head">
+        <h2 className="h2">How newcomers get on</h2>
+      </div>
+      <ol className="tally">
+        <li>
+          <span>Joined in the last 30 days</span>
+          <span className="meta">{joined}</span>
+        </li>
+        <li>
+          <span>Rated something</span>
+          <span className="meta">{share(rated, joined)}</span>
+        </li>
+        <li>
+          <span>Got their picks ({UNLOCK} ratings)</span>
+          <span className="meta">{share(unlocked, joined)}</span>
+        </li>
+        <li>
+          <span>
+            Rated again the week after joining
+            <span className="note"> {settled === 0 ? 'Nobody’s been here two weeks yet.' : `Of the ${settled} who joined two to six weeks ago.`}</span>
+          </span>
+          <span className="meta">{settled === 0 ? '–' : share(cameBack, settled)}</span>
+        </li>
+      </ol>
+    </section>
+  );
+}
 
 /** For admins: who's joining, and from where. Everyone else sees nothing here. */
 export default function Admin() {
@@ -89,6 +124,8 @@ export default function Admin() {
                 </ol>
               </section>
             )}
+
+            {data.firstWeeks && <FirstWeeks {...data.firstWeeks} />}
 
             <section className="section">
               <div className="section__head">
