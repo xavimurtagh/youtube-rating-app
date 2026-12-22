@@ -23,7 +23,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const [limits, turnstile, joined, members, ratingsWeek, lists, fives, nominations] = await Promise.all([
       sharedLimitsStatus(),
       turnstileStatus(),
-      prisma.user.findMany({ where: { createdAt: { gte: since } }, select: { createdAt: true, signupSource: true }, take: 20000 }),
+      prisma.user.findMany({ where: { createdAt: { gte: since } }, select: { createdAt: true, signupSource: true, signupCampaign: true }, take: 20000 }),
       prisma.user.count(),
       prisma.rating.count({ where: { ratedAt: { gte: new Date(Date.now() - 7 * 864e5) } } }),
       prisma.list.count(),
@@ -34,16 +34,19 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const days = new Map<string, number>()
     for (let i = 13; i >= 0; i--) days.set(new Date(Date.now() - i * 864e5).toISOString().slice(0, 10), 0)
     const sources = new Map<string, number>()
+    const campaigns = new Map<string, number>()
     for (const u of joined) {
       const day = u.createdAt.toISOString().slice(0, 10)
       if (days.has(day)) days.set(day, (days.get(day) || 0) + 1)
       const s = u.signupSource || 'untagged'
       sources.set(s, (sources.get(s) || 0) + 1)
+      if (u.signupCampaign) campaigns.set(u.signupCampaign, (campaigns.get(u.signupCampaign) || 0) + 1)
     }
 
     return res.status(200).json({
       byDay: [...days].map(([day, count]) => ({ day, count })),
       bySource: [...sources].map(([source, count]) => ({ source, count })).sort((a, b) => b.count - a.count),
+      byCampaign: [...campaigns].map(([campaign, count]) => ({ campaign, count })).sort((a, b) => b.count - a.count),
       joined30: joined.length,
       totals: { members, ratingsWeek, lists, fives, nominations },
       // Names and yes/no only: no values, so nothing secret reaches the page.

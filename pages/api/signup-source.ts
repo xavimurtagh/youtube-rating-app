@@ -2,10 +2,11 @@ import type { NextApiRequest, NextApiResponse } from 'next'
 import { prisma } from '../../lib/prisma'
 import { getUser } from '../../lib/auth'
 import { enforceRateLimit } from '../../lib/rateLimit'
-import { normaliseSource, SOURCE_WINDOW_MS } from '../../lib/source'
+import { normaliseCampaign, normaliseSource, SOURCE_WINDOW_MS } from '../../lib/source'
 
 /**
- * Records which tagged link a brand-new member joined from (see lib/source.ts).
+ * Records which tagged link a brand-new member joined from, and which series
+ * of posts it was in when the link says (see lib/source.ts).
  * Only once, only in an account's first half hour, and only one of a fixed set
  * of words, so it can't be used to store anything else.
  */
@@ -20,11 +21,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   const source = normaliseSource(req.body?.source)
   if (!source) return res.status(400).json({ error: 'Missing source' })
+  const campaign = normaliseCampaign(req.body?.campaign)
 
   try {
     const { count } = await prisma.user.updateMany({
       where: { id: me.id, signupSource: null, createdAt: { gt: new Date(Date.now() - SOURCE_WINDOW_MS) } },
-      data: { signupSource: source },
+      data: { signupSource: source, signupCampaign: campaign },
     })
     return res.status(200).json({ recorded: count === 1 })
   } catch (error) {

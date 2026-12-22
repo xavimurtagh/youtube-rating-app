@@ -3,12 +3,12 @@ import { prisma } from '../../../../lib/prisma'
 import { getUser } from '../../../../lib/auth'
 import { isAdmin } from '../../../../lib/admin'
 import { enforceRateLimit, clientIp } from '../../../../lib/rateLimit'
-import { cleanListDescription, cleanListTitle } from '../../../../lib/lists'
+import { cleanLayout, cleanListDescription, cleanListTitle } from '../../../../lib/lists'
 import { findList, viewList } from '../../../../lib/listStore'
 
 /**
  * GET     a list, if the viewer may see it
- * PATCH   the owner changes { title?, description?, isPublic? }; an admin can set { hidden }
+ * PATCH   the owner changes { title?, description?, isPublic?, layout? }; an admin can set { hidden }
  * DELETE  the owner deletes it
  */
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -45,6 +45,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         }
         if (req.body?.description !== undefined) data.description = cleanListDescription(req.body.description)
         if (typeof req.body?.isPublic === 'boolean') data.isPublic = req.body.isPublic
+        if (req.body?.layout !== undefined) {
+          const layout = cleanLayout(req.body.layout)
+          if (!layout) return res.status(400).json({ error: 'Nothing to change.' })
+          data.layout = layout
+        }
       }
       if (admin && typeof req.body?.hidden === 'boolean') data.hiddenAt = req.body.hidden ? new Date() : null
       if (!Object.keys(data).length) return res.status(400).json({ error: 'Nothing to change.' })

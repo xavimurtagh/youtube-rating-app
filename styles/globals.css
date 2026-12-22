@@ -4134,6 +4134,82 @@ a.programme__title:hover {
   margin-top: var(--s-6);
 }
 
+/* A tier list: each tier a big letter over its videos, S to D. */
+.tier-group {
+  display: grid;
+  grid-template-columns: 3.2rem minmax(0, 1fr);
+  gap: 0 var(--s-5);
+  margin-top: var(--s-6);
+  border-top: 2px solid var(--ink);
+}
+
+.tier-group__head {
+  margin: 0;
+  padding-top: var(--s-4);
+  font: inherit;
+}
+
+.tier-group__letter {
+  font-family: var(--serif);
+  font-size: 3.4rem;
+  line-height: 0.9;
+  color: var(--ink);
+}
+
+.tier-group__letter--top {
+  color: var(--accent);
+}
+
+.tier-group__none {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 1.05rem;
+  line-height: 1.2;
+  color: var(--ink-3);
+}
+
+.programme--tier {
+  margin: 0;
+  border-bottom: 0;
+}
+
+.programme--tier .programme__item {
+  grid-template-columns: minmax(0, 12rem) minmax(0, 1fr);
+}
+
+.programme--tier .programme__item:first-child {
+  border-top: 0;
+}
+
+.tier-picker {
+  margin-top: var(--s-1);
+}
+
+.chip--tier {
+  justify-content: center;
+  width: 36px;
+  padding: 0;
+  font-family: var(--serif);
+  font-size: 1.05rem;
+}
+
+@media (max-width: 860px) {
+  .tier-group {
+    grid-template-columns: 2.4rem minmax(0, 1fr);
+    gap: 0 var(--s-3);
+  }
+  .tier-group__letter {
+    font-size: 2.6rem;
+  }
+  .programme--tier .programme__item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .programme--tier .programme__still,
+  .programme--tier .programme__body {
+    grid-column: 1;
+  }
+}
+
 .add-to-list {
   position: relative;
   display: inline-grid;

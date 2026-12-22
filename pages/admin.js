@@ -107,6 +107,24 @@ export default function Admin() {
               <p className="meta">Untagged means they arrived without a tagged link, or signed up on a later page.</p>
             </section>
 
+            {data.byCampaign?.length > 0 && (
+              <section className="section">
+                <div className="section__head">
+                  <h2 className="h2">Which posts brought them</h2>
+                  <span className="meta">last 30 days</span>
+                </div>
+                <ol className="tally">
+                  {data.byCampaign.map((c) => (
+                    <li key={c.campaign}>
+                      <span>{c.campaign}</span>
+                      <span className="meta">{c.count}</span>
+                    </li>
+                  ))}
+                </ol>
+                <p className="meta">From the word after utm_campaign on the link, like ?utm_campaign=tier.</p>
+              </section>
+            )}
+
             <section className="section">
               <div className="section__head">
                 <h2 className="h2">New members by day</h2>

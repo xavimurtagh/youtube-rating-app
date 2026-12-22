@@ -6,6 +6,10 @@
 //   node scripts/screenshots.js 1 all   (DSF 1 for review, 2 for sharing)
 //   node scripts/screenshots.js 1 today-light,watch-dark
 //
+// The home page works out who's signed in on the server, so the browser also
+// carries a real session cookie, signed with NEXTAUTH_SECRET. The dev server has
+// to use the same one: put it in .env, or set it for both commands.
+//
 // Env: SHOTS_BASE (default http://localhost:3123), SHOTS_DIR (default
 // .screenshots/), STANDINS_DIR (optional folder of photos to use as stills;
 // without it, stills are flat placeholder tones), SHOTS_FULL=1 (capture
@@ -13,11 +17,19 @@
 const { chromium, devices } = require('playwright');
 const fs = require('fs');
 const path = require('path');
+const { loadEnvConfig } = require('@next/env');
+const { encode } = require('next-auth/jwt');
 
 const ROOT = path.join(__dirname, '..');
 const OUT = process.env.SHOTS_DIR || path.join(ROOT, '.screenshots');
 const SRC = process.env.STANDINS_DIR || null;
 const BASE = process.env.SHOTS_BASE || 'http://localhost:3123';
+loadEnvConfig(ROOT, true);
+const SECRET = process.env.NEXTAUTH_SECRET;
+if (!SECRET) {
+  console.error('Set NEXTAUTH_SECRET (any value), the same for the dev server and this script.');
+  process.exit(1);
+}
 fs.mkdirSync(OUT, { recursive: true });
 
 const DSF = Number(process.argv[2] || 1);
@@ -386,17 +398,37 @@ const LIST_RAINY = (mine) => ({
   totalSeconds: 4 * 3600 + 12 * 60,
   updatedAt: '2026-11-30T20:00:00Z',
 });
+const LIST_TIER = (mine) => ({
+  ...LIST_RAINY(mine),
+  id: 'list-tier',
+  title: 'Video essays everyone should watch once',
+  description: 'S to D. At least two of these will start a fight.',
+  layout: 'tiers',
+  saveCount: 31,
+  items: [
+    ['saved000001', 'S', 'The one I send to everyone.'],
+    ['saved000006', 'S', null],
+    ['saved000003', 'A', 'Would be S if it were half the length.'],
+    ['saved000002', 'A', null],
+    ['mine0000013', 'B', null],
+    ['saved000004', 'C', 'Fun. That’s it. That’s the review.'],
+    ['saved000005', 'D', 'Brilliant. Never again.'],
+    ['saved000007', mine ? null : 'B', null],
+  ].map(([id, tier, note], i) => { const v = video(id); return { position: i + 1, videoId: id, tier, note, title: v.title, channel: v.channel, duration: V[id] ? V[id][3] : 'PT12M0S', available: true }; }),
+});
 const MY_LISTS = {
   lists: [
     { id: 'list-rainy', title: 'For a rainy Sunday', isPublic: true, count: 5, saves: 4, updatedAt: '2026-11-30T20:00:00Z', has: true },
     { id: 'list-teach', title: 'Explainers that made me cry', isPublic: true, count: 9, saves: 0, updatedAt: '2026-11-22T20:00:00Z', has: false },
     { id: 'list-dad', title: 'To send my dad', isPublic: false, count: 3, saves: 0, updatedAt: '2026-11-12T20:00:00Z', has: false },
+    { id: 'list-tier', title: 'Video essays everyone should watch once', isPublic: true, tiers: true, count: 8, saves: 31, updatedAt: '2026-11-10T20:00:00Z', has: false },
   ],
   saved: [{ id: 'list-tiny', title: 'Tiny Desks, ranked', count: 20, by: 'Ines Halloran', updatedAt: '2026-11-28T20:00:00Z' }],
 };
 const ADMIN_OVERVIEW = {
   setup: { sharedLimits: { state: 'working', via: 'KV_REST_API_*', ms: 21 }, turnstile: { state: 'working' }, host: 'example.com', cron: true, siteUrl: 'https://example.com' },
   joined30: 87,
+  byCampaign: [{ campaign: 'tier', count: 14 }, { campaign: 'pairings', count: 9 }, { campaign: 'skit', count: 4 }],
   totals: { members: 412, ratingsWeek: 1936, fives: 58, lists: 74, nominations: 233 },
   bySource: [['tiktok', 31], ['card', 19], ['instagram', 14], ['untagged', 11], ['bluesky', 7], ['print', 3], ['reddit', 2]].map(([source, count]) => ({ source, count })),
   byDay: Array.from({ length: 14 }, (_, i) => ({ day: new Date(Date.UTC(2026, 10, 18 + i)).toISOString().slice(0, 10), count: [1, 0, 2, 3, 2, 4, 3, 6, 5, 9, 7, 12, 10, 8][i] })),
@@ -404,6 +436,10 @@ const ADMIN_OVERVIEW = {
 
 // ---------- routing ----------
 async function wire(context, { yearEmpty = false, fullMine = false, signedIn = true, ratedCount = 14, locked = false, phase = 'upcoming', sealed = false, voted = false, savedEmpty = false, admin = false, fiveEmpty = false, listMine = true }) {
+  if (signedIn) {
+    const token = { name: 'Alex Moreau', email: 'alex@example.com', sub: 'g-me', uid: 'u-me' };
+    await context.addCookies([{ name: 'next-auth.session-token', value: await encode({ token, secret: SECRET }), url: BASE }]);
+  }
   const SESSION = signedIn ? { user: { name: 'Alex Moreau', email: 'alex@example.com', image: null }, expires: '2099-01-01T00:00:00.000Z' } : {};
   // Registered first: Playwright gives later routes priority, so the specific
   // stubs below override this catch-all block.
@@ -467,6 +503,7 @@ async function wire(context, { yearEmpty = false, fullMine = false, signedIn = t
       if (url.searchParams.get('user') === 'u-sam') return json({ lists: MY_LISTS.lists.filter((l) => l.isPublic) });
       return json(MY_LISTS);
     }
+    if (p === '/api/lists/list-tier') return json(LIST_TIER(listMine && signedIn));
     if (/^\/api\/lists\/[^/]+$/.test(p)) return json(LIST_RAINY(listMine && signedIn));
     if (/^\/api\/lists\/[^/]+\/save$/.test(p)) return json({ saved: true, saveCount: 5 });
     if (p === '/api/admin/overview') return json(ADMIN_OVERVIEW);
@@ -572,6 +609,12 @@ const SCENARIOS = {
   'five-public-mobile': { path: '/five/u-sam', signedIn: false, theme: 'dark', wait: '.programme', mobile: true },
   'lists-light': { path: '/lists', theme: 'light', wait: '.list-rows' },
   'list-owner': { path: '/lists/list-rainy', theme: 'light', wait: '.programme' },
+  'tier-owner': { path: '/lists/list-tier', theme: 'light', wait: '.tier-group' },
+  'tier-owner-mobile': { path: '/lists/list-tier', theme: 'dark', wait: '.tier-group', mobile: true },
+  'tier-visitor-mobile': { path: '/lists/list-tier', signedIn: false, listMine: false, theme: 'light', wait: '.tier-group', mobile: true },
+  'tier-share': { path: '/lists/list-tier', theme: 'light', listMine: false, wait: '.tier-group', act: async (page) => { await page.click('.list-actions .btn--ghost'); await page.waitForSelector('.share-panel__card img', { timeout: 20000 }); } },
+  'tier-new-signedout': { path: '/lists?new=tiers', signedIn: false, theme: 'light', wait: '.empty' },
+  'tier-new': { path: '/lists?new=tiers', theme: 'light', wait: '.list-rows' },
   'list-visitor-mobile': { path: '/lists/list-rainy', signedIn: false, listMine: false, theme: 'light', wait: '.programme', mobile: true },
   'list-share': { path: '/lists/list-rainy', theme: 'dark', listMine: false, wait: '.programme', act: async (page) => { await page.click('.list-actions .btn--ghost'); await page.waitForSelector('.share-panel__card img', { timeout: 20000 }); } },
   'watch-addtolist': { path: '/watch/mine0000001', theme: 'light', wait: '.watch', act: async (page) => { await page.click('.add-to-list .textbtn'); await page.waitForSelector('.add-to-list__menu .check'); } },

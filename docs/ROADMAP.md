@@ -43,9 +43,13 @@ This file records what's decided and what's next, so any session can pick up fro
 - **Comments wait** (Dec 2026) until there's moderation: reporting, blocking and a way to act on reports. A public text box makes us a user-to-user service under the UK's Online Safety Act. Lists' notes are short, capped, and an admin can take a list down.
 - **No calls to action on cards** (Dec 2026). Cards carry the address, small, and nothing like "Make yours": people post things they're proud of, and the app and its design should be the reason anyone signs up. Pages a card links to say what the app is, quietly.
 - **The domain must change.** `youtube-rating-app.vercel.app` puts YouTube's name in the address, which YouTube's branding rules don't allow. Rename the Vercel project or, better, use a custom domain once the name is settled; then update `NEXTAUTH_URL`, Google's OAuth origins and redirect URIs, and Turnstile's hostnames.
+- **Search engines get the public pages only** (Dec 2026): the front page is rendered on the server, `/sitemap.xml` lists the fixed pages and the polls, and members' profiles, lists and fives are never listed. Search Console is tied to an address, so it has to be verified again (and told about the move) when the domain changes.
 - **Editions are for what people take away** (Dec 2026): the Your five card comes in Programme, Late show, Riso and Cyanotype, and members draw, write and stamp on it. The app itself keeps one look, in light and dark.
 - **Members order their nominations** (Dec 2026): favourite first in each category (arrows, or drag on a computer), stored as `PollNomination.rank`. It's the member's own order, for their card and their page; it doesn't weigh on the ballot, which still counts nominations.
 - **No video thumbnails on cards** (Dec 2026). A mock with stand-in thumbnails looked like a YouTube sidebar, squeezed the titles and lost the programme look. YouTube's stills can't be drawn into an image to save anyway (the canvas is tainted without CORS, and they're the creators' images, which YouTube's terms let us show only as links to the video). Editions do the job instead: every poll and year card comes in all four prints.
+- **Tier lists are a kind of list** (Dec 2026), not a separate feature: `List.layout` is `ranked` or `tiers`, and each video on a tier list has a tier, S to D (`ListItem.tier`). They share, save and card like any list. `/lists?new=tiers` opens the form ready for one.
+- **Campaign words on links** (Dec 2026): `?utm_campaign=` keeps one word from a fixed set (`lib/source.ts`) beside the source, so `/admin` shows which series of posts brings members, not just which app.
+- **No AI summaries or quizzes of videos** (Dec 2026). Summaries would stand in for watching, built from someone else's work; the point is to choose well and then watch.
 - **A saved pick stays on Today** (Dec 2026). It shows "Saved", and leaves Saved once it's rated, so there's nothing to tidy up.
 - **Saved and moods** (Nov 2026):
   - Rating a saved video takes it out of Saved; it's in the diary now.
@@ -64,9 +68,10 @@ This file records what's decided and what's next, so any session can pick up fro
    3. Decide before the ballot freezes on 4 January: whether a member's ratings in a category count only once they've rated three nominees in it.
    4. Turn on Web Analytics for the project in Vercel (Analytics tab); the script is already on every page.
 3. **Ordering nominations: built** (Dec 2026). Run `npx prisma db push` for `PollNomination.rank`.
-4. **Your five and lists: built** (Dec 2026). Run `npx prisma db push` for `TopPick`, `List`, `ListItem`, `SavedList`, `User.signupSource` and `Video.channelId`.
-5. **The moment of delight: prototyped, not built.** A ticket punch on rating, saving and seconding, with a stamp and a projector gate as alternatives. The owner picks one; then it's a small change to `RatingStrip`, `SaveButton` and the poll's Second it.
-6. **Security hardening: the code is done** (shared rate limits, YouTube lookup budgets, accounts tied to Google's id, the "are you a person?" check, security.txt, Dependabot and CodeQL). Still for the owner, in settings rather than code:
+4. **Tier lists and campaign words: built** (Dec 2026). Run `npx prisma db push` for `List.layout`, `ListItem.tier` and `User.signupCampaign` (one push covers this and the line above).
+5. **Your five and lists: built** (Dec 2026). Run `npx prisma db push` for `TopPick`, `List`, `ListItem`, `SavedList`, `User.signupSource` and `Video.channelId`.
+6. **The moment of delight: prototyped, not built.** A ticket punch on rating, saving and seconding, with a stamp and a projector gate as alternatives. The owner picks one; then it's a small change to `RatingStrip`, `SaveButton` and the poll's Second it.
+7. **Security hardening: the code is done** (shared rate limits, YouTube lookup budgets, accounts tied to Google's id, the "are you a person?" check, security.txt, Dependabot and CodeQL). Still for the owner, in settings rather than code:
    - Set `UPSTASH_REDIS_REST_*` (or connect Upstash through Vercel's Marketplace, which sets `KV_REST_API_*`; the code reads either) and the Turnstile keys in Vercel, then redeploy.
    - Replace `NEXTAUTH_SECRET` with a fresh one before launch (everyone is signed out once), turn on two-factor sign-in for every account that runs the site, and set spend alerts wherever a card is on file.
    - Turn on GitHub secret scanning with push protection, Dependabot alerts and security updates, and private vulnerability reporting. Leave CodeQL's "default setup" off: the workflow in `.github/workflows/codeql.yml` replaces it.
@@ -135,7 +140,7 @@ Next for the poll:
 
 ### Lists (built Dec 2026)
 
-`/lists` and `/lists/[id]`: make a list, add videos by link or from any video's page ("Add to a list"), reorder, add notes, share a list card, and save other people's public lists. Owners are named only when their profile is public. Next: lists on Explore, lists by topic, and a report button once moderation exists.
+`/lists` and `/lists/[id]`: make a list, add videos by link or from any video's page ("Add to a list"), reorder, add notes, share a list card, and save other people's public lists. Owners are named only when their profile is public. A list can be a tier list (S to D), with its own card. Next: lists on Explore, lists by topic, and a report button once moderation exists.
 
 ### More like this (built Dec 2026)
 

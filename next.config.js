@@ -41,8 +41,13 @@ const nextConfig = {
     return [{ source: '/(.*)', headers: securityHeaders }];
   },
   async rewrites() {
-    // RFC 9116: where security researchers look for a contact.
-    return [{ source: '/.well-known/security.txt', destination: '/api/security-txt' }];
+    return [
+      // RFC 9116: where security researchers look for a contact.
+      { source: '/.well-known/security.txt', destination: '/api/security-txt' },
+      // For search engines (lib/searchPages.ts).
+      { source: '/robots.txt', destination: '/api/robots' },
+      { source: '/sitemap.xml', destination: '/api/sitemap' },
+    ];
   },
 };
 

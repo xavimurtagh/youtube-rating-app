@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import Script from 'next/script';
 import { useSession } from 'next-auth/react';
-import { sourceFromSearch } from '../lib/source';
+import { campaignFromSearch, sourceFromSearch } from '../lib/source';
 
 /**
  * Visit counts from Vercel Web Analytics: no cookies, nothing stored in the
@@ -35,7 +35,7 @@ function SignupSource() {
     fetch('/api/signup-source', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ source }),
+      body: JSON.stringify({ source, campaign: campaignFromSearch(window.location.search) }),
     }).catch(() => {});
   }, [status]);
   return null;

@@ -47,6 +47,7 @@ model User {
   // Which tagged link a new member joined from (lib/source.ts): one of a fixed
   // set of words, recorded once, in the account's first half hour.
   signupSource   String?  @db.VarChar(24)
+  signupCampaign String?  @db.VarChar(16) // which series of posts they came from (lib/source.ts)
 
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
@@ -290,6 +291,7 @@ model List {
   title       String      @db.VarChar(80)
   description String?     @db.VarChar(280)
   isPublic    Boolean     @default(true)
+  layout      String      @default("ranked") @db.VarChar(8) // 'ranked' or 'tiers' (lib/lists.ts)
   hiddenAt    DateTime?   // taken down by an admin
   items       ListItem[]
   saves       SavedList[]
@@ -306,6 +308,7 @@ model ListItem {
   videoId  String
   position Int
   note     String?  @db.VarChar(200)
+  tier     String?  @db.VarChar(1) // S, A, B, C or D on a tier list; null until placed
   addedAt  DateTime @default(now())
 
   @@id([listId, videoId])

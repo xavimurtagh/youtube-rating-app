@@ -8,7 +8,7 @@ export default function Privacy() {
   return (
     <LegalPage
       title="Privacy"
-      updated="22 November 2026"
+      updated="19 December 2026"
       intro={`What ${n} keeps, why, and how to remove it. In short: we keep what you choose to add, we never see your password, your imported watch history stays in your browser, and you can delete everything at any time.`}
     >
       <section>
@@ -28,8 +28,9 @@ export default function Privacy() {
           </li>
           <li>
             <strong>Where you joined from:</strong> if you made your account from a link we tagged for one place (for
-            example a link we posted on TikTok), we note that place, as one word such as “tiktok”. It helps us learn
-            which places bring people here. It’s never shown to anyone, and untagged links record nothing.
+            example a link we posted on TikTok), we note that place, as one word such as “tiktok”, and, if the link
+            says so, which kind of post it was, as another word such as “tier”. It helps us learn which places and
+            posts bring people here. It’s never shown to anyone, and untagged links record nothing.
           </li>
           <li>
             <strong>Counting visits:</strong> Vercel Web Analytics counts page views, which pages, and roughly where

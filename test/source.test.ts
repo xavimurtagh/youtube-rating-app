@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { normaliseSource, sourceFromSearch, SOURCES } from '../lib/source'
+import { campaignFromSearch, normaliseCampaign, normaliseSource, sourceFromSearch, CAMPAIGNS, SOURCES } from '../lib/source'
 
 describe('normaliseSource', () => {
   it('keeps the known sources', () => {
@@ -34,5 +34,29 @@ describe('sourceFromSearch', () => {
   it('finds nothing in an untagged address', () => {
     expect(sourceFromSearch('')).toBeNull()
     expect(sourceFromSearch('?nominate=abcdefghijk&category=comedy')).toBeNull()
+  })
+})
+
+describe('campaigns', () => {
+  it('keeps the known campaigns and folds in the obvious spellings', () => {
+    for (const c of CAMPAIGNS) expect(normaliseCampaign(c)).toBe(c)
+    expect(normaliseCampaign('S-Tier')).toBe('tier')
+    expect(normaliseCampaign('doomscrolling')).toBe('instead')
+    expect(normaliseCampaign('Christmas')).toBe('pairings')
+    expect(normaliseCampaign('tiny-list')).toBe('tiny')
+    expect(normaliseCampaign('Hidden Gems')).toBe('gems')
+    expect(normaliseCampaign('food')).toBe('menu')
+    expect(normaliseCampaign('taste_test')).toBe('taste')
+  })
+
+  it('stores any other word as other, and nothing as nothing', () => {
+    expect(normaliseCampaign('my-secret-campaign-123')).toBe('other')
+    expect(normaliseCampaign('  ')).toBeNull()
+    expect(normaliseCampaign(42)).toBeNull()
+  })
+
+  it('reads utm_campaign from a query string', () => {
+    expect(campaignFromSearch('?utm_source=tiktok&utm_campaign=tier')).toBe('tier')
+    expect(campaignFromSearch('?utm_source=tiktok')).toBeNull()
   })
 })
