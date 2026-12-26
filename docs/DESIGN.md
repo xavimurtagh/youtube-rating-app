@@ -84,7 +84,12 @@ width `--measure` 37rem.
 
 - **The sprocket strip** — the rating control: ten marks like the perforations
   on film. Keyboard: arrows, Home/End, 1–9 and 0 for 10. The same marks form
-  the "ten ratings to unlock" meter.
+  the "five ratings and your picks begin" meter. Where a rating moves things on
+  to the next video (`once`), arrows only move along the marks and Enter rates.
+- **The starter shelf** (`components/Shelf.js`): well-known videos one at a time,
+  never a grid: a still, the strip, and "Haven't seen it". The score shows for a
+  beat before the next one comes up, and one line says what you just did, with
+  Undo. The same shelf is on the front page and on a newcomer's Today.
 - **Stills** — 16:9, a hairline frame, colour slightly calmed until hover, so
   loud thumbnails sit quietly in the page.
 - **The dateline** — mono, uppercase: FRIDAY 6 NOVEMBER 2026.

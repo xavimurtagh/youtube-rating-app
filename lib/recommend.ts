@@ -42,7 +42,7 @@ export interface CandidateRating {
   video: VideoLite
 }
 
-export type RecommendationSource = 'similar_users' | 'channel' | 'category' | 'popular'
+export type RecommendationSource = 'similar_users' | 'channel' | 'category' | 'popular' | 'house'
 
 /** Structured explanation, so the interface can write a precise sentence. */
 export type Because =
@@ -51,6 +51,8 @@ export type Because =
   | { kind: 'category'; category: string }
   | { kind: 'channel'; channel: string }
   | { kind: 'community' }
+  /** Chosen by us, from the starter shelf (lib/starters.ts), not from ratings. */
+  | { kind: 'house'; liked: string | null }
 
 export interface Recommendation {
   video: VideoLite
@@ -319,7 +321,7 @@ export function scoreFallback(
     })
   }
 
-  const rank: Record<RecommendationSource, number> = { similar_users: 0, category: 1, channel: 2, popular: 3 }
+  const rank: Record<RecommendationSource, number> = { similar_users: 0, category: 1, channel: 2, popular: 3, house: 4 }
   return recs.sort((a, b) =>
     rank[a.source] - rank[b.source] ||
     b.recommenderCount - a.recommenderCount ||

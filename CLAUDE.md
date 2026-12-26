@@ -49,6 +49,7 @@ A social rating site for YouTube videos. The working name is **Matinee**, set in
   - `saved`, `moods`, `polls/[slug]` (plus `nominate`, `moderate`, `results`), `human` (the Turnstile pass), `security-txt`, `robots`, `sitemap`.
   - `og/poll`: the poll's link-preview image (edge runtime, `next/og`, fonts from `@fontsource`). `polls/[slug]/calendar`: the poll's dates as an .ics file.
   - `five` (GET `?user=`, PUT), `five/candidates`; `lists` (plus `[id]`, `[id]/items`, `[id]/save`); `signup-source`; `admin/overview`.
+  - `starters`: the starter shelf (GET, open to visitors) and saving what someone rated before signing in (POST).
   - `follow`, `followers`, `following`, `users/search`, `year`.
   - `video-details`, `video/[id]/stats`, `video/[id]/similar` (more like this, after you love a video).
   - `youtube/search`: cached and on a budget.
@@ -58,6 +59,7 @@ A social rating site for YouTube videos. The working name is **Matinee**, set in
   - `Layout`: masthead, `LightsToggle`, footer, `Consent`, `SignInPrompt`.
   - `Today`, `Landing`, `Legal`.
   - `Entry`: `FeatureEntry`, `CardEntry`, `RowEntry`, `FriendEntry`.
+  - `Shelf` (well-known videos to rate, one at a time, on the front page and a newcomer's Today; `Progress`), `AppBrowser` (the way out of TikTok's and Instagram's built-in browsers, where Google refuses sign-in).
   - `PickActions`: "Seen it" (rate it on the spot) and "Not for me", under every suggestion.
   - `Player`, `RatingStrip` (with `Meter`), `Score` (with `Histogram`), `Still`, `Avatar`, `Toast`.
   - `SaveButton`, `MoodTap`, `Poll` (phase line, nomination slots, ballot, results, `PollNote`, `nomineeLink`), `Human` (the "are you a person?" check and `useSignIn`).
@@ -69,6 +71,7 @@ A social rating site for YouTube videos. The working name is **Matinee**, set in
 - `lib/`:
   - `recommend.ts`: `tasteMatch` (the one match score, for picks, profiles and your year), user-to-user picks weighted by it, structured `because` reasons, and Bayesian community favourites.
   - `picks.ts` (rules, client-safe), `pickStore.ts`: the day's picks. They change daily, stay put within a day, and never repeat what was rated or waved away.
+  - `starters.ts` (the shelf's ids, `UNLOCK`: ratings needed for picks, what's asked next, hand-picked suggestions; client-safe), `starterStore.ts`; `trial.js` (ratings made before signing in, kept in the browser); `appBrowser.ts`; `firstWeeks.ts` (newcomers, for `/admin`).
   - `format.js`: `describeReason`, `withArticle` ("an 8"), and dates.
   - `quota.ts`: the search and lookup budgets, and Pacific-day helpers. `budget.ts`: atomic daily counters, `spendLookup`.
   - `videoCache.js`: per-tab video cache and today's pick order.

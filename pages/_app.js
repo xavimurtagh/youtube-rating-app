@@ -10,6 +10,7 @@ import { SessionProvider } from 'next-auth/react';
 import { ThemeProvider } from 'next-themes';
 import Layout from '../components/Layout';
 import { ToastProvider } from '../components/Toast';
+import { AppBrowserProvider } from '../components/AppBrowser';
 import { HumanProvider } from '../components/Human';
 import { LibraryProvider } from '../contexts/LibraryContext';
 import Analytics from '../components/Analytics';
@@ -22,6 +23,7 @@ export default function App({ Component, pageProps: { session, ...pageProps } })
     <SessionProvider session={session}>
       <ThemeProvider attribute="data-theme" defaultTheme="system" enableSystem themes={['light', 'dark']} disableTransitionOnChange>
         <ToastProvider>
+          <AppBrowserProvider>
           <HumanProvider>
             <LibraryProvider>
               <Head>
@@ -37,6 +39,7 @@ export default function App({ Component, pageProps: { session, ...pageProps } })
               <Analytics />
             </LibraryProvider>
           </HumanProvider>
+          </AppBrowserProvider>
         </ToastProvider>
       </ThemeProvider>
     </SessionProvider>

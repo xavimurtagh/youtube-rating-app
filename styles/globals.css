@@ -1015,7 +1015,7 @@ a:focus-visible .still img {
   cursor: default;
 }
 
-/* Progress meter variant (ten ratings to unlock) */
+/* Progress meter variant (five ratings and your picks begin) */
 .meter {
   display: inline-flex;
   gap: 6px;
@@ -4361,4 +4361,157 @@ a.programme__title:hover {
   overflow: visible;
   margin-right: 0;
   padding-right: 0;
+}
+
+/* ---------- The starter shelf ---------------------------------------------- */
+
+.shelf {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.shelf .still {
+  border-radius: 0;
+}
+
+.shelf__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--s-4);
+  padding: var(--s-5);
+}
+
+/* Room for two lines of title, so the marks don't move under your thumb. */
+.shelf__name {
+  display: grid;
+  align-content: start;
+  gap: var(--s-1);
+  min-height: 5.4rem;
+}
+
+.shelf__title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-family: var(--serif);
+  font-size: 1.4rem;
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.shelf__rate {
+  display: grid;
+  justify-items: start;
+  gap: var(--s-3);
+}
+
+.shelf__rate .rating {
+  margin-left: -6px;
+}
+
+.section--first {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.shelf .progress,
+.example--done .tally {
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--rule);
+}
+
+.shelf .progress {
+  min-height: 62px;
+}
+
+.shelf__last {
+  display: flex;
+  gap: var(--s-3);
+  font-size: 0.95rem;
+}
+
+.shelf__last > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shelf__last .textbtn {
+  flex: none;
+  font-family: var(--sans);
+  font-style: normal;
+}
+
+.shelf__score {
+  font-family: var(--serif);
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.shelf--wide {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: var(--s-7);
+  align-items: center;
+}
+
+.shelf--wide .still {
+  border-radius: var(--radius);
+}
+
+.shelf--wide .shelf__body {
+  padding: 0;
+}
+
+.shelf--wide .shelf__title {
+  font-size: 1.7rem;
+}
+
+.example--done .tally {
+  max-width: none;
+  margin: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.example--done .tally li > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- The way out of an app's built-in browser ------------------------ */
+
+.way-out {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 80;
+  display: grid;
+  gap: var(--s-4);
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: var(--s-5) var(--s-5) calc(var(--s-5) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--ink);
+  background: var(--paper);
+}
+
+.way-out__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-4) var(--s-5);
+}
+
+@media (max-width: 1000px) {
+  .shelf--wide {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-5);
+    max-width: 34rem;
+  }
 }

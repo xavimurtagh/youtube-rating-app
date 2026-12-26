@@ -53,15 +53,17 @@ function videoPart(e: EntryWithCounts) {
 async function standingOf(me: Me, poll: LoadedPoll, phase: PollPhase) {
   if (!me) return null
   const ratingCount = await prisma.rating.count({ where: { userId: me.id } })
-  const at = phase === 'upcoming' || phase === 'nominations' ? poll.votingAt : poll.closesAt
-  const tooNew = me.createdAt.getTime() > at.getTime() - POLL_RULES.minAccountDays * dayMs
+  const nominating = phase === 'upcoming' || phase === 'nominations'
+  const at = nominating ? poll.votingAt : poll.closesAt
+  const minDays = nominating ? POLL_RULES.minAccountDaysToNominate : POLL_RULES.minAccountDays
+  const tooNew = me.createdAt.getTime() > at.getTime() - minDays * dayMs
   return {
     ratingCount,
-    counts: qualifiesAt({ createdAt: me.createdAt, ratingCount }, at),
+    counts: qualifiesAt({ createdAt: me.createdAt, ratingCount }, at, minDays),
     tooNew,
     ratingsNeeded: Math.max(0, POLL_RULES.minRatings - ratingCount),
     /** The day from which this account is old enough. */
-    countsFrom: new Date(me.createdAt.getTime() + POLL_RULES.minAccountDays * dayMs).toISOString(),
+    countsFrom: new Date(me.createdAt.getTime() + minDays * dayMs).toISOString(),
   }
 }
 

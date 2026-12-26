@@ -15,9 +15,10 @@ Docs: [design guide](docs/DESIGN.md) · [YouTube API use and quota](docs/YOUTUBE
 ## What's in it
 
 - **Today** — a finite daily programme: a main feature, "Also showing", and the
-  rest of the bill, each with its reason. Below ten ratings it becomes a
-  cold-start page: rate from your watch history (most-rewatched first) and
-  browse community favourites.
+  rest of the bill, each with its reason. Below five ratings it becomes a
+  cold-start page: a shelf of well-known videos to rate one at a time, and your
+  imported watch history if you have one. Visitors can try the shelf before
+  signing in, and their ratings are kept.
 - **The screening room** (`/watch/[id]`) — YouTube's unmodified player, your
   rating, the community's score and spread, and why the video was picked. When a
   video ends, the rating prompt appears beside the player, never over it.

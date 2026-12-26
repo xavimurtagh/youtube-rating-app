@@ -19,7 +19,7 @@ The only way to raise either bucket is the **YouTube API Services audit and quot
 
 | Call | Where | Parts | Cost |
 | --- | --- | --- | --- |
-| `videos.list` | `pages/api/video-details.js` (watch, share and poll pages), `lib/videos.ts` `ensureVideo` (the first time a video is rated, saved, favourited or nominated), `pages/api/cron/refresh-videos.ts` (daily refresh) | `snippet`, `contentDetails`, `status` | 1 unit per 50 ids |
+| `videos.list` | `pages/api/video-details.js` (watch, share and poll pages), `lib/videos.ts` `ensureVideo` (the first time a video is rated, saved, favourited or nominated), `pages/api/cron/refresh-videos.ts` (daily refresh), `lib/starterStore.ts` (stocking the starter shelf: two calls, once) | `snippet`, `contentDetails`, `status` | 1 unit per 50 ids |
 | `search.list` | `pages/api/youtube/search.ts` | `snippet` | 1 search call |
 
 We never request `statistics`, never use OAuth scopes for YouTube, and never read anyone's YouTube account. Sign-in is Google with `openid email profile` only.
@@ -36,7 +36,8 @@ We never request `statistics`, never use OAuth scopes for YouTube, and never rea
   - one batched call per page view, and only for signed-in members (visitors get what we hold);
   - limited to 60 per minute per member or IP;
   - every `videos.list` call made for a member (a page view, or the first rating, save, favourite or nomination of a video we don't hold) spends one of their daily lookups: 400 per member and 8,000 site-wide by default (`YOUTUBE_LOOKUPS_PER_MEMBER`, `YOUTUBE_LOOKUPS_DAILY`), counted atomically in `UsageCounter`;
-  - Takeout imports are parsed in the browser and make no API calls.
+  - Takeout imports are parsed in the browser and make no API calls;
+  - the starter shelf (`lib/starters.ts`) is a fixed list of ids, looked up 50 at a time and only when we don't hold them, at most six calls a day whoever asks. Visitors can see it, but can't make us look up anything else.
 
 ## Compliance map
 
@@ -47,7 +48,7 @@ We never request `statistics`, never use OAuth scopes for YouTube, and never rea
 | Link to the YouTube Terms of Service; users agree to be bound by them | `/terms`, plus the consent line under every sign-in button (`Consent` in `components/Layout.js`) |
 | Privacy policy: shown prominently, says we use YouTube API Services, links to the Google Privacy Policy, explains collection, sharing, cookies and contact | `/privacy`, linked in the footer of every page |
 | Users agree to the privacy policy before use | Consent line under the sign-in buttons |
-| Stored API data is refreshed or deleted within 30 days | Daily cron `pages/api/cron/refresh-videos.ts` (refreshes after 25 days, strips data from removed videos, deletes videos nothing refers to any more); each watch-page lookup also counts as a refresh; search cache kept for 1 day. Saved lists, moods, poll entries, nominations, poll results, members' fives (`TopPick`, which also keeps a creator's channel id) lists (`ListItem`) and suggestions (`Pick`) store only ids: titles, channel names, lengths and dates are always read from the refreshed `Video` table, and the daily job won't delete a video a five or a list still holds (a suggestion alone doesn't keep one) |
+| Stored API data is refreshed or deleted within 30 days | Daily cron `pages/api/cron/refresh-videos.ts` (refreshes after 25 days, strips data from removed videos, deletes videos nothing refers to any more); each watch-page lookup also counts as a refresh; search cache kept for 1 day. Saved lists, moods, poll entries, nominations, poll results, members' fives (`TopPick`, which also keeps a creator's channel id) lists (`ListItem`) and suggestions (`Pick`) store only ids: titles, channel names, lengths and dates are always read from the refreshed `Video` table, and the daily job won't delete a video a five or a list still holds (a suggestion alone doesn't keep one). The starter shelf's videos are kept and refreshed for as long as they're on it |
 | No derived metrics from API data | No views or likes are fetched, stored or shown. All scores come from members' 1–10 ratings and are labelled "from N ratings here". Poll results rank members' counted ratings only, and say so. Length and publish date are used only to filter (Saved's length filter, the poll's eligibility), never to score |
 | Our own metrics are disclosed as ours | `/how-it-works` and `/terms`: "Every score … comes from members' ratings" |
 | Embedded player: at least 200×200, unmodified, no overlays, Referer sent | `components/Player.js` (IFrame API, full-width 16:9, privacy-enhanced host, no overlays); `Referrer-Policy: strict-origin-when-cross-origin` in `vercel.json` |

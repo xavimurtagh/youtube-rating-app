@@ -71,7 +71,12 @@ describe('the 2026 poll', () => {
 
 describe('qualifiesAt', () => {
   const close = '2027-02-01T00:00:00Z'
-  it('needs an account a week old at the moment', () => {
+  it('counts nominations from anyone who joined before they closed', () => {
+    const opens = '2027-01-04T00:00:00Z'
+    expect(qualifiesAt({ createdAt: '2027-01-03T23:59:00Z', ratingCount: 0 }, opens, POLL_RULES.minAccountDaysToNominate)).toBe(true)
+  })
+
+  it('needs an account a week old to vote', () => {
     expect(qualifiesAt({ createdAt: '2027-01-25T00:00:00Z', ratingCount: 1 }, close)).toBe(true)
     expect(qualifiesAt({ createdAt: '2027-01-25T00:00:01Z', ratingCount: 1 }, close)).toBe(false)
   })

@@ -45,6 +45,11 @@ export default function Privacy() {
             those videos, that rating is saved to your account like any other.
           </li>
           <li>
+            <strong>Before you sign in:</strong> if you rate a few videos on the front page, those ratings stay in your
+            browser. Sign in within a week and they’re saved to your account; otherwise they’re forgotten. If you move
+            from an app’s built-in browser to your own, they travel in the part of the link that is never sent to us.
+          </li>
+          <li>
             <strong>Basic logs and limits:</strong> our hosting provider keeps short-lived server logs, such as IP
             addresses, to run the service and prevent abuse. To stop anyone flooding the site we also keep
             short-lived counters (for example, how many requests came from one address in the last minute); the
@@ -129,7 +134,7 @@ export default function Privacy() {
         <h2 className="h3">Cookies and storage</h2>
         <p>
           We use a few essential cookies to keep you signed in, and none for advertising or tracking. Your browser’s
-          storage keeps your theme, any history you imported, a cache of video details so pages load faster, and
+          storage keeps your theme, any history you imported, which of our starter videos you said you hadn’t seen, a cache of video details so pages load faster, and
           when you last visited, so Today can say what friends rated while you were away. None of it leaves your
           browser.
         </p>

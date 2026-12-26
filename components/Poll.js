@@ -98,11 +98,11 @@ export function StandingNote({ poll, standing, signedIn }) {
   }
   if (!standing || standing.counts) return null;
   const what = poll.phase === 'nominations' ? 'nominations' : 'votes';
-  if (standing.tooNew) {
+  if (standing.tooNew && poll.phase === 'voting') {
     return (
       <p className="poll-note">
-        Your {what} are saved, but accounts made in the last week of {poll.phase === 'nominations' ? 'nominations' : 'voting'} don’t
-        count towards the poll. It stops anyone flooding it with new accounts at the end.
+        Your {what} are saved, but accounts made in the last week of voting don’t count towards the
+        poll. It stops anyone flooding it with new accounts at the end.
       </p>
     );
   }

@@ -14,8 +14,8 @@ import {
 } from '../../lib/recommend'
 import { pickDay } from '../../lib/picks'
 import { answeredIds, picksForDay } from '../../lib/pickStore'
+import { UNLOCK, housePicks } from '../../lib/starters'
 
-const MIN_RATINGS_REQUIRED = 10
 const POPULARITY_SCAN_LIMIT = 2000 // cap the fallback scan for large datasets
 
 /**
@@ -50,9 +50,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       take: 1000,
     })
 
-    if (myRatings.length < MIN_RATINGS_REQUIRED) {
+    if (myRatings.length < UNLOCK) {
       return res.status(400).json({
-        error: `Need at least ${MIN_RATINGS_REQUIRED} ratings (you have ${myRatings.length})`,
+        error: `Need at least ${UNLOCK} ratings (you have ${myRatings.length})`,
         userRatingCount: myRatings.length,
       })
     }
@@ -134,6 +134,21 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }))
       const fallback = scoreFallback(myRatings, popLite, [...exclude])
       recommendations = mergeRecommendations(recommendations, fallback, D.maxRecommendations)
+    }
+
+    // 3) Too few members' ratings to go round: hand-picked videos, after the
+    //    rest, each saying that's what it is.
+    if (recommendations.length < D.maxRecommendations) {
+      const wanted = housePicks(myRatings, exclude)
+      const held = await prisma.video.findMany({ where: { id: { in: wanted.map(w => w.id) }, available: true } })
+      const videos = new Map(held.map(v => [v.id, v]))
+      const house = wanted.flatMap(({ id, liked }): Recommendation[] => {
+        const video = videos.get(id)
+        return video
+          ? [{ video, matchScore: 0, avgRating: 0, recommenderCount: 0, source: 'house', reason: 'Chosen by hand', because: { kind: 'house', liked } }]
+          : []
+      })
+      recommendations = mergeRecommendations(recommendations, house, D.maxRecommendations)
     }
 
     const byId = new Map(recommendations.map(r => [r.video.id, r]))
