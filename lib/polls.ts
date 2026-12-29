@@ -41,9 +41,9 @@ export interface PollConfig {
 }
 
 // Times are midnight UTC, which is midnight in the UK in winter. The 2026 poll
-// was lengthened before launch (Dec 2026) to give outreach time to work:
-// nominations through the holidays, a month to watch and vote, results in
-// early February.
+// was lengthened twice (Dec 2026) while members were still few: nominations to
+// the end of January, February to watch and vote, results in early March.
+// Don't move votingAt once it has passed: the ballot freezes then.
 export const POLLS: PollConfig[] = [
   {
     slug: '2026',
@@ -51,9 +51,9 @@ export const POLLS: PollConfig[] = [
     year: 2026,
     announceAt: '2026-11-15T00:00:00Z',
     opensAt: '2026-12-01T00:00:00Z',
-    votingAt: '2027-01-04T00:00:00Z',
-    closesAt: '2027-02-01T00:00:00Z',
-    publishedAt: '2027-02-08T12:00:00Z',
+    votingAt: '2027-02-01T00:00:00Z',
+    closesAt: '2027-03-01T00:00:00Z',
+    publishedAt: '2027-03-08T12:00:00Z',
     eligibleFrom: '2026-01-01T00:00:00Z',
     eligibleUntil: '2027-01-01T00:00:00Z',
     // Order matters: a video nominated equally in two categories goes to the

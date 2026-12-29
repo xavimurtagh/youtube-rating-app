@@ -6,10 +6,10 @@ describe('pollCalendar', () => {
   const ics = pollCalendar(POLLS[0], { name: 'The Matinee Poll', origin: 'https://example.com', now: Date.UTC(2026, 11, 1) })
 
   it('holds the four dates people want reminding of', () => {
-    expect(ics).toContain('DTSTART;VALUE=DATE:20270103') // last day to nominate
-    expect(ics).toContain('DTSTART;VALUE=DATE:20270104') // voting opens
-    expect(ics).toContain('DTSTART;VALUE=DATE:20270131') // last day to vote
-    expect(ics).toContain('DTSTART:20270208T120000Z') // results at noon
+    expect(ics).toContain('DTSTART;VALUE=DATE:20270131') // last day to nominate
+    expect(ics).toContain('DTSTART;VALUE=DATE:20270201') // voting opens
+    expect(ics).toContain('DTSTART;VALUE=DATE:20270228') // last day to vote
+    expect(ics).toContain('DTSTART:20270308T120000Z') // results at noon
     expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(4)
   })
 
