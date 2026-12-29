@@ -4,6 +4,7 @@ import { useSession } from 'next-auth/react';
 import Landing from '../components/Landing';
 import Today from '../components/Today';
 import { Loading } from '../components/Layout';
+import { lookFrom } from '../lib/room';
 import { siteOrigin } from '../lib/site';
 import { starterVideos } from '../lib/starterStore';
 import { authOptions } from './api/auth/[...nextauth]';
@@ -37,6 +38,9 @@ export async function getServerSideProps({ req, res }) {
   } catch (error) {
     console.error('Home session error:', error);
   }
+  // Visitors meet the room; members see the plain page until they choose, or
+  // have rated something in the room before signing in.
+  if ('session' in props) props.look = lookFrom(req.headers.cookie) || (props.session ? 'plain' : 'room');
   if (!props.session) {
     // The shelf on the front page. A slow database never holds the page up:
     // the browser asks for the shelf itself if it isn't here.

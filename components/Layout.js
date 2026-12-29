@@ -6,6 +6,7 @@ import { useTheme } from 'next-themes';
 import Avatar from './Avatar';
 import { useSignIn } from './Human';
 import { useLibrary } from '../contexts/LibraryContext';
+import { useLook } from '../contexts/LookContext';
 import { BRAND } from '../lib/brand';
 import { currentPoll } from '../lib/polls';
 
@@ -39,6 +40,24 @@ export function LightsToggle() {
   );
 }
 
+/** Room or plain, on the pages that come in both. */
+function LookSwitch() {
+  const { look, setLook } = useLook();
+  if (!look) return null;
+  return (
+    <div className="looks" role="group" aria-label="How it looks">
+      {[
+        ['room', 'Room'],
+        ['plain', 'Plain'],
+      ].map(([key, label]) => (
+        <button key={key} type="button" aria-pressed={look === key} onClick={() => setLook(key)}>
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** The poll, while there is one, joins the masthead (decided after hydration: it depends on the date). */
 function usePollNav() {
   const [poll, setPoll] = useState(null);
@@ -54,6 +73,7 @@ export default function Layout({ children }) {
   const router = useRouter();
   const signIn = useSignIn();
   const lib = useLibrary();
+  const { look } = useLook();
   const poll = usePollNav();
   const items = poll ? [...NAV.slice(0, 5), poll, ...NAV.slice(5)] : NAV;
 
@@ -65,7 +85,7 @@ export default function Layout({ children }) {
 
   return (
     <>
-      <header className="masthead">
+      <header className={`masthead${look === 'room' ? ' masthead--room' : ''}`}>
         <div className="page masthead__inner">
           <Link href="/" className="wordmark" aria-label={`${BRAND.name}, today's programme`}>
             {BRAND.name}
@@ -82,7 +102,8 @@ export default function Layout({ children }) {
           )}
 
           <div className="masthead__end">
-            <LightsToggle />
+            <LookSwitch />
+            {look !== 'room' && <LightsToggle />}
             {status === 'authenticated' && (
               <Link href="/profile/me" aria-label="Your profile">
                 <Avatar name={session.user?.name} src={session.user?.image} />

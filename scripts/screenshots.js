@@ -537,9 +537,11 @@ async function wire(context, { yearEmpty = false, fullMine = false, signedIn = t
   });
 }
 
-async function prime(context, { theme = 'light', history = false, why = false, away = false }) {
+async function prime(context, { look = 'plain', theme = 'light', history = false, why = false, away = false }) {
   const programme = why ? { kurosawa001: { ...video('kurosawa001'), why: 'Sam Okafor, your 82% taste match, gave it a 9. Two others like you rated it highly too.' } } : null;
   const lastVisit = away ? Date.now() - 3 * 864e5 : null;
+  // The front page and Today come in two looks; most scenarios are of the plain one.
+  await context.addCookies([{ name: 'matinee_look', value: look, url: BASE }]);
   await context.addInitScript(({ theme, history, programme, lastVisit }) => {
     try {
       if (lastVisit && !sessionStorage.getItem('primed-visit')) {
@@ -642,6 +644,17 @@ const SCENARIOS = {
   'today-return': { path: '/', theme: 'light', history: true, away: true, fiveEmpty: true, wait: '.since' },
   'today-cold-five': { path: '/', theme: 'light', history: false, ratedCount: 2, locked: true, shelfEmpty: true, wait: '.doors--three' },
   // The first five minutes: the shelf, before and after signing in.
+  'room': { path: '/', signedIn: false, look: 'room', wait: '.room__stage.is-ready' },
+  'room-mobile': { path: '/', signedIn: false, look: 'room', mobile: true, wait: '.room__stage.is-ready' },
+  'room-rated': { path: '/', signedIn: false, look: 'room', wait: '.room__stage.is-ready', act: async (page) => { await rateRoom(page, [9, 7]); await page.click('[aria-label="Make it evening"]'); await page.waitForTimeout(4000); } },
+  'room-done': { path: '/', signedIn: false, look: 'room', wait: '.room__stage.is-ready', act: async (page) => { await rateRoom(page, [9, 0, 7, 10, 6, 8]); await page.waitForSelector('.room__ready'); } },
+  'room-done-mobile': { path: '/', signedIn: false, look: 'room', mobile: true, wait: '.room__stage.is-ready', act: async (page) => { await rateRoom(page, [9, 7, 10, 6, 8]); await page.waitForSelector('.room__ready'); await page.waitForTimeout(2000); } },
+  'room-maker': { path: '/', signedIn: false, look: 'room', wait: '.room__stage.is-ready', act: async (page) => { await page.click('text=Make it yours'); for (const label of ['The city', 'Dog', 'Camera']) await page.click(`.maker__chip:text-is("${label}")`); await page.click('.maker__swatch[aria-label="Sage"]'); await page.waitForTimeout(1500); } },
+  'room-film': { path: '/', signedIn: false, look: 'room', wait: '.room__stage.is-ready', act: async (page) => { await page.click('text=Watch it'); await page.waitForSelector('.film__screen > div'); } },
+  'room-tiktok': { path: '/', signedIn: false, look: 'room', mobile: true, agent: 'Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 Chrome/130 Mobile Safari/537.36 musical_ly BytedanceWebview', wait: '.room__stage.is-ready', act: async (page) => { await rateRoom(page, [9]); await page.click('.room__join .room-btn'); await page.waitForSelector('.way-out'); } },
+  'room-today': { path: '/', signedIn: true, look: 'room', wait: '.room__stage.is-ready' },
+  'room-today-mobile': { path: '/', signedIn: true, look: 'room', mobile: true, wait: '.room__stage.is-ready' },
+  'room-today-new': { path: '/', signedIn: true, look: 'room', locked: true, ratedCount: 2, wait: '.room__stage.is-ready' },
   'landing-shelf': { path: '/', signedIn: false, theme: 'light', wait: '.shelf', act: async (page) => { await rateShelf(page, [9, 0, 7]); } },
   'landing-shelf-dark-mobile': { path: '/', signedIn: false, theme: 'dark', mobile: true, wait: '.shelf', act: async (page) => { await rateShelf(page, [9, 7]); } },
   'landing-done': { path: '/', signedIn: false, theme: 'light', wait: '.shelf', act: async (page) => { await rateShelf(page, [9, 7, 10, 6, 8]); await page.waitForSelector('.example--done'); } },
@@ -719,8 +732,19 @@ async function rateShelf(page, scores) {
     await page.waitForFunction((t) => (document.querySelector('.shelf__title') || {}).textContent !== t, was, { timeout: 5000 });
   }
 }
+
+/** The same in the room. */
+async function rateRoom(page, scores) {
+  const title = () => page.textContent('.room__now h2');
+  for (const n of scores) {
+    const was = await title();
+    if (n) await page.click(`.room .keys__key:nth-child(${n})`);
+    else await page.click('text=Haven’t seen it');
+    await page.waitForFunction((t) => { const now = document.querySelector('.room__now h2').textContent; return now !== t && !now.startsWith('You gave'); }, was, { timeout: 8000 });
+  }
+}
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] }); // The room is painted with WebGL.
   for (const [name, sc] of Object.entries(SCENARIOS)) {
     if (!WANT.includes('all') && !WANT.includes(name)) continue;
     const opts = sc.mobile ? { ...devices[process.env.SHOTS_DEVICE || 'iPhone 13'], ...(sc.agent ? { userAgent: sc.agent } : {}) } : { viewport: { width: 1440, height: 900 }, deviceScaleFactor: DSF };

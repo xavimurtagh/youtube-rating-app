@@ -151,7 +151,7 @@ export function packTrial(ratings: TrialRating[]): string {
 }
 
 export function unpackTrial(hash: string): TrialRating[] {
-  const m = /^#?kept=([\w.~-]+)$/.exec(hash || '')
+  const m = /(?:^#?|&)kept=([\w.~-]+)(?:&|$)/.exec(hash || '')
   if (!m) return []
   return cleanTrial(
     m[1].split('~').map((part) => {

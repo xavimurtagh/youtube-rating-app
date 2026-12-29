@@ -26,11 +26,11 @@ export function Progress({ count, ready }) {
 }
 
 /**
- * Well-known videos, one at a time: a tap to rate one, a tap if you haven't
- * seen it. `ratings` is [{ videoId, score }] and `unseen` a list of ids; the
- * parent keeps both.
+ * Which starter is up, what was just rated, and Undo: shared by the shelf and
+ * the room (see RoomShelf). `ratings` is [{ videoId, score }] and `unseen` a
+ * list of ids; the parent keeps both. `box` goes on the element holding the scale.
  */
-export default function Shelf({ videos, ratings, unseen, onRate, onUnseen, onUndo, wide = false, children }) {
+export function useShelf({ videos, ratings, unseen, onRate, onUnseen, onUndo, beat = BEAT }) {
   const byId = useMemo(() => new Map(videos.map((v) => [v.id, v])), [videos]);
   const order = useMemo(
     () =>
@@ -71,7 +71,7 @@ export default function Shelf({ videos, ratings, unseen, onRate, onUnseen, onUnd
     setLast({ video: current, score });
     setBack(null);
     onRate(current, score);
-    timer.current = setTimeout(() => setHeld(null), BEAT);
+    timer.current = setTimeout(() => setHeld(null), beat);
   };
 
   const skip = () => {
@@ -89,6 +89,13 @@ export default function Shelf({ videos, ratings, unseen, onRate, onUnseen, onUnd
     onUndo(last.video, last.score);
     setLast(null);
   };
+
+  return { current, held, last, rate, skip, undo, box };
+}
+
+/** Well-known videos, one at a time: a tap to rate one, a tap if you haven't seen it. */
+export default function Shelf({ wide = false, children, ...shelf }) {
+  const { current, held, last, rate, skip, undo, box } = useShelf(shelf);
 
   return (
     <div className={`shelf${wide ? ' shelf--wide' : ''}`} ref={box}>

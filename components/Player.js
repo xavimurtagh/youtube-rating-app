@@ -29,9 +29,9 @@ function loadYouTubeApi() {
  * YouTube's official embedded player (privacy-enhanced domain), unmodified:
  * its controls, captions and ads all stay as YouTube serves them. We only
  * listen for the end of the video, so we can ask how it was — beside the
- * player, never on top of it.
+ * player, never on top of it. `start` is for when someone has just pressed play.
  */
-export default function Player({ id, title, onEnded }) {
+export default function Player({ id, title, onEnded, start = false }) {
   const wrapRef = useRef(null);
   const endedRef = useRef(onEnded);
   const [fallback, setFallback] = useState(false);
@@ -51,7 +51,7 @@ export default function Player({ id, title, onEnded }) {
         player = new YT.Player(host, {
           videoId: id,
           host: 'https://www.youtube-nocookie.com',
-          playerVars: { playsinline: 1, rel: 0, origin: window.location.origin },
+          playerVars: { playsinline: 1, rel: 0, origin: window.location.origin, ...(start ? { autoplay: 1 } : {}) },
           events: {
             onStateChange: (e) => {
               if (e.data === YT.PlayerState.ENDED && endedRef.current) endedRef.current();
@@ -72,12 +72,12 @@ export default function Player({ id, title, onEnded }) {
       }
       if (wrap) wrap.innerHTML = '';
     };
-  }, [id]);
+  }, [id, start]);
 
   if (fallback) {
     return (
       <iframe
-        src={`https://www.youtube-nocookie.com/embed/${id}?playsinline=1&rel=0`}
+        src={`https://www.youtube-nocookie.com/embed/${id}?playsinline=1&rel=0${start ? '&autoplay=1' : ''}`}
         title={title || 'YouTube video player'}
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
         referrerPolicy="strict-origin-when-cross-origin"

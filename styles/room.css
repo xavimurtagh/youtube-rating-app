@@ -1,0 +1,964 @@
+/* ==========================================================================
+   Your room
+   --------------------------------------------------------------------------
+   The other way to see the front page and Today: a rendered room with a live
+   sky, instead of the programme. It has its own two faces (Caprasimo for
+   titles and keys, Gochi Hand for anything handwritten) and its own warm
+   colours, which don't change with the theme: evening comes from the sun in
+   the window. Everything here lives under .room, .film or .postcard, apart
+   from the masthead while it sits over the room. See docs/DESIGN.md.
+   ========================================================================== */
+
+.room,
+.film,
+.postcard,
+.masthead--room {
+  --room-fat: Caprasimo, Georgia, serif;
+  --room-hand: 'Gochi Hand', cursive;
+  --room-deep: #2a100d;
+  --room-dock: rgba(36, 15, 12, 0.87);
+  --room-ink: #fbeed3;
+  --room-key: #ffe9cf;
+  --room-key-ink: #3a1c14;
+  --room-hot: #c94f1b;
+  --room-glow: #ffd76a;
+  --room-paper: #fffaf0;
+  --room-paper-ink: #2a1a14;
+}
+
+.room :focus-visible,
+.film :focus-visible,
+.postcard :focus-visible,
+.masthead--room :focus-visible {
+  outline: 3px solid var(--room-glow);
+  outline-offset: 3px;
+}
+
+.maker :focus-visible {
+  outline-color: var(--room-key-ink);
+}
+
+/* ---------- The masthead, over it ---------------------------------------- */
+
+.looks {
+  display: flex;
+  gap: 2px;
+}
+
+.looks button {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  background: none;
+  font: inherit;
+  font-size: 0.86rem;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.looks button:hover {
+  color: var(--ink);
+}
+
+.looks button[aria-pressed='true'] {
+  color: var(--ink);
+  border-bottom-color: var(--accent);
+}
+
+.masthead--room {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: none;
+  border-bottom: 0;
+  color: var(--room-ink);
+}
+
+.masthead--room .masthead__inner {
+  max-width: none;
+  padding-inline: max(4vw, 20px, env(safe-area-inset-left, 0px)) max(4vw, 20px, env(safe-area-inset-right, 0px));
+}
+
+.masthead--room .wordmark {
+  font: 400 1.55rem/1 var(--room-fat);
+  letter-spacing: 0;
+}
+
+.masthead--room .nav a,
+.masthead--room .looks button {
+  color: var(--room-ink);
+}
+
+.masthead--room .nav {
+  text-shadow: 0 1px 8px rgba(30, 8, 6, 0.8);
+}
+
+.masthead--room .nav a[aria-current='page']::after {
+  background: var(--room-glow);
+}
+
+.masthead--room .looks {
+  padding: 3px;
+  border-radius: 22px;
+  background: var(--room-dock);
+}
+
+.masthead--room .looks button {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 18px;
+  font-weight: 600;
+}
+
+.masthead--room .looks button[aria-pressed='true'] {
+  background: var(--room-key);
+  color: var(--room-key-ink);
+}
+
+.masthead--room .btn {
+  height: 42px;
+  border: 0;
+  border-radius: 21px;
+  background: var(--room-dock);
+  color: var(--room-ink);
+  font-weight: 600;
+}
+
+.masthead--room .btn:hover {
+  background: var(--room-hot);
+}
+
+/* ---------- The room ----------------------------------------------------- */
+
+.room {
+  position: relative;
+  height: 100vh;
+  height: 100svh;
+  min-height: 620px;
+  max-height: 1100px;
+  overflow: hidden;
+  background: var(--room-deep);
+  color: var(--room-ink);
+}
+
+.room__stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--room-deep) url('/room/still.webp') 60% 42% / cover no-repeat;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.room__paint,
+.room__over {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+
+.is-ready .room__paint,
+.is-ready .room__over {
+  opacity: 1;
+}
+
+.room__over {
+  pointer-events: none;
+}
+
+.room__picture {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: none;
+  width: 640px;
+  height: 360px;
+  object-fit: cover;
+  transform-origin: 0 0;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.room__picture[data-shown] {
+  opacity: 1;
+  transition: opacity 0.35s;
+}
+
+.room__side {
+  position: absolute;
+  z-index: 2;
+  left: max(4vw, 20px, env(safe-area-inset-left, 0px));
+  top: calc(64px + 3vh);
+  width: min(22.5vw, 420px);
+  display: grid;
+  gap: 18px;
+  pointer-events: none;
+}
+
+.room__side button,
+.room__side a {
+  pointer-events: auto;
+}
+
+.room__copy {
+  text-shadow: 0 2px 14px rgba(40, 10, 6, 0.55);
+}
+
+.room__copy h1 {
+  margin: 0;
+  font: 400 clamp(1.8rem, 2.7vw, 3.1rem) / 1.02 var(--room-fat);
+  letter-spacing: 0;
+}
+
+.room__copy p {
+  margin: 12px 0 0;
+  font-family: var(--sans);
+  font-style: normal;
+  color: inherit;
+  font-size: clamp(1rem, 1.2vw, 1.15rem);
+  line-height: 1.45;
+  max-width: 17.5em;
+  text-wrap: pretty;
+}
+
+.room__join {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+
+.room .fineprint {
+  margin: 0;
+  max-width: 21em;
+  font-size: 0.8125rem;
+  color: var(--room-ink);
+  text-shadow: 0 1px 8px rgba(40, 10, 6, 0.7);
+}
+
+.room .fineprint a {
+  color: inherit;
+}
+
+.room__pair {
+  display: inline-flex;
+  gap: inherit;
+}
+
+.room__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.room-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 23px;
+  background: var(--room-hot);
+  color: #fff;
+  font: 600 1rem/1 var(--sans);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.room-btn:hover {
+  background: #a93d10;
+}
+
+.room-btn--dark {
+  min-height: 44px;
+  padding: 0 17px;
+  background: var(--room-dock);
+  color: var(--room-ink);
+  font-size: 0.95rem;
+}
+
+.room-btn--dark:hover {
+  background: var(--room-hot);
+}
+
+.room-btn--round {
+  width: 44px;
+  padding: 0;
+}
+
+.room-link {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+/* For the keyboard: with a mouse or a finger, you just stroke it. */
+.room__pet:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* ---------- The dock ----------------------------------------------------- */
+
+.room__dock {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  width: min(1080px, 92vw);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 32px;
+  align-items: center;
+  padding: 14px 22px;
+  border-radius: 22px;
+  background: var(--room-dock);
+}
+
+.room__now {
+  grid-row: 1 / 3;
+  min-width: 0;
+}
+
+.room__now h2 {
+  margin: 0;
+  font: 400 1.6rem/1.08 var(--room-hand);
+  letter-spacing: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.room__now p {
+  margin: 4px 0 0;
+  font-size: 0.92rem;
+  line-height: 1.4;
+}
+
+.room__now a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.keys {
+  display: grid;
+  grid-template-columns: repeat(10, 50px);
+  gap: 6px;
+}
+
+.keys__key {
+  height: 50px;
+  padding: 0;
+  border: 0;
+  border-bottom: 4px solid #d9b890;
+  border-radius: 14px;
+  background: var(--room-key);
+  color: var(--room-key-ink);
+  font: 400 1.3rem/1 var(--room-fat);
+  cursor: pointer;
+  transition: transform 0.12s, background 0.12s;
+}
+
+.keys__key:hover,
+.keys__key[data-on] {
+  background: var(--room-hot);
+  border-bottom-color: #8f330d;
+  color: #fff;
+}
+
+.keys__key:active,
+.keys__key[data-on] {
+  transform: translateY(3px) scale(0.96);
+}
+
+.room__actions {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px 22px;
+  font-size: 0.95rem;
+}
+
+.room__actions button,
+.room__actions .save {
+  min-height: 34px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: currentColor;
+  text-underline-offset: 4px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.room__actions button:hover,
+.room__actions .save:hover {
+  color: var(--room-glow);
+}
+
+.room__ready {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 32px;
+  align-items: center;
+}
+
+.room__ready .room__now {
+  grid-row: auto;
+}
+
+.room__ready-actions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.room__ready .fineprint {
+  grid-column: 1 / -1;
+  max-width: none;
+  text-shadow: none;
+}
+
+.room-after {
+  padding: var(--s-8) 0 var(--s-7);
+}
+
+/* ---------- Make it yours ------------------------------------------------ */
+
+.maker {
+  position: absolute;
+  z-index: 40;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 370px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 22px 24px 24px;
+  background: var(--room-paper);
+  color: var(--room-paper-ink);
+}
+
+.maker h2 {
+  margin: 0 0 14px;
+  font: 400 1.9rem/1 var(--room-fat);
+  letter-spacing: 0;
+  outline: 0;
+}
+
+.maker label,
+.maker legend {
+  padding: 0;
+  font-weight: 700;
+}
+
+.maker input {
+  display: block;
+  width: 100%;
+  height: 46px;
+  margin-top: 6px;
+  padding: 0 14px;
+  border: 2px solid rgba(42, 26, 20, 0.25);
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  font: 400 1rem var(--sans);
+}
+
+.maker input::placeholder {
+  color: rgba(42, 26, 20, 0.6);
+}
+
+.maker fieldset {
+  margin: 18px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.maker__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 7px;
+}
+
+.maker__chip {
+  min-height: 42px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 21px;
+  background: rgba(42, 26, 20, 0.08);
+  color: inherit;
+  font: 500 0.95rem var(--sans);
+  cursor: pointer;
+}
+
+.maker__chip:hover {
+  background: rgba(42, 26, 20, 0.16);
+}
+
+.maker__chip[aria-pressed='true'] {
+  background: var(--room-paper-ink);
+  color: var(--room-paper);
+}
+
+.maker__swatches {
+  flex-wrap: nowrap;
+}
+
+.maker__swatch {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 42px;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 1px solid rgba(42, 26, 20, 0.2);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.maker__swatch[aria-pressed='true'] {
+  outline: 3px solid var(--room-paper-ink);
+  outline-offset: 2px;
+}
+
+.maker .room-btn {
+  width: 100%;
+  margin-top: 22px;
+}
+
+@media (min-width: 1101px) and (min-aspect-ratio: 11/8) {
+  .is-making .room__stage {
+    right: 370px;
+  }
+
+  .is-making .room__side,
+  .is-making .room__dock {
+    display: none;
+  }
+}
+
+/* ---------- Pressing play ------------------------------------------------ */
+
+.room__side,
+.room__dock {
+  transition: opacity 0.3s;
+}
+
+.is-watching .room__copy,
+.is-watching .room__join,
+.is-watching .room__tools,
+.is-watching .room__dock {
+  opacity: 0;
+}
+
+.film,
+.postcard {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--room-ink);
+  overflow: hidden;
+}
+
+.film::backdrop {
+  background: none;
+}
+
+.film__shade {
+  position: absolute;
+  inset: 0;
+  background: #0b0608;
+  opacity: 0;
+}
+
+.film__inner {
+  position: relative;
+  height: 100%;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  padding: 24px max(24px, env(safe-area-inset-left, 0px));
+}
+
+.film__screen {
+  position: relative;
+  flex: none;
+  width: min(100%, 1180px, calc((100svh - 190px) * 16 / 9));
+  aspect-ratio: 16 / 9;
+  min-height: 200px;
+  background: center / cover no-repeat;
+}
+
+.film__screen > div,
+.film__screen iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.film__under {
+  flex: none;
+  width: min(100%, 1180px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 8px 28px;
+  align-items: center;
+  opacity: var(--open, 0);
+}
+
+.film__name {
+  margin: 0;
+  display: grid;
+  gap: 2px;
+  font-size: 0.92rem;
+}
+
+.film__name strong {
+  font: 400 1.5rem/1.1 var(--room-hand);
+}
+
+.film__links {
+  margin: 0;
+  display: grid;
+  justify-items: start;
+}
+
+.film__links button,
+.film__links a {
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.95rem;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.film__picture {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: none;
+  width: 640px;
+  height: 360px;
+  object-fit: cover;
+  transform-origin: 0 0;
+  will-change: transform;
+  pointer-events: none;
+}
+
+/* ---------- The postcard ------------------------------------------------- */
+
+.postcard::backdrop {
+  background: #160d10;
+}
+
+.postcard__inner {
+  min-height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 48px;
+  padding: 24px;
+}
+
+.postcard {
+  overflow: auto;
+}
+
+.postcard__card {
+  margin: 0;
+  display: grid;
+  place-items: center;
+}
+
+.postcard__card img {
+  display: block;
+  width: auto;
+  height: min(88svh, 860px);
+  transform: rotate(-1.6deg);
+}
+
+.postcard__text {
+  max-width: 280px;
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+
+.postcard__text h2 {
+  margin: 0;
+  font: 400 2.4rem/1.05 var(--room-fat);
+  letter-spacing: 0;
+}
+
+.postcard__text p {
+  margin: 0 0 6px;
+}
+
+/* ---------- Smaller screens ----------------------------------------------
+   Phones, tablets and anything nearly square: the room on top, the dock under
+   it, then sign-in and the tools. */
+
+@media (max-width: 1100px), (max-aspect-ratio: 11/8) {
+  .room__dock,
+  .room__ready,
+  .film__under {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .room__now {
+    grid-row: auto;
+  }
+
+  .room__actions {
+    grid-column: 1;
+    justify-content: space-between;
+  }
+
+  .keys {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+  }
+
+  .film__links {
+    display: flex;
+    gap: 24px;
+  }
+
+  .film__screen {
+    width: min(100%, calc((100svh - 260px) * 16 / 9));
+  }
+}
+
+@media (max-width: 1100px), (max-aspect-ratio: 11/8) {
+  .room {
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    display: grid;
+  }
+
+  .room__stage {
+    position: relative;
+    inset: auto;
+    grid-area: 1 / 1;
+    height: max(300px, min(78vw + 80px, calc(100svh - 330px)));
+    background-position: 53% 50%;
+  }
+
+  .room__side {
+    display: contents;
+  }
+
+  .room__copy {
+    z-index: 2;
+    grid-area: 1 / 1;
+    align-self: end;
+    padding: 0 20px 12px;
+    text-align: center;
+    pointer-events: none;
+    text-shadow: 0 1px 12px rgba(0, 0, 0, 0.8), 0 0 4px rgba(0, 0, 0, 0.6);
+  }
+
+  .room__copy h1 {
+    font-size: clamp(1.65rem, 4vw, 2.5rem);
+    text-wrap: balance;
+  }
+
+  .room__copy p {
+    margin: 4px auto 0;
+    font-size: clamp(0.92rem, 2vw, 1.1rem);
+    line-height: 1.3;
+    max-width: none;
+  }
+
+  .room__dock {
+    grid-area: 2 / 1;
+    position: static;
+    transform: none;
+    width: auto;
+    padding: 14px max(20px, calc(50% - 340px)) 10px;
+    border-radius: 0;
+    background: var(--room-deep);
+  }
+
+  /* Room for two lines, so the keys stay put from one video to the next. */
+  .room__now {
+    min-height: 5.2rem;
+  }
+
+  .room__ready .room__now {
+    min-height: 0;
+  }
+
+  .room__join {
+    grid-area: 3 / 1;
+    justify-items: center;
+    text-align: center;
+    padding: 8px 20px 4px;
+  }
+
+  .room__join .room-btn {
+    width: min(100%, 380px);
+  }
+
+  .room .fineprint {
+    max-width: 34em;
+  }
+
+  .room__tools {
+    grid-area: 4 / 1;
+    justify-content: center;
+    padding: 12px 20px 22px;
+  }
+
+  .room-btn--dark {
+    background: rgba(255, 255, 255, 0.13);
+  }
+
+  .maker {
+    position: fixed;
+    left: 0;
+    top: auto;
+    width: auto;
+    max-width: 640px;
+    margin-inline: auto;
+    height: 54svh;
+    padding: 18px 20px calc(20px + env(safe-area-inset-bottom, 0px));
+    border-radius: 20px 20px 0 0;
+  }
+
+  .maker h2 {
+    font-size: 1.5rem;
+    margin-bottom: 8px;
+  }
+
+  .is-making .room__copy {
+    display: none;
+  }
+
+  .film__inner {
+    padding: 16px 0;
+  }
+
+  .film__under {
+    padding: 0 20px;
+  }
+
+  .postcard__inner {
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .postcard__card img {
+    height: min(66svh, 640px);
+  }
+
+  .postcard__text {
+    justify-items: center;
+    text-align: center;
+  }
+}
+
+@media (max-width: 560px) {
+  .keys {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .keys__key {
+    height: 46px;
+  }
+}
+
+@media (max-width: 640px) {
+  .masthead--room .masthead__inner,
+  .masthead:has(.looks) .masthead__inner {
+    column-gap: 12px;
+  }
+
+  .masthead--room .masthead__end,
+  .masthead:has(.looks) .masthead__end {
+    gap: 8px;
+  }
+
+  .masthead--room .looks button {
+    padding: 0 11px;
+  }
+}
+
+@media (max-width: 380px) {
+  .masthead--room .wordmark {
+    font-size: 1.25rem;
+  }
+
+  .masthead--room .btn {
+    padding: 0 11px;
+  }
+
+  .masthead--room .looks button {
+    padding: 0 9px;
+    font-size: 0.8rem;
+  }
+
+  .room__actions {
+    font-size: 0.88rem;
+    gap: 4px 12px;
+  }
+}
+
+@media (max-height: 700px) and (min-width: 1101px) {
+  .room__copy p {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .room *,
+  .film * {
+    transition: none;
+  }
+}
