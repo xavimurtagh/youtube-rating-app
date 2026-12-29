@@ -140,6 +140,21 @@ export function cleanTrial(raw: unknown): TrialRating[] {
   return [...out].map(([videoId, score]) => ({ videoId, score }))
 }
 
+/** Most ratings of other videos kept from friends' rooms before signing in. */
+export const OTHERS_MAX = 20
+
+/** The same, for videos that aren't starters. The server keeps only those it already holds. */
+export function cleanOthers(raw: unknown): TrialRating[] {
+  if (!Array.isArray(raw)) return []
+  const out = new Map<string, number>()
+  for (const r of raw.slice(-OTHERS_MAX)) {
+    const id = r && r.videoId
+    const score = r && r.score
+    if (typeof id === 'string' && /^[\w-]{11}$/.test(id) && !isStarter(id) && Number.isInteger(score) && score >= 1 && score <= 10) out.set(id, score)
+  }
+  return [...out].map(([videoId, score]) => ({ videoId, score }))
+}
+
 /**
  * Ratings carried in a link's fragment, for moving from an app's built-in
  * browser to the real one. The part after # never reaches a server.

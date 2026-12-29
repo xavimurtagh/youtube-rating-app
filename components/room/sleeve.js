@@ -123,7 +123,7 @@ export function designs(titles) {
   });
 }
 
-/** `design` is from `designs`. */
+/** `design` is from `designs`. Without a score, there's no badge. */
 export function drawSleeve(g, x, y, s, title, score, design) {
   const { h } = design;
   const [ground, pattern, ink] = INKS[design.ink];
@@ -147,15 +147,17 @@ export function drawSleeve(g, x, y, s, title, score, design) {
   const { size, set } = setTitle(g, title, { width: s * 0.86, max: 3, from: s * 0.145, to: s * 0.088, height: s * 0.325 });
   set.forEach((l, i) => g.fillText(l, s * 0.07, s * 0.665 + size * (0.72 + i * 1.04), s * 0.88));
 
-  g.fillStyle = ink;
-  g.beginPath();
-  g.arc(s * 0.88, s * 0.12, s * 0.085, 0, TAU);
-  g.fill();
-  g.fillStyle = ground;
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.font = `${s * 0.105}px ${FACE}`;
-  g.fillText(score, s * 0.88, s * 0.126);
+  if (score != null) {
+    g.fillStyle = ink;
+    g.beginPath();
+    g.arc(s * 0.88, s * 0.12, s * 0.085, 0, TAU);
+    g.fill();
+    g.fillStyle = ground;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = `${s * 0.105}px ${FACE}`;
+    g.fillText(score, s * 0.88, s * 0.126);
+  }
   g.restore();
 }
 

@@ -19,10 +19,11 @@ export default function RoomShelf({ copy, join, instead, failed = false, ...shel
   const { videos, ratings } = shelf;
   const { current, held, last, rate, skip, undo, box } = useShelf({ ...shelf, beat: BEAT });
 
-  const wall = useMemo(() => {
+  const rated = useMemo(() => {
     const titles = new Map(videos.map((v) => [v.id, v.title]));
-    return sleeves(ratings.filter((r) => titles.has(r.videoId)).map((r) => ({ id: r.videoId, title: titles.get(r.videoId), score: r.score })));
+    return ratings.filter((r) => titles.has(r.videoId)).map((r) => ({ id: r.videoId, title: titles.get(r.videoId), score: r.score }));
   }, [videos, ratings]);
+  const wall = useMemo(() => sleeves(rated), [rated]);
 
   const left = UNLOCK - ratings.length;
   const up = held && wall.some((s) => s.id === held.video.id);
@@ -57,6 +58,7 @@ export default function RoomShelf({ copy, join, instead, failed = false, ...shel
         join={join}
         video={current}
         wall={wall}
+        rated={rated}
         justRated={held ? held.video.id : null}
         score={held ? held.score : null}
         status={status}

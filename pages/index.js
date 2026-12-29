@@ -2,6 +2,7 @@ import Head from 'next/head';
 import { getServerSession } from 'next-auth/next';
 import { useSession } from 'next-auth/react';
 import Landing from '../components/Landing';
+import SocialMeta from '../components/SocialMeta';
 import Today from '../components/Today';
 import { Loading } from '../components/Layout';
 import { lookFrom } from '../lib/room';
@@ -14,10 +15,12 @@ export default function Home({ origin, starters }) {
   return (
     <>
       {origin && (
-        <Head>
-          <link rel="canonical" href={`${origin}/`} />
-          <meta property="og:url" content={`${origin}/`} key="og:url" />
-        </Head>
+        <>
+          <Head>
+            <link rel="canonical" href={`${origin}/`} />
+          </Head>
+          <SocialMeta url={`${origin}/`} image={`${origin}/preview.jpg`} alt="A room at sunset: a cat asleep by a laptop, and favourite videos on the wall as record sleeves" />
+        </>
       )}
       {status === 'loading' ? <Loading /> : status === 'authenticated' ? <Today /> : <Landing starters={starters || []} />}
     </>

@@ -25,6 +25,7 @@ A social rating site for YouTube videos. The working name is **Matinee**, set in
   - Scenarios can set a fake date (`clock`), so the poll can be shown in each phase. `SHOTS_FULL=1` captures phone scenarios full-length.
   - Look at the shots before calling UI work done.
   - The run warns `WIDER than the screen` when a page overflows: phones then open it zoomed in. Check narrow phones too: `SHOTS_DEVICE="Galaxy S8"` (360px) or `SHOTS_DEVICE="iPhone SE"` (320px).
+- **Link-preview pictures:** `node scripts/make-previews.js` (dev server running) paints `public/preview.jpg` and `public/preview-visit.jpg` with the room's engine.
 - **Icons:** `node scripts/make-icons.js <Letter>` regenerates every icon size and the favicon.
 - **Claude's cloud sandbox:** the Prisma engine download is blocked there.
   - Install with `npm ci --ignore-scripts`.
@@ -34,6 +35,7 @@ A social rating site for YouTube videos. The working name is **Matinee**, set in
 
 - `pages/`:
   - `index`: shows the landing page, or Today when signed in (decided on the server, so search engines get the real page). Both come in two looks, room and plain: `props.look`, from the `matinee_look` cookie; visitors start in the room, members in the plain look.
+  - `visit`: a friend's room, from the link they sent (`lib/visit.ts`): rate the same videos blind, then see the taste match. No account needed; the room is after the # and never reaches the server.
   - `watch/[id]`, `search`, `people`, `settings`, `how-it-works`, `privacy`, `terms`, `security`.
   - `saved`: watch later, with "Got 20 minutes?", the reel, and length and mood filters. `share`: the Android share target.
   - `five` (your five: choose, order, notes, and the card studio), `five/[id]` (someone's five, public profiles only).
@@ -60,7 +62,7 @@ A social rating site for YouTube videos. The working name is **Matinee**, set in
   - `Today`, `Landing`, `Legal`.
   - `Entry`: `FeatureEntry`, `CardEntry`, `RowEntry`, `FriendEntry`.
   - `Shelf` (well-known videos to rate, one at a time, on the front page and a newcomer's Today; `Progress`), `AppBrowser` (the way out of TikTok's and Instagram's built-in browsers, where Google refuses sign-in).
-  - `Room` (the room: laptop, dock, wall, tools), used by `RoomShelf` (the starter shelf in it, through `Shelf`'s `useShelf`) and Today's `RoomPicks`; `RoomFilm` (pressing play), `RoomKeys`, `RoomMaker`, `RoomCard` (the postcard).
+  - `Room` (the room: laptop, dock, wall, tools), used by `RoomShelf` (the starter shelf in it, through `Shelf`'s `useShelf`) and Today's `RoomPicks`; `RoomFilm` (pressing play), `RoomKeys`, `RoomMaker`, `RoomCard` (Share: the link to your room, and the postcard). `Visit`: someone else's room.
   - `room/`: the engine, no React in it: `stage.js` (WebGL, loaded on its own), `shaders.js`, `sleeve.js`, `postcard.js`, `sound.js`, `project.js`; `scene.json` says where things stand in the pictures in `public/room/`.
   - `PickActions`: "Seen it" (rate it on the spot) and "Not for me", under every suggestion.
   - `Player`, `RatingStrip` (with `Meter`), `Score` (with `Histogram`), `Still`, `Avatar`, `Toast`.
@@ -82,7 +84,7 @@ A social rating site for YouTube videos. The working name is **Matinee**, set in
   - `polls.ts`: poll definitions, phases, eligibility, the ballot and results maths, a member's nomination order (client-safe). `pollStore.ts`, `pollView.ts`: the database side.
   - `saved.ts`, `moods.ts`: filters, "Got N minutes?", the crowd's moods (client-safe).
   - `five.ts` (rules, client-safe), `fiveStore.ts`; `lists.ts` (rules, client-safe), `listStore.ts`; `editions.js` (print styles for cards) and `ink.js` (what members draw); `source.ts` (sign-up sources and campaign words); `calendar.ts` (.ics); `year.ts` (your year: rater type, hot take, early calls).
-  - `room.ts` (what a room can be, sleeves, how it's packed in a link; client-safe), `roomKeep.js` (the room and the look, kept in the browser).
+  - `room.ts` (what a room can be, sleeves, how it's packed in a link; client-safe), `roomKeep.js` (the room and the look, kept in the browser), `visit.ts` (what a shared room's link holds, and comparing two people; client-safe).
   - `searchPages.ts`: what search engines are told (`/robots.txt`, `/sitemap.xml`, the Google verification code). Members' pages are never listed.
   - `account.ts`: which account a Google sign-in belongs to. `human.ts`: Turnstile and signed passes. `rateLimit.ts`: limits shared through Upstash Redis. `flags.ts`: rating bursts. `admin.ts`.
 - `styles/globals.css`: the whole design system, with tokens at the top and both themes. `styles/room.css`: the room, and nothing else. There are no CSS modules and no Tailwind.

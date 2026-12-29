@@ -502,7 +502,7 @@ async function wire(context, { yearEmpty = false, fullMine = false, signedIn = t
     if (p === '/api/feed') return json(FEED);
     if (p === '/api/video-details') {
       const ids = JSON.parse(route.request().postData() || '{}').videoIds || [];
-      return json({ videos: ids.map((id) => { const v = video(id); const d = V[id]; const m = MINE_DETAILS[id]; return { ...v, found: true, duration: m ? m[1] : d ? d[3] : 'PT9M12S', publishedAt: m ? m[0] : d ? d[4] : '2020-05-01', embeddable: true }; }) });
+      return json({ videos: ids.map((id) => { const v = STARTERS.find((x) => x.id === id) || video(id); const d = V[id]; const m = MINE_DETAILS[id]; return { ...v, found: true, duration: m ? m[1] : d ? d[3] : 'PT9M12S', publishedAt: m ? m[0] : d ? d[4] : '2020-05-01', embeddable: true }; }) });
     }
     if (/^\/api\/video\/[^/]+\/stats$/.test(p)) {
       if (sealed) return json({ sealed: { poll: '2026', year: 2026, category: 'Video essay', until: POLL.publishedAt }, averageRating: null, totalRatings: null, ratingDistribution: {}, moods: [], moodLine: null, myMoods: [] });
@@ -556,6 +556,9 @@ async function prime(context, { look = 'plain', theme = 'light', history = false
     } catch (e) {}
   }, { theme, history: history ? historyStore() : null, programme, lastVisit });
 }
+
+// A friend's room, in a link (lib/visit.ts).
+const VISIT = '/visit#by=Sam&room=3.rain.dog.plant-books-camera&rated=9bZkp7q19f00dQw4w9WgXcQ9xuCn8ux2gbs8h6fcK_fRYaI7jNQXAC9IVRw6_OBlgSz8sSM2kNw8V_Fkw289';
 
 const SCENARIOS = {
   'landing-light': { path: '/', signedIn: false, theme: 'light', wait: '.welcome' },
@@ -652,6 +655,12 @@ const SCENARIOS = {
   'room-maker': { path: '/', signedIn: false, look: 'room', wait: '.room__stage.is-ready', act: async (page) => { await page.click('text=Make it yours'); for (const label of ['The city', 'Dog', 'Camera']) await page.click(`.maker__chip:text-is("${label}")`); await page.click('.maker__swatch[aria-label="Sage"]'); await page.waitForTimeout(1500); } },
   'room-film': { path: '/', signedIn: false, look: 'room', wait: '.room__stage.is-ready', act: async (page) => { await page.click('text=Watch it'); await page.waitForSelector('.film__screen > div'); } },
   'room-tiktok': { path: '/', signedIn: false, look: 'room', mobile: true, agent: 'Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 Chrome/130 Mobile Safari/537.36 musical_ly BytedanceWebview', wait: '.room__stage.is-ready', act: async (page) => { await rateRoom(page, [9]); await page.click('.room__join .room-btn'); await page.waitForSelector('.way-out'); } },
+  'room-share-mobile': { path: '/', signedIn: false, look: 'room', mobile: true, wait: '.room__stage.is-ready', act: async (page) => { await rateRoom(page, [9, 7, 10, 6, 8]); await page.click('.room__tools >> text=Share'); await page.waitForSelector('.postcard img'); } },
+  'visit': { path: VISIT, signedIn: false, look: 'room', wait: '.room__stage.is-ready' },
+  'visit-mobile': { path: VISIT, signedIn: false, look: 'room', mobile: true, wait: '.room__stage.is-ready', act: async (page) => { await rateRoom(page, [9]); } },
+  'visit-result': { path: VISIT, signedIn: false, look: 'room', wait: '.room__stage.is-ready', act: async (page) => { await rateRoom(page, [9, 2, 0, 10, 8, 6]); await page.waitForSelector('.room__ready'); } },
+  'visit-result-mobile': { path: VISIT, signedIn: false, look: 'room', mobile: true, wait: '.room__stage.is-ready', act: async (page) => { await rateRoom(page, [9, 2, 10, 8, 6]); await page.waitForSelector('.room__ready'); } },
+  'visit-member': { path: VISIT, signedIn: true, look: 'room', wait: '.room__stage.is-ready' },
   'room-today': { path: '/', signedIn: true, look: 'room', wait: '.room__stage.is-ready' },
   'room-today-mobile': { path: '/', signedIn: true, look: 'room', mobile: true, wait: '.room__stage.is-ready' },
   'room-today-new': { path: '/', signedIn: true, look: 'room', locked: true, ratedCount: 2, wait: '.room__stage.is-ready' },

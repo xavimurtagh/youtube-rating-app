@@ -82,7 +82,7 @@ This file records what's decided and what's next, so any session can pick up fro
 4. **Tier lists and campaign words: built** (Dec 2026). Run `npx prisma db push` for `List.layout`, `ListItem.tier` and `User.signupCampaign` (one push covers this and the line above).
 5. **Daily picks, "Seen it" and "Not for me": built** (Dec 2026). Run `npx prisma db push` for `Pick`. Until then picks still arrive, but they don't change from day to day and can't be waved away.
 6. **The first five minutes: built** (Dec 2026), with no database change. The shelf stocks itself the first time someone opens the site.
-7. **Your room: built** (Dec 2026), with no database change. Next for it: more rooms (the beach is prototyped), and a room other people can visit.
+7. **Your room: built** (Dec 2026), with no database change. Next for it: more rooms (the beach is prototyped).
 8. **Your five and lists: built** (Dec 2026). Run `npx prisma db push` for `TopPick`, `List`, `ListItem`, `SavedList`, `User.signupSource` and `Video.channelId`.
 9. **The moment of delight: prototyped, not built.** A ticket punch on rating, saving and seconding, with a stamp and a projector gate as alternatives. The owner picks one; then it's a small change to `RatingStrip`, `SaveButton` and the poll's Second it.
 10. **Security hardening: the code is done** (shared rate limits, YouTube lookup budgets, accounts tied to Google's id, the "are you a person?" check, security.txt, Dependabot and CodeQL). Still for the owner, in settings rather than code:
@@ -164,9 +164,9 @@ On the watch page, after you rate a video 8 or more: "You loved it. Want more li
 
 A page per channel: members' average across the channel, its best-rated videos here, your ratings, and what people like you rated. Built from members' ratings only, labelled as such (never YouTube's views or subscriber counts). `Video.channelId` is already stored, so it can be keyed on the channel. Later: creators claim their page.
 
-### Taste-match invites (next for sign-ups; the owner wants this)
+### Taste-match invites (built Dec 2026)
 
-The acquisition form of seeing friends' ratings: a link asking "How similar is our taste?", where a friend rates a few of your rated videos and sees the match. They can do it before signing in, using the same shelf and the same kept ratings as the front page. Each invite goes to one person, so more of them join than from a public post, and the result is made to share.
+`/visit`: someone sends their room, and a friend rates the same videos and sees how alike their taste is, before signing in. Share, in the room, gives the link and the postcard. The link carries the room, a first name and up to ten ratings after the #, so nothing is stored or sent to us and there's no database change (`lib/visit.ts`). The visitor's ratings are kept like the front page's and saved when they sign in. New members who came this way count as "friend" in `/admin`. Next: sharing the result, and following the person who sent it once both have accounts.
 
 ### A poll for the name (later, announced early)
 
@@ -268,7 +268,7 @@ Members enter a code to get a badge, for things like supporting the project, fin
 
 ### Taste-match invites and share cards
 
-- **Invite:** a link asking "How similar is our taste?" A friend rates up to 10 of your rated videos and sees the match, where you agree and where you differ, then can follow you.
+- **Invite:** built as `/visit` (see above). Still to come: following the person who sent it.
 - **Share cards:** proper link previews (Open Graph images) for profiles, videos, lists and polls, plus story-sized cards for ratings, taste match, ballots and the recap. The poll's are built (see Polls); reuse `StoryCard` and the `/api/og/poll` pattern for the rest.
 - **Card editions (proposed):** a few art-directed palettes for share cards, then profile headers, with a new one each season. The app itself keeps one look, in light and dark.
 - **Public pages:** profiles (when public), videos, lists and polls render on the server without sign-in.

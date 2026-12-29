@@ -37,7 +37,7 @@ export default function App({ Component, pageProps: { session, ...pageProps } })
                 <meta property="og:title" content={BRAND.title} key="og:title" />
                 <meta property="og:description" content={BRAND.description} key="og:description" />
               </Head>
-              <LookProvider initial={pageProps.look}>{Component.bare ? page : <Layout>{page}</Layout>}</LookProvider>
+              <LookProvider initial={pageProps.look} fixed={pageProps.fixedLook}>{Component.bare ? page : <Layout>{page}</Layout>}</LookProvider>
               <Analytics />
             </LibraryProvider>
           </HumanProvider>

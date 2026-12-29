@@ -153,6 +153,13 @@ favourites on the wall.
 - **The postcard** is a 1080 × 1920 picture of the room and the five on its
   wall. No stills, no call to action. The top and bottom stay empty because
   story apps put their own buttons there.
+- **Having someone round** (`/visit`). A friend's room, from the link they sent.
+  You rate blind: their score goes on the sleeve, and is said, only after you've
+  given yours. Then one number, the taste match, with the video you both loved
+  and the one not to bring up. The way on is a room of your own.
+- **The link previews** (`public/preview.jpg`, `public/preview-visit.jpg`) are the
+  room itself, made by `scripts/make-previews.js`. The titles in them are ours,
+  and the site's name isn't there, so a rename doesn't date them.
 - **Small screens.** Phones, tablets and nearly square windows get the room on
   top and the dock beneath it.
 - **When it can't be painted.** Without WebGL there's a still of the room, with
