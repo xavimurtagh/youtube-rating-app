@@ -28,22 +28,28 @@ function Picture({ video, innerRef, hidden }) {
   const [shown, setShown] = useState(null);
   const id = video ? video.id : null;
   useEffect(() => setIndex(0), [id]);
+
+  // YouTube answers missing sizes with a tiny grey placeholder, and refuses some outright.
+  const settle = (img) => (img.naturalWidth <= 120 ? setIndex((n) => n + 1) : setShown(id));
+  const src = urls[index];
+  useEffect(() => {
+    // The server puts the first picture in the page, so it can arrive before React is listening for it.
+    if (src && innerRef.current?.complete) settle(innerRef.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [src]);
+
   return (
     <img
       ref={innerRef}
       className="room__picture"
       width={PICTURE.width}
       height={PICTURE.height}
-      src={urls[index]}
+      src={src}
       alt=""
-      hidden={!urls[index]}
+      hidden={!src}
       data-shown={(shown === id && !hidden) || undefined}
       onError={() => setIndex((n) => n + 1)}
-      onLoad={(e) => {
-        // YouTube answers missing sizes with a tiny grey placeholder.
-        if (e.currentTarget.naturalWidth <= 120) setIndex((n) => n + 1);
-        else setShown(id);
-      }}
+      onLoad={(e) => settle(e.currentTarget)}
     />
   );
 }
