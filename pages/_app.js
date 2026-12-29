@@ -4,6 +4,7 @@ import '@fontsource-variable/schibsted-grotesk/index.css';
 import '@fontsource/ibm-plex-mono/400.css';
 import '@fontsource/ibm-plex-mono/500.css';
 import '../styles/globals.css';
+import '../styles/room.css';
 
 import Head from 'next/head';
 import { SessionProvider } from 'next-auth/react';
@@ -13,6 +14,7 @@ import { ToastProvider } from '../components/Toast';
 import { AppBrowserProvider } from '../components/AppBrowser';
 import { HumanProvider } from '../components/Human';
 import { LibraryProvider } from '../contexts/LibraryContext';
+import { LookProvider } from '../contexts/LookContext';
 import Analytics from '../components/Analytics';
 import { BRAND } from '../lib/brand';
 
@@ -35,7 +37,7 @@ export default function App({ Component, pageProps: { session, ...pageProps } })
                 <meta property="og:title" content={BRAND.title} key="og:title" />
                 <meta property="og:description" content={BRAND.description} key="og:description" />
               </Head>
-              {Component.bare ? page : <Layout>{page}</Layout>}
+              <LookProvider initial={pageProps.look}>{Component.bare ? page : <Layout>{page}</Layout>}</LookProvider>
               <Analytics />
             </LibraryProvider>
           </HumanProvider>

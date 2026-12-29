@@ -33,7 +33,7 @@ A social rating site for YouTube videos. The working name is **Matinee**, set in
 ## Map
 
 - `pages/`:
-  - `index`: shows the landing page, or Today when signed in (decided on the server, so search engines get the real page).
+  - `index`: shows the landing page, or Today when signed in (decided on the server, so search engines get the real page). Both come in two looks, room and plain: `props.look`, from the `matinee_look` cookie; visitors start in the room, members in the plain look.
   - `watch/[id]`, `search`, `people`, `settings`, `how-it-works`, `privacy`, `terms`, `security`.
   - `saved`: watch later, with "Got 20 minutes?", the reel, and length and mood filters. `share`: the Android share target.
   - `five` (your five: choose, order, notes, and the card studio), `five/[id]` (someone's five, public profiles only).
@@ -60,6 +60,8 @@ A social rating site for YouTube videos. The working name is **Matinee**, set in
   - `Today`, `Landing`, `Legal`.
   - `Entry`: `FeatureEntry`, `CardEntry`, `RowEntry`, `FriendEntry`.
   - `Shelf` (well-known videos to rate, one at a time, on the front page and a newcomer's Today; `Progress`), `AppBrowser` (the way out of TikTok's and Instagram's built-in browsers, where Google refuses sign-in).
+  - `Room` (the room: laptop, dock, wall, tools), used by `RoomShelf` (the starter shelf in it, through `Shelf`'s `useShelf`) and Today's `RoomPicks`; `RoomFilm` (pressing play), `RoomKeys`, `RoomMaker`, `RoomCard` (the postcard).
+  - `room/`: the engine, no React in it: `stage.js` (WebGL, loaded on its own), `shaders.js`, `sleeve.js`, `postcard.js`, `sound.js`, `project.js`; `scene.json` says where things stand in the pictures in `public/room/`.
   - `PickActions`: "Seen it" (rate it on the spot) and "Not for me", under every suggestion.
   - `Player`, `RatingStrip` (with `Meter`), `Score` (with `Histogram`), `Still`, `Avatar`, `Toast`.
   - `SaveButton`, `MoodTap`, `Poll` (phase line, nomination slots, ballot, results, `PollNote`, `nomineeLink`), `Human` (the "are you a person?" check and `useSignIn`).
@@ -68,6 +70,7 @@ A social rating site for YouTube videos. The working name is **Matinee**, set in
 - `contexts/LibraryContext.js`: the client's view of your ratings.
   - The database is the source of truth.
   - localStorage holds only the imported Takeout history and a cache.
+- `contexts/LookContext.js`: `useLook`, room or plain (null on pages with one look).
 - `lib/`:
   - `recommend.ts`: `tasteMatch` (the one match score, for picks, profiles and your year), user-to-user picks weighted by it, structured `because` reasons, and Bayesian community favourites.
   - `picks.ts` (rules, client-safe), `pickStore.ts`: the day's picks. They change daily, stay put within a day, and never repeat what was rated or waved away.
@@ -79,19 +82,21 @@ A social rating site for YouTube videos. The working name is **Matinee**, set in
   - `polls.ts`: poll definitions, phases, eligibility, the ballot and results maths, a member's nomination order (client-safe). `pollStore.ts`, `pollView.ts`: the database side.
   - `saved.ts`, `moods.ts`: filters, "Got N minutes?", the crowd's moods (client-safe).
   - `five.ts` (rules, client-safe), `fiveStore.ts`; `lists.ts` (rules, client-safe), `listStore.ts`; `editions.js` (print styles for cards) and `ink.js` (what members draw); `source.ts` (sign-up sources and campaign words); `calendar.ts` (.ics); `year.ts` (your year: rater type, hot take, early calls).
+  - `room.ts` (what a room can be, sleeves, how it's packed in a link; client-safe), `roomKeep.js` (the room and the look, kept in the browser).
   - `searchPages.ts`: what search engines are told (`/robots.txt`, `/sitemap.xml`, the Google verification code). Members' pages are never listed.
   - `account.ts`: which account a Google sign-in belongs to. `human.ts`: Turnstile and signed passes. `rateLimit.ts`: limits shared through Upstash Redis. `flags.ts`: rating bursts. `admin.ts`.
-- `styles/globals.css`: the whole design system, with tokens at the top and both themes. There are no CSS modules and no Tailwind.
+- `styles/globals.css`: the whole design system, with tokens at the top and both themes. `styles/room.css`: the room, and nothing else. There are no CSS modules and no Tailwind.
 - `test/`: Vitest unit tests for the recommender, daily picks, formatting, quota, budgets, Takeout parsing (JSON and HTML), your year, rate limiting, validation, polls, Saved, moods, accounts and the human check.
 
 ## Rules that matter
 
 **Design** (full guide in `docs/DESIGN.md`)
+- These are the plain look's rules, which every page follows. The room (front page and Today) has its own: see "The room" in the guide.
 - Use three typefaces: Newsreader, Schibsted Grotesk and IBM Plex Mono.
 - Use one accent colour (amber), and hairlines instead of boxes.
 - No shadows, gradients or emoji. Use the tokens only, and check both themes.
 - Share cards and link previews are typographic: never draw a YouTube still into one.
-- Editions (`lib/editions.js`) are for shareable cards only; the app keeps one look in light and dark.
+- Editions (`lib/editions.js`) are for shareable cards only; apart from the room, the app keeps one look in light and dark.
 - Less is more:
   - Give each card one job and at most one number.
   - Don't scatter uppercase labels.

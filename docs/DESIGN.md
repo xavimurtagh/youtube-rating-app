@@ -18,7 +18,7 @@ it, and a definite end. A gallery, not a casino.
 ## The rules
 
 These are what keep the product from looking templated. Check every new screen
-against them.
+against them. (The room is the one exception: see below.)
 
 1. **Three typefaces, no more.** Newsreader for voice (headlines, titles,
    reasons, scores); Schibsted Grotesk for interface (navigation, labels,
@@ -123,6 +123,41 @@ width `--measure` 37rem.
   them together.
 - On cards and previews the poster numeral is debossed (a fill one step darker
   than the paper), because image renderers can't outline text.
+
+## The room
+
+The front page and Today come in two looks, **Room** and **Plain**, with a
+switch in the masthead. Everything above describes the plain look, which is
+still the look of every other page. The room is a deliberate exception, for the
+moment someone meets the site: a place of your own, at sunset, with your
+favourites on the wall.
+
+- **What it is.** One rendered room (`public/room/`), painted by a small WebGL
+  engine (`components/room/`). The video is on a laptop, the ten keys are on the
+  dock, and what you rate goes up on the wall as a sleeve. Pull the sun down and
+  the lights come on; stroke the cat.
+- **Where its rules differ.** Caprasimo for headlines and numerals, Gochi Hand
+  for the handwriting, Schibsted Grotesk for everything else. Round buttons, an
+  orange of its own, shadows and depth. These live in `styles/room.css` and
+  never leak into the plain look.
+- **What doesn't change.** The voice, one job at a time, a reason for every
+  pick, nothing that rewards watching, and nothing over YouTube's player.
+- **Pressing play.** The picture leaves the laptop, comes flat and is gone
+  before YouTube's own player starts in its place. The player is never tilted,
+  tinted or covered.
+- **Sleeves** (`components/room/sleeve.js`) are drawn from the title alone, never
+  from a still. The title picks the colours and pattern, and no two on a wall
+  match.
+- **Yours.** Wall colour, view, company, three things on the desk and a name
+  (`lib/room.ts`). They are choices, never rewards for rating or watching.
+- **The postcard** is a 1080 × 1920 picture of the room and the five on its
+  wall. No stills, no call to action. The top and bottom stay empty because
+  story apps put their own buttons there.
+- **Small screens.** Phones, tablets and nearly square windows get the room on
+  top and the dock beneath it.
+- **When it can't be painted.** Without WebGL there's a still of the room, with
+  the wall drawn on it; the maker, the evening and the sound are left out. With
+  reduced motion, things arrive without travelling.
 
 ## Editions and the hand
 

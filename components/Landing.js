@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import RatingStrip from './RatingStrip';
+import RoomShelf from './RoomShelf';
 import Shelf, { Progress } from './Shelf';
 import { useSignIn } from './Human';
+import { useLook } from '../contexts/LookContext';
 import { spelled, withArticle } from '../lib/format';
 import { UNLOCK } from '../lib/starters';
 import { markUnseen, rateTrial, readTrialFromLink } from '../lib/trial';
@@ -11,13 +13,18 @@ import { PollNote } from './Poll';
 /** Fewer than this and the shelf isn't stocked yet, so the browser asks for it. */
 const STOCKED = 10;
 
-/** The real thing, before signing in. What they rate stays in this browser until they do. */
-function TryIt({ videos, start }) {
+/** What a visitor rates before signing in, which stays in this browser until they do. */
+function useTrial() {
   const [trial, setTrial] = useState({ ratings: [], unseen: [] });
+  useEffect(() => setTrial(readTrialFromLink()), []);
+  return [trial, setTrial];
+}
+
+/** The real thing, before signing in. */
+function TryIt({ videos, start }) {
+  const [trial, setTrial] = useTrial();
   const [more, setMore] = useState(false);
   const count = trial.ratings.length;
-
-  useEffect(() => setTrial(readTrialFromLink()), []);
 
   // On a phone the card is taller than what replaces it, so bring the news into view.
   const done = count >= UNLOCK && !more;
@@ -109,18 +116,110 @@ function Example({ start }) {
   );
 }
 
+const PROMISES = 'No endless feed. No autoplay. A reason for every pick.';
+
+/**
+ * The front page as a room: the same shelf, with what they rate going up on the
+ * wall. Once they've rated in it, it's their look, so it's still there after
+ * signing in (`keep`).
+ */
+function RoomLanding({ videos, failed, start, keep }) {
+  const [trial, setTrial] = useTrial();
+  const [more, setMore] = useState(false);
+  const count = trial.ratings.length;
+  const left = UNLOCK - count;
+  const done = left <= 0 && !more;
+
+  // Ratings carried over from an app's own browser count as theirs too.
+  const started = count > 0;
+  useEffect(() => {
+    if (started) keep();
+    // Once they've started; `keep` is a new function each time.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [started]);
+
+  return (
+    <>
+      <RoomShelf
+        videos={videos}
+        failed={failed}
+        ratings={trial.ratings}
+        unseen={trial.unseen}
+        onRate={(v, score) => setTrial((t) => rateTrial(t, v.id, score))}
+        onUnseen={(v) => setTrial((t) => markUnseen(t, v.id))}
+        onUndo={(v, score) => setTrial((t) => (score ? rateTrial(t, v.id, null) : markUnseen(t, v.id, false)))}
+        copy={
+          <>
+            <h1>Ready for your next favourite video?</h1>
+            <p>
+              {left === UNLOCK
+                ? `Rate ${spelled(UNLOCK)} you’ve seen, and your picks begin.`
+                : left > 0
+                  ? `${spelled(left, { capital: true })} to go, and your picks begin.`
+                  : 'Your wall’s up, and your picks are ready.'}
+            </p>
+          </>
+        }
+        join={
+          !done && (
+            <>
+              <button type="button" className="room-btn" onClick={start}>
+                Continue with Google
+              </button>
+              <Consent />
+            </>
+          )
+        }
+        instead={
+          done && (
+            <div className="room__ready">
+              <div className="room__now" aria-live="polite">
+                <h2>Your picks are ready.</h2>
+                <p>Sign in to see them. Your {spelled(count)} ratings and your room come with you.</p>
+              </div>
+              <div className="room__ready-actions">
+                <button type="button" className="room-btn" onClick={start}>
+                  See my picks
+                </button>
+                <button type="button" className="room-link" onClick={() => setMore(true)}>
+                  Keep rating
+                </button>
+              </div>
+              <Consent />
+            </div>
+          )
+        }
+      />
+      <div className="page">
+        <section className="room-after">
+          <p className="lede">
+            See what your friends are loving, and get picks that come with a reason, like “Sam, your 82% taste match, gave
+            it a 9.”
+          </p>
+        </section>
+        <PollNote />
+        <p className="promises">{PROMISES}</p>
+      </div>
+    </>
+  );
+}
+
 export default function Landing({ starters = [] }) {
   const signIn = useSignIn();
   const start = () => signIn();
+  const { look, setLook } = useLook();
   const [videos, setVideos] = useState(starters);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     if (starters.length >= STOCKED) return;
     fetch('/api/starters')
       .then((r) => (r.ok ? r.json() : null))
-      .then((b) => b && b.videos && b.videos.length >= STOCKED && setVideos(b.videos))
-      .catch(() => {});
+      .then((b) => (b && b.videos && b.videos.length >= STOCKED ? setVideos(b.videos) : setFailed(true)))
+      .catch(() => setFailed(true));
   }, [starters]);
+
+  if (look === 'room') return <RoomLanding videos={videos} failed={failed} start={start} keep={() => setLook('room')} />;
 
   return (
     <div className="page">
@@ -146,7 +245,7 @@ export default function Landing({ starters = [] }) {
 
       <PollNote />
 
-      <p className="promises">No endless feed. No autoplay. A reason for every pick.</p>
+      <p className="promises">{PROMISES}</p>
     </div>
   );
 }

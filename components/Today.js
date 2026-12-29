@@ -1,15 +1,20 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useLibrary } from '../contexts/LibraryContext';
+import { useLook } from '../contexts/LookContext';
 import { useToast } from './Toast';
 import { FeatureEntry, CardEntry, RowEntry, FriendEntry } from './Entry';
 import { PollNote } from './Poll';
 import { FiveNudge, HomeScreenTip, SinceLastVisit, YearNote } from './Return';
 import RatingStrip from './RatingStrip';
+import Room from './Room';
+import RoomShelf from './RoomShelf';
+import SaveButton from './SaveButton';
 import Shelf, { Progress } from './Shelf';
 import Still from './Still';
 import { dateline, describeReason, plural, spelled, withArticle } from '../lib/format';
 import { localDay } from '../lib/picks';
+import { sleeves } from '../lib/room';
 import { UNLOCK } from '../lib/starters';
 import { markUnseen, readTrial } from '../lib/trial';
 import { rememberProgramme, rememberVideos } from '../lib/videoCache';
@@ -167,8 +172,90 @@ function Picks({ title, recs, ...actions }) {
   );
 }
 
+/** How long a score shows on the dock before the next pick comes up. */
+const BEAT = 1500;
+
+/** Today's picks on the laptop, one at a time, with your favourites on the wall. */
+function RoomPicks({ hello, lede, recs, loading, onRate, onAnswer }) {
+  const lib = useLibrary();
+  const [turn, setTurn] = useState(0);
+  const [held, setHeld] = useState(null);
+  const timer = useRef(null);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  const wall = useMemo(
+    () =>
+      sleeves(
+        lib.ratedList
+          .filter((r) => r.video.title)
+          .map((r) => ({ id: r.video.id, title: r.video.title, score: r.score }))
+          .reverse()
+      ),
+    [lib.ratedList]
+  );
+  const waiting = recs.filter((r) => lib.ratingOf(r.video.id) == null);
+  const rec = held ? held.rec : waiting[turn % Math.max(1, waiting.length)];
+  const video = rec ? rec.video : null;
+
+  const rate = (score) => {
+    if (held || !rec) return;
+    setHeld({ rec, score });
+    onRate(video, score);
+    timer.current = setTimeout(() => setHeld(null), BEAT);
+  };
+
+  return (
+    <Room
+      copy={
+        <>
+          <h1>{hello}</h1>
+          {lede}
+        </>
+      }
+      video={video}
+      why={rec && describeReason(rec)}
+      wall={wall}
+      justRated={held && video.id}
+      score={held && held.score}
+      status={
+        held ? (
+          <>
+            <h2>You gave it {withArticle(held.score)}.</h2>
+            <p>{wall.some((s) => s.id === video.id) ? 'Straight on to the wall.' : 'Kept in your diary.'}</p>
+          </>
+        ) : video ? null : loading ? (
+          <h2>One moment…</h2>
+        ) : (
+          <>
+            <h2>That’s today.</h2>
+            <p>New picks tomorrow.</p>
+          </>
+        )
+      }
+      onRate={rate}
+      actions={
+        video &&
+        !held && (
+          <>
+            {waiting.length > 1 && (
+              <button type="button" onClick={() => setTurn((turn + 1) % waiting.length)}>
+                Next pick
+              </button>
+            )}
+            <button type="button" onClick={() => onAnswer(video, 'no')}>
+              Not for me
+            </button>
+            <SaveButton video={video} source="card" />
+          </>
+        )
+      }
+    />
+  );
+}
+
 export default function Today() {
   const lib = useLibrary();
+  const { look } = useLook();
   const toast = useToast();
   const [today, setToday] = useState('');
   const [hello, setHello] = useState('Hello');
@@ -306,7 +393,7 @@ export default function Today() {
     }
   };
 
-  /** The shelf says what happened itself, so only a failure needs a message. */
+  /** The shelf and the room say what happened themselves, so only a failure needs a message. */
   const rateFromShelf = (video, score) => lib.rate(video, score).catch((e) => toast(e.message, { tone: 'error' }));
 
   const undoFromShelf = (video, score) => {
@@ -363,16 +450,16 @@ export default function Today() {
   const also = rest.slice(0, 4);
   const more = rest.slice(4);
   const hi = revealed ? 'Your first picks.' : `${hello}${firstName ? `, ${firstName}` : ''}.`;
+  const shelfProps = {
+    videos: shelf,
+    ratings: shelfRatings,
+    unseen: trial.unseen,
+    onRate: rateFromShelf,
+    onUnseen: (v) => setTrial((t) => markUnseen(t, v.id)),
+    onUndo: undoFromShelf,
+  };
   const shelfOf = (extra) => (
-    <Shelf
-      videos={shelf}
-      ratings={shelfRatings}
-      unseen={trial.unseen}
-      onRate={rateFromShelf}
-      onUnseen={(v) => setTrial((t) => markUnseen(t, v.id))}
-      onUndo={undoFromShelf}
-      wide
-    >
+    <Shelf {...shelfProps} wide>
       {extra}
     </Shelf>
   );
@@ -389,12 +476,45 @@ export default function Today() {
         }
       />
     );
+    const welcome = firstName ? `Welcome, ${firstName}.` : 'Welcome.';
+
+    if (look === 'room')
+      return (
+        <>
+          <RoomShelf
+            {...shelfProps}
+            videos={shelf || []}
+            failed={!!shelf && !stocked}
+            copy={
+              <>
+                <h1>{welcome}</h1>
+                <p>{unlocked ? 'Your picks are ready.' : `Rate ${spelled(UNLOCK)} videos you’ve already seen, and your picks begin.`}</p>
+              </>
+            }
+            join={
+              unlocked && (
+                <button type="button" className="room-btn" onClick={reveal}>
+                  See my picks
+                </button>
+              )
+            }
+          />
+          <div className="page">
+            {lib.legacyCount > 0 && <LegacyBanner />}
+            {history.length > 0 && <QuickRate items={history} total={lib.history.length} onRate={rate} onSkip={skip} />}
+            {history.length === 0 && <StartHere title="Or bring your own" />}
+            <PollNote />
+            {friends.length > 0 && <Friends items={friends} />}
+          </div>
+        </>
+      );
+
     return (
       <div className="page">
         {lib.legacyCount > 0 && <LegacyBanner />}
         <header className="page-head">
           <p className="dateline">{today || ' '}</p>
-          <h1 className="h1">{firstName ? `Welcome, ${firstName}.` : 'Welcome.'}</h1>
+          <h1 className="h1">{welcome}</h1>
           <p className="lede">
             {unlocked
               ? 'Your picks are ready. Rate more if you like: they get better with every one.'
@@ -434,19 +554,35 @@ export default function Today() {
 
   const fallback = !waiting && (state !== 'ready' || recs.length === 0);
   const unrated = lib.history.length;
+  const inRoom = look === 'room';
 
   return (
+    <>
+    {inRoom && (
+      <RoomPicks
+        hello={hi}
+        lede={lede}
+        recs={waiting ? [] : fallback ? communityRecs : recs.slice(0, 5)}
+        loading={waiting}
+        onRate={rateFromShelf}
+        onAnswer={answer}
+      />
+    )}
     <div className="page">
       {lib.legacyCount > 0 && <LegacyBanner />}
 
-      <header className="page-head">
-        <p className="dateline">{today || ' '}</p>
-        <h1 className="h1">{hi}</h1>
-        {lede}
+      {inRoom ? (
         <SinceLastVisit activity={activity} />
-      </header>
+      ) : (
+        <header className="page-head">
+          <p className="dateline">{today || ' '}</p>
+          <h1 className="h1">{hi}</h1>
+          {lede}
+          <SinceLastVisit activity={activity} />
+        </header>
+      )}
 
-      {feature && <FeatureEntry key={feature.video.id} rec={feature} {...actions} />}
+      {feature && !inRoom && <FeatureEntry key={feature.video.id} rec={feature} {...actions} />}
       <Picks title="Also for you" recs={also} {...actions} />
 
       {more.length > 0 && (
@@ -512,5 +648,6 @@ export default function Today() {
         </footer>
       )}
     </div>
+    </>
   );
 }
