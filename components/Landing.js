@@ -15,7 +15,7 @@ const STOCKED = 10;
 
 /** What a visitor rates before signing in, which stays in this browser until they do. */
 function useTrial() {
-  const [trial, setTrial] = useState({ ratings: [], unseen: [] });
+  const [trial, setTrial] = useState({ ratings: [], others: [], unseen: [] });
   useEffect(() => setTrial(readTrialFromLink()), []);
   return [trial, setTrial];
 }

@@ -51,6 +51,12 @@ export default function Privacy() {
             so do your room’s colour, view and things.
           </li>
           <li>
+            <strong>When you share your room:</strong> the link itself holds how the room looks, the name you put on it
+            and up to ten of your ratings, and anyone who has the link can see them. They’re in the part of the link that
+            is never sent to us, so we don’t keep a copy and can’t take it back. A friend who opens it rates videos in
+            their own browser, as above; you aren’t told what they said.
+          </li>
+          <li>
             <strong>Basic logs and limits:</strong> our hosting provider keeps short-lived server logs, such as IP
             addresses, to run the service and prevent abuse. To stop anyone flooding the site we also keep
             short-lived counters (for example, how many requests came from one address in the last minute); the

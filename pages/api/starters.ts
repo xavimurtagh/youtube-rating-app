@@ -2,16 +2,16 @@ import type { NextApiRequest, NextApiResponse } from 'next'
 import { prisma } from '../../lib/prisma'
 import { getUser } from '../../lib/auth'
 import { clientIp, enforceRateLimit } from '../../lib/rateLimit'
-import { cleanTrial } from '../../lib/starters'
+import { cleanOthers, cleanTrial } from '../../lib/starters'
 import { starterVideos } from '../../lib/starterStore'
 
 /**
  * GET: the shelf of well-known videos a newcomer can rate. Open to everyone,
  * because people can try it before signing in.
  *
- * POST { ratings: [{ videoId, score }] }: saves what someone rated before they
- * signed in, all at once. Starter videos only, and a rating the account
- * already has is never replaced.
+ * POST { ratings: [{ videoId, score }], others }: saves what someone rated
+ * before they signed in, all at once: starters, and a few others they rated in a
+ * friend's room. A rating the account already has is never replaced.
  */
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'GET' && req.method !== 'POST') {
@@ -29,10 +29,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (!me) return res.status(401).json({ error: 'Unauthorized' })
     if (!(await enforceRateLimit(req, res, { id: `starters:${me.id}`, limit: 5, windowMs: 60_000 }))) return
 
-    const ratings = cleanTrial(req.body?.ratings)
+    const ratings = [...cleanTrial(req.body?.ratings), ...cleanOthers(req.body?.others)]
     if (ratings.length === 0) return res.status(400).json({ error: 'No ratings to save' })
 
-    // Only videos on the shelf, which we hold already, so nothing here asks YouTube.
+    // Only videos we hold already, so nothing here asks YouTube or adds a row.
     const held = await prisma.video.findMany({
       where: { id: { in: ratings.map((r) => r.videoId) }, available: true },
       select: { id: true },

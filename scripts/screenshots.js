@@ -241,7 +241,7 @@ const YEAR = {
 // The poll. Real videos with sample dates, so the layouts can be judged.
 const POLL = {
   slug: '2026', title: 'The best of YouTube in 2026', year: 2026,
-  opensAt: '2026-12-01T00:00:00Z', votingAt: '2027-01-04T00:00:00Z', closesAt: '2027-02-01T00:00:00Z', publishedAt: '2027-02-08T12:00:00Z',
+  opensAt: '2026-12-01T00:00:00Z', votingAt: '2027-02-01T00:00:00Z', closesAt: '2027-03-01T00:00:00Z', publishedAt: '2027-03-08T12:00:00Z',
   eligibleFrom: '2026-01-01T00:00:00Z', eligibleUntil: '2027-01-01T00:00:00Z',
   rules: { nominationsPerCategory: 3, nominationsToBallot: 2, minAccountDays: 7, minRatings: 10, priorWeight: 5, minCountedRatings: 5, runnersUp: 4 },
 };
@@ -301,10 +301,10 @@ const BALLOT = {
 };
 // Ballot videos the sample member has rated (the strip shows them).
 const VOTED = [
-  ['essay000001', NV.essay000001[0], NV.essay000001[1], 9, '2027-01-05T20:00:00Z'],
-  ['khruangbin1', NV.khruangbin1[0], NV.khruangbin1[1], 10, '2027-01-06T21:00:00Z'],
-  ['tinydesk001', NV.tinydesk001[0], NV.tinydesk001[1], 8, '2027-01-06T21:30:00Z'],
-  ['neuralnet01', NV.neuralnet01[0], NV.neuralnet01[1], 9, '2027-01-08T19:00:00Z'],
+  ['essay000001', NV.essay000001[0], NV.essay000001[1], 9, '2027-02-05T20:00:00Z'],
+  ['khruangbin1', NV.khruangbin1[0], NV.khruangbin1[1], 10, '2027-02-06T21:00:00Z'],
+  ['tinydesk001', NV.tinydesk001[0], NV.tinydesk001[1], 8, '2027-02-06T21:30:00Z'],
+  ['neuralnet01', NV.neuralnet01[0], NV.neuralnet01[1], 9, '2027-02-08T19:00:00Z'],
 ];
 const ADMIN_EXTRA = (e, i) => ({ entryId: `entry-${e.videoId}`, removed: false, nominations: 2 + (i % 3), counted: 1 + (i % 3), flagged: e.videoId === 'boiler00001' });
 const pollView = (phase, { signedIn = true, admin = false, fullMine = false } = {}) => ({
@@ -502,7 +502,7 @@ async function wire(context, { yearEmpty = false, fullMine = false, signedIn = t
     if (p === '/api/feed') return json(FEED);
     if (p === '/api/video-details') {
       const ids = JSON.parse(route.request().postData() || '{}').videoIds || [];
-      return json({ videos: ids.map((id) => { const v = video(id); const d = V[id]; const m = MINE_DETAILS[id]; return { ...v, found: true, duration: m ? m[1] : d ? d[3] : 'PT9M12S', publishedAt: m ? m[0] : d ? d[4] : '2020-05-01', embeddable: true }; }) });
+      return json({ videos: ids.map((id) => { const v = STARTERS.find((x) => x.id === id) || video(id); const d = V[id]; const m = MINE_DETAILS[id]; return { ...v, found: true, duration: m ? m[1] : d ? d[3] : 'PT9M12S', publishedAt: m ? m[0] : d ? d[4] : '2020-05-01', embeddable: true }; }) });
     }
     if (/^\/api\/video\/[^/]+\/stats$/.test(p)) {
       if (sealed) return json({ sealed: { poll: '2026', year: 2026, category: 'Video essay', until: POLL.publishedAt }, averageRating: null, totalRatings: null, ratingDistribution: {}, moods: [], moodLine: null, myMoods: [] });
@@ -557,6 +557,9 @@ async function prime(context, { look = 'plain', theme = 'light', history = false
   }, { theme, history: history ? historyStore() : null, programme, lastVisit });
 }
 
+// A friend's room, in a link (lib/visit.ts).
+const VISIT = '/visit#by=Sam&room=3.rain.dog.plant-books-camera&rated=9bZkp7q19f00dQw4w9WgXcQ9xuCn8ux2gbs8h6fcK_fRYaI7jNQXAC9IVRw6_OBlgSz8sSM2kNw8V_Fkw289';
+
 const SCENARIOS = {
   'landing-light': { path: '/', signedIn: false, theme: 'light', wait: '.welcome' },
   'landing-dark': { path: '/', signedIn: false, theme: 'dark', wait: '.welcome' },
@@ -593,15 +596,15 @@ const SCENARIOS = {
   'poll-nominate-open': { path: '/polls/2026', theme: 'light', phase: 'nominations', clock: '2026-12-05T18:00:00Z', wait: '.slots', act: async (page) => { await page.click('#video-essay .slot__empty:not([disabled])'); await page.waitForSelector('.nominate'); } },
   'poll-incoming': { path: '/polls/2026?nominate=mine0000001', theme: 'light', phase: 'nominations', clock: '2026-12-05T18:00:00Z', wait: '.incoming' },
   'poll-nominations-mobile': { path: '/polls/2026', theme: 'light', phase: 'nominations', clock: '2026-12-05T18:00:00Z', wait: '.slots', mobile: true },
-  'poll-voting': { path: '/polls/2026', theme: 'light', phase: 'voting', voted: true, clock: '2027-01-12T18:00:00Z', wait: '.ballot-row' },
-  'poll-voting-dark': { path: '/polls/2026', theme: 'dark', phase: 'voting', voted: true, clock: '2027-01-12T18:00:00Z', wait: '.ballot-row' },
-  'poll-voting-mobile': { path: '/polls/2026', theme: 'dark', phase: 'voting', voted: true, clock: '2027-01-12T18:00:00Z', wait: '.ballot-row', mobile: true },
-  'poll-results': { path: '/polls/2026/results', theme: 'light', clock: '2027-02-10T18:00:00Z', wait: '.winner' },
-  'poll-results-dark': { path: '/polls/2026/results', theme: 'dark', clock: '2027-02-10T18:00:00Z', wait: '.winner' },
-  'poll-results-mobile': { path: '/polls/2026/results', theme: 'light', clock: '2027-02-10T18:00:00Z', wait: '.winner', mobile: true },
+  'poll-voting': { path: '/polls/2026', theme: 'light', phase: 'voting', voted: true, clock: '2027-02-12T18:00:00Z', wait: '.ballot-row' },
+  'poll-voting-dark': { path: '/polls/2026', theme: 'dark', phase: 'voting', voted: true, clock: '2027-02-12T18:00:00Z', wait: '.ballot-row' },
+  'poll-voting-mobile': { path: '/polls/2026', theme: 'dark', phase: 'voting', voted: true, clock: '2027-02-12T18:00:00Z', wait: '.ballot-row', mobile: true },
+  'poll-results': { path: '/polls/2026/results', theme: 'light', clock: '2027-03-10T18:00:00Z', wait: '.winner' },
+  'poll-results-dark': { path: '/polls/2026/results', theme: 'dark', clock: '2027-03-10T18:00:00Z', wait: '.winner' },
+  'poll-results-mobile': { path: '/polls/2026/results', theme: 'light', clock: '2027-03-10T18:00:00Z', wait: '.winner', mobile: true },
   'watch-moods': { path: '/watch/mine0000001', theme: 'light', wait: '.tags' },
   'watch-nominate': { path: '/watch/mine0000001', theme: 'dark', clock: '2026-12-05T18:00:00Z', wait: '.next--poll' },
-  'watch-sealed': { path: '/watch/essay000001', theme: 'light', sealed: true, clock: '2027-01-12T18:00:00Z', wait: '.watch__poll' },
+  'watch-sealed': { path: '/watch/essay000001', theme: 'light', sealed: true, clock: '2027-02-12T18:00:00Z', wait: '.watch__poll' },
   'today-december': { path: '/', theme: 'light', history: true, clock: '2026-12-05T18:00:00Z', wait: '.poll-line' },
   // Outreach: what people arriving from a shared link see.
   'landing-poll': { path: '/', signedIn: false, theme: 'light', clock: '2026-12-05T18:00:00Z', wait: '.poll-line' },
@@ -613,7 +616,7 @@ const SCENARIOS = {
   'poll-share-mine-riso': { path: '/polls/2026', theme: 'light', phase: 'nominations', clock: '2026-12-05T18:00:00Z', wait: '.slots', act: async (page) => { await page.click('.poll-hero__actions .arrow-link'); await page.waitForSelector('.share-panel__card img', { timeout: 20000 }); await page.click('.share-panel .chip--edition:nth-child(3)'); await page.waitForTimeout(400); await page.waitForSelector('.share-panel__card img', { timeout: 20000 }); } },
   'poll-share-mine-cyanotype': { path: '/polls/2026', theme: 'dark', fullMine: true, phase: 'nominations', clock: '2026-12-05T18:00:00Z', wait: '.slots', act: async (page) => { await page.click('.poll-hero__actions .arrow-link'); await page.waitForSelector('.share-panel__card img', { timeout: 20000 }); await page.click('.share-panel .chip--edition:nth-child(4)'); await page.waitForTimeout(400); await page.waitForSelector('.share-panel__card img', { timeout: 20000 }); } },
   'poll-share-nominee': { path: '/polls/2026', theme: 'dark', phase: 'nominations', clock: '2026-12-05T18:00:00Z', wait: '.slots', act: async (page) => { await page.click('#explainer .row-group:first-child .row__actions button:last-child'); await page.waitForSelector('.share-panel__card img', { timeout: 20000 }); } },
-  'poll-ballot-link': { path: '/polls/2026?v=khruangbin1', theme: 'light', phase: 'voting', voted: true, clock: '2027-01-12T18:00:00Z', wait: '.ballot-row[data-highlight]' },
+  'poll-ballot-link': { path: '/polls/2026?v=khruangbin1', theme: 'light', phase: 'voting', voted: true, clock: '2027-02-12T18:00:00Z', wait: '.ballot-row[data-highlight]' },
   'poll-admin': { path: '/polls/2026', theme: 'light', phase: 'nominations', admin: true, clock: '2026-12-05T18:00:00Z', wait: '.admin-tools' },
   'share-nominate': { path: '/share?text=https%3A%2F%2Fyoutu.be%2Fsaved000002', theme: 'light', clock: '2026-12-05T18:00:00Z', wait: '.share', mobile: true },
   'saved-under5': { path: '/saved', theme: 'light', wait: '.minutes__pick', act: async (page) => { await page.click('.filters__row:first-child .chip:first-child'); await page.waitForTimeout(400); } },
@@ -652,6 +655,12 @@ const SCENARIOS = {
   'room-maker': { path: '/', signedIn: false, look: 'room', wait: '.room__stage.is-ready', act: async (page) => { await page.click('text=Make it yours'); for (const label of ['The city', 'Dog', 'Camera']) await page.click(`.maker__chip:text-is("${label}")`); await page.click('.maker__swatch[aria-label="Sage"]'); await page.waitForTimeout(1500); } },
   'room-film': { path: '/', signedIn: false, look: 'room', wait: '.room__stage.is-ready', act: async (page) => { await page.click('text=Watch it'); await page.waitForSelector('.film__screen > div'); } },
   'room-tiktok': { path: '/', signedIn: false, look: 'room', mobile: true, agent: 'Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 Chrome/130 Mobile Safari/537.36 musical_ly BytedanceWebview', wait: '.room__stage.is-ready', act: async (page) => { await rateRoom(page, [9]); await page.click('.room__join .room-btn'); await page.waitForSelector('.way-out'); } },
+  'room-share-mobile': { path: '/', signedIn: false, look: 'room', mobile: true, wait: '.room__stage.is-ready', act: async (page) => { await rateRoom(page, [9, 7, 10, 6, 8]); await page.click('.room__tools >> text=Share'); await page.waitForSelector('.postcard img'); } },
+  'visit': { path: VISIT, signedIn: false, look: 'room', wait: '.room__stage.is-ready' },
+  'visit-mobile': { path: VISIT, signedIn: false, look: 'room', mobile: true, wait: '.room__stage.is-ready', act: async (page) => { await rateRoom(page, [9]); } },
+  'visit-result': { path: VISIT, signedIn: false, look: 'room', wait: '.room__stage.is-ready', act: async (page) => { await rateRoom(page, [9, 2, 0, 10, 8, 6]); await page.waitForSelector('.room__ready'); } },
+  'visit-result-mobile': { path: VISIT, signedIn: false, look: 'room', mobile: true, wait: '.room__stage.is-ready', act: async (page) => { await rateRoom(page, [9, 2, 10, 8, 6]); await page.waitForSelector('.room__ready'); } },
+  'visit-member': { path: VISIT, signedIn: true, look: 'room', wait: '.room__stage.is-ready' },
   'room-today': { path: '/', signedIn: true, look: 'room', wait: '.room__stage.is-ready' },
   'room-today-mobile': { path: '/', signedIn: true, look: 'room', mobile: true, wait: '.room__stage.is-ready' },
   'room-today-new': { path: '/', signedIn: true, look: 'room', locked: true, ratedCount: 2, wait: '.room__stage.is-ready' },
@@ -672,7 +681,7 @@ const SCENARIOS = {
   // Personas, for the write-up.
   'persona-hannah': { path: '/saved', theme: 'light', mobile: true, wait: '.minutes__pick', act: async (page) => { await page.selectOption('#minutes', '15'); await page.click('.filters__row:nth-child(2) .chip:nth-child(2)'); await page.waitForTimeout(400); } },
   'persona-tom': { path: '/saved', theme: 'light', wait: '.minutes__pick', act: async (page) => { await page.click('.filters__row:first-child .chip:last-child'); await page.click('.saved-head .segmented button:nth-child(3)'); await page.waitForTimeout(400); } },
-  'persona-ines': { path: '/polls/2026', theme: 'dark', phase: 'voting', voted: true, clock: '2027-01-12T18:00:00Z', wait: '.ballot-row' },
+  'persona-ines': { path: '/polls/2026', theme: 'dark', phase: 'voting', voted: true, clock: '2027-02-12T18:00:00Z', wait: '.ballot-row' },
   'landing-mobile': { path: '/', signedIn: false, theme: 'light', wait: '.welcome', mobile: true },
   'today-mobile': { path: '/', theme: 'light', history: true, wait: '.feature', mobile: true },
   'watch-mobile': { path: '/watch/kurosawa001', theme: 'dark', why: true, wait: '.watch', mobile: true },

@@ -42,8 +42,8 @@ export function LightsToggle() {
 
 /** Room or plain, on the pages that come in both. */
 function LookSwitch() {
-  const { look, setLook } = useLook();
-  if (!look) return null;
+  const { look, fixed, setLook } = useLook();
+  if (!look || fixed) return null;
   return (
     <div className="looks" role="group" aria-label="How it looks">
       {[

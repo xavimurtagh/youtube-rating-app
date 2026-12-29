@@ -8,7 +8,7 @@ import RoomMaker from './RoomMaker';
 import { RoomKeys } from './RoomKeys';
 import { PICTURE } from './room/project';
 import { stillUrls } from '../lib/format';
-import { DEFAULT_ROOM, PETS, ROOM_SLEEVES } from '../lib/room';
+import { DEFAULT_ROOM, PETS, ROOM_SLEEVES, roomTitle } from '../lib/room';
 import { readRoom, writeLook, writeRoom } from '../lib/roomKeep';
 
 const RoomCard = dynamic(() => import('./RoomCard'), { ssr: false });
@@ -28,22 +28,28 @@ function Picture({ video, innerRef, hidden }) {
   const [shown, setShown] = useState(null);
   const id = video ? video.id : null;
   useEffect(() => setIndex(0), [id]);
+
+  // YouTube answers missing sizes with a tiny grey placeholder, and refuses some outright.
+  const settle = (img) => (img.naturalWidth <= 120 ? setIndex((n) => n + 1) : setShown(id));
+  const src = urls[index];
+  useEffect(() => {
+    // The server puts the first picture in the page, so it can arrive before React is listening for it.
+    if (src && innerRef.current?.complete) settle(innerRef.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [src]);
+
   return (
     <img
       ref={innerRef}
       className="room__picture"
       width={PICTURE.width}
       height={PICTURE.height}
-      src={urls[index]}
+      src={src}
       alt=""
-      hidden={!urls[index]}
+      hidden={!src}
       data-shown={(shown === id && !hidden) || undefined}
       onError={() => setIndex((n) => n + 1)}
-      onLoad={(e) => {
-        // YouTube answers missing sizes with a tiny grey placeholder.
-        if (e.currentTarget.naturalWidth <= 120) setIndex((n) => n + 1);
-        else setShown(id);
-      }}
+      onLoad={(e) => settle(e.currentTarget)}
     />
   );
 }
@@ -56,15 +62,17 @@ function Picture({ video, innerRef, hidden }) {
  * buttons where the browser can't paint it.
  *
  * `wall` is what `sleeves()` returns, and `justRated` the id of the video whose
- * score is showing for a moment.
+ * score is showing for a moment. `rated` is everything they've rated, for the
+ * link they can send. `visiting` is someone else's room, to look round but not
+ * to change (see Visit).
  */
-export default function Room({ copy, join, video, why, wall, justRated = null, score = null, status, onRate, actions, instead }) {
+export default function Room({ copy, join, video, why, wall, rated = wall, visiting = null, justRated = null, score = null, status, onRate, actions, instead }) {
   const root = useRef(null);
   const host = useRef(null);
   const picture = useRef(null);
   const stage = useRef(null);
   const makeButton = useRef(null);
-  const [room, setRoom] = useState(DEFAULT_ROOM);
+  const [room, setRoom] = useState(visiting || DEFAULT_ROOM);
   const [ready, setReady] = useState(false);
   const [painted, setPainted] = useState(false);
   const [evening, setEvening] = useState(false);
@@ -79,14 +87,14 @@ export default function Room({ copy, join, video, why, wall, justRated = null, s
 
   useEffect(() => {
     let gone = false;
-    const mine = readRoom();
-    setRoom(mine);
+    const first = visiting || readRoom();
+    setRoom(first);
     import('./room/stage')
       .then(({ createStage }) =>
         createStage(host.current, {
-          room: mine,
+          room: first,
           picture: picture.current,
-          hint: 'pull the sun down',
+          hint: first.view === 'rain' ? 'pull the evening in' : 'pull the sun down',
           onPlay: () => watch.current(),
           onEvening: setEvening,
         })
@@ -104,6 +112,8 @@ export default function Room({ copy, join, video, why, wall, justRated = null, s
       stage.current?.destroy();
       stage.current = null;
     };
+    // Once: a different room to visit is a different Room.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -138,7 +148,7 @@ export default function Room({ copy, join, video, why, wall, justRated = null, s
   const dim = useCallback((k) => stage.current?.dim(k), []);
 
   return (
-    <section className={`room${making ? ' is-making' : ''}${film ? ' is-watching' : ''}`} ref={root} aria-label="Your room">
+    <section className={`room${making ? ' is-making' : ''}${film ? ' is-watching' : ''}`} ref={root} aria-label={visiting ? roomTitle(visiting.name) : 'Your room'}>
       <div className={`room__stage${ready ? ' is-ready' : ''}`} ref={host}>
         <Picture video={video} innerRef={picture} hidden={!ready || !!film} />
       </div>
@@ -147,14 +157,14 @@ export default function Room({ copy, join, video, why, wall, justRated = null, s
         <div className="room__copy">{copy}</div>
         {join && <div className="room__join">{join}</div>}
         <div className="room__tools">
-          {(painted || !ready) && (
+          {!visiting && (painted || !ready) && (
             <button type="button" className="room-btn room-btn--dark" ref={makeButton} aria-expanded={making} onClick={() => setMaking(!making)}>
               Make it yours
             </button>
           )}
-          {ready && wall.length === ROOM_SLEEVES && (
+          {!visiting && ready && wall.length === ROOM_SLEEVES && (
             <button type="button" className="room-btn room-btn--dark" onClick={() => setCard(true)}>
-              Postcard
+              Share
             </button>
           )}
           {painted && (
@@ -225,7 +235,7 @@ export default function Room({ copy, join, video, why, wall, justRated = null, s
           onRate={onRate}
         />
       )}
-      {card && <RoomCard stage={stage.current} room={room} sleeves={wall} onClose={() => setCard(false)} />}
+      {card && <RoomCard stage={stage.current} room={room} sleeves={wall} rated={rated} onName={(name) => change({ ...room, name })} onClose={() => setCard(false)} />}
     </section>
   );
 }

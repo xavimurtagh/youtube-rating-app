@@ -183,16 +183,15 @@ function RoomPicks({ hello, lede, recs, loading, onRate, onAnswer }) {
   const timer = useRef(null);
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  const wall = useMemo(
+  const rated = useMemo(
     () =>
-      sleeves(
-        lib.ratedList
-          .filter((r) => r.video.title)
-          .map((r) => ({ id: r.video.id, title: r.video.title, score: r.score }))
-          .reverse()
-      ),
+      lib.ratedList
+        .filter((r) => r.video.title)
+        .map((r) => ({ id: r.video.id, title: r.video.title, score: r.score }))
+        .reverse(),
     [lib.ratedList]
   );
+  const wall = useMemo(() => sleeves(rated), [rated]);
   const waiting = recs.filter((r) => lib.ratingOf(r.video.id) == null);
   const rec = held ? held.rec : waiting[turn % Math.max(1, waiting.length)];
   const video = rec ? rec.video : null;
@@ -215,6 +214,7 @@ function RoomPicks({ hello, lede, recs, loading, onRate, onAnswer }) {
       video={video}
       why={rec && describeReason(rec)}
       wall={wall}
+      rated={rated}
       justRated={held && video.id}
       score={held && held.score}
       status={

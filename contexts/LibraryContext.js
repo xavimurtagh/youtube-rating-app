@@ -111,15 +111,15 @@ export function LibraryProvider({ children }) {
         }
         const local = loadRatings();
 
-        // What they rated on the front page before signing in goes in first, so
+        // What they rated before signing in goes in first, so
         // it counts towards their picks. If it can't be saved, it keeps for next time.
-        const tried = readTrial().ratings;
-        if (tried.length > 0) {
+        const { ratings: tried, others } = readTrial();
+        if (tried.length + others.length > 0) {
           const res = await fetch('/api/starters', {
             method: 'POST',
             credentials: 'include',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ ratings: tried }),
+            body: JSON.stringify({ ratings: tried, others }),
           }).catch(() => null);
           if (res && res.ok) {
             clearTrialRatings();

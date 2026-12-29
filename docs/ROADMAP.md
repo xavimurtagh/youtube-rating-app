@@ -27,12 +27,12 @@ This file records what's decided and what's next, so any session can pick up fro
 - **The community score is hidden until you rate**, so the crowd doesn't anchor your score. Signed-out visitors see it.
 - **Theme:** a "Lights down / Lights up" switch in the masthead, and Auto in Settings.
 - **Quota:** apply early, and stay inside the default allowances until it's granted. See `docs/YOUTUBE_API.md`.
-- **The 2026 poll runs longer** (Dec 2026): nominations 1 December to 3 January, voting 4 to 31 January, results at noon on 8 February. The masthead shows it until eight weeks after the results.
+- **The 2026 poll runs longer** (Dec 2026, moved again on 29 December by the owner, so more people can take part): nominations 1 December to 31 January, voting 1 to 28 February, results at noon on 8 March. The masthead shows it until eight weeks after the results.
 - **Anyone can take part in the poll from their first visit** (Dec 2026). There's no minimum number of ratings to nominate or vote: a new app should let people try it before asking anything of them. The account-age rule stays, for votes only.
 - **Poll rules, filled in while building it** (Nov 2026; the owner can overturn any of these, most are one line in `lib/polls.ts`):
   - Anything published on YouTube in 2026 can be nominated. Dates are UK days (UTC in winter).
   - Each video appears on the ballot once, in the category where most people nominated it (ties go to the earlier category).
-  - Nominations count from anyone who joins before they close on 3 January (the owner's decision, Dec 2026: the week's wait is gone). Votes count if the account is a week old at the close (1 February, so votes from accounts made from 25 January don't count).
+  - Nominations count from anyone who joins before they close on 31 January (the owner's decision, Dec 2026: the week's wait is gone). Votes count if the account is a week old at the close (1 March, so votes from accounts made from 22 February don't count).
   - During nominations a nominee shows "On the ballot" or "Needs one more nomination", never who nominated it.
   - The ballot is decided once, when voting opens, and the results are frozen when it closes: a rating changed after the close doesn't count.
   - Members' scores for nominees are sealed on the server from the start of voting until the results, on the watch page too.
@@ -76,13 +76,13 @@ This file records what's decided and what's next, so any session can pick up fro
 2. **Polls: built, and open from 1 December once deployed.** Still for the owner:
    1. Run `npx prisma db push` (new tables, and `User.googleId`).
    2. Set `ADMIN_EMAILS` in Vercel.
-   3. Decide before the ballot freezes on 4 January: whether a member's ratings in a category count only once they've rated three nominees in it.
+   3. Decide before the ballot freezes on 1 February: whether a member's ratings in a category count only once they've rated three nominees in it.
    4. Turn on Web Analytics for the project in Vercel (Analytics tab); the script is already on every page.
 3. **Ordering nominations: built** (Dec 2026). Run `npx prisma db push` for `PollNomination.rank`.
 4. **Tier lists and campaign words: built** (Dec 2026). Run `npx prisma db push` for `List.layout`, `ListItem.tier` and `User.signupCampaign` (one push covers this and the line above).
 5. **Daily picks, "Seen it" and "Not for me": built** (Dec 2026). Run `npx prisma db push` for `Pick`. Until then picks still arrive, but they don't change from day to day and can't be waved away.
 6. **The first five minutes: built** (Dec 2026), with no database change. The shelf stocks itself the first time someone opens the site.
-7. **Your room: built** (Dec 2026), with no database change. Next for it: more rooms (the beach is prototyped), and a room other people can visit.
+7. **Your room: built** (Dec 2026), with no database change. Next for it: more rooms (the beach is prototyped).
 8. **Your five and lists: built** (Dec 2026). Run `npx prisma db push` for `TopPick`, `List`, `ListItem`, `SavedList`, `User.signupSource` and `Video.channelId`.
 9. **The moment of delight: prototyped, not built.** A ticket punch on rating, saving and seconding, with a stamp and a projector gate as alternatives. The owner picks one; then it's a small change to `RatingStrip`, `SaveButton` and the poll's Second it.
 10. **Security hardening: the code is done** (shared rate limits, YouTube lookup budgets, accounts tied to Google's id, the "are you a person?" check, security.txt, Dependabot and CodeQL). Still for the owner, in settings rather than code:
@@ -119,11 +119,11 @@ Next for the poll:
 - Short (under 10 minutes)
 
 **Phases:**
-1. **Nominations, 1 December to 3 January.** Members nominate up to 3 videos per category, by pasting a link or picking from videos they rated 8 or higher. A video needs 2 nominations to reach the ballot.
-2. **Voting, 4 to 31 January.** Members rate the nominees from 1 to 10 on the ballot or on the watch page.
+1. **Nominations, 1 December to 31 January.** Members nominate up to 3 videos per category, by pasting a link or picking from videos they rated 8 or higher. A video needs 2 nominations to reach the ballot.
+2. **Voting, 1 to 28 February.** Members rate the nominees from 1 to 10 on the ballot or on the watch page.
    - A rating given earlier counts too: it's the same Rating row.
    - Running results stay hidden to avoid herding.
-3. **Results, noon on 8 February.** Ranked by Bayesian average (prior weight 5, minimum 5 counted ratings), with runners-up, on a public, shareable results page.
+3. **Results, noon on 8 March.** Ranked by Bayesian average (prior weight 5, minimum 5 counted ratings), with runners-up, on a public, shareable results page.
 
 **Anti-gaming:**
 - Ratings from accounts made in the last week of a phase are saved but don't count towards results. (There's no minimum number of ratings since December 2026.)
@@ -164,9 +164,9 @@ On the watch page, after you rate a video 8 or more: "You loved it. Want more li
 
 A page per channel: members' average across the channel, its best-rated videos here, your ratings, and what people like you rated. Built from members' ratings only, labelled as such (never YouTube's views or subscriber counts). `Video.channelId` is already stored, so it can be keyed on the channel. Later: creators claim their page.
 
-### Taste-match invites (next for sign-ups; the owner wants this)
+### Taste-match invites (built Dec 2026)
 
-The acquisition form of seeing friends' ratings: a link asking "How similar is our taste?", where a friend rates a few of your rated videos and sees the match. They can do it before signing in, using the same shelf and the same kept ratings as the front page. Each invite goes to one person, so more of them join than from a public post, and the result is made to share.
+`/visit`: someone sends their room, and a friend rates the same videos and sees how alike their taste is, before signing in. Share, in the room, gives the link and the postcard. The link carries the room, a first name and up to ten ratings after the #, so nothing is stored or sent to us and there's no database change (`lib/visit.ts`). The visitor's ratings are kept like the front page's and saved when they sign in. New members who came this way count as "friend" in `/admin`. Next: sharing the result, and following the person who sent it once both have accounts.
 
 ### A poll for the name (later, announced early)
 
@@ -268,7 +268,7 @@ Members enter a code to get a badge, for things like supporting the project, fin
 
 ### Taste-match invites and share cards
 
-- **Invite:** a link asking "How similar is our taste?" A friend rates up to 10 of your rated videos and sees the match, where you agree and where you differ, then can follow you.
+- **Invite:** built as `/visit` (see above). Still to come: following the person who sent it.
 - **Share cards:** proper link previews (Open Graph images) for profiles, videos, lists and polls, plus story-sized cards for ratings, taste match, ballots and the recap. The poll's are built (see Polls); reuse `StoryCard` and the `/api/og/poll` pattern for the rest.
 - **Card editions (proposed):** a few art-directed palettes for share cards, then profile headers, with a new one each season. The app itself keeps one look, in light and dark.
 - **Public pages:** profiles (when public), videos, lists and polls render on the server without sign-in.

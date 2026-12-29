@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { STARTERS, STARTER_IDS, STARTER_TOPICS, UNLOCK, cleanTrial, housePicks, packTrial, shelfOrder, unpackTrial } from '../lib/starters'
+import { OTHERS_MAX, STARTERS, STARTER_IDS, STARTER_TOPICS, UNLOCK, cleanOthers, cleanTrial, housePicks, packTrial, shelfOrder, unpackTrial } from '../lib/starters'
 
 const topicOf = (id: string) => STARTERS.find((s) => s.id === id)!.topic
 const byTopic = (t: string) => STARTERS.filter((s) => s.topic === t).map((s) => s.id)
@@ -54,6 +54,13 @@ describe('ratings from before signing in', () => {
     ).toEqual([{ videoId: a, score: 9 }])
     expect(cleanTrial('nope')).toEqual([])
     expect(cleanTrial({ length: 3 })).toEqual([])
+  })
+
+  it('keeps a few ratings of other videos apart, checked the same way', () => {
+    const id = (i: number) => `other-${String(i).padStart(5, '0')}`
+    expect(cleanOthers([{ videoId: id(1), score: 9 }, { videoId: STARTER_IDS[0], score: 9 }, { videoId: 'short', score: 9 }, { videoId: id(2), score: 0 }, null])).toEqual([{ videoId: id(1), score: 9 }])
+    expect(cleanOthers(Array.from({ length: 50 }, (_, i) => ({ videoId: id(i), score: 5 })))).toHaveLength(OTHERS_MAX)
+    expect(cleanOthers({})).toEqual([])
   })
 
   it('travels in a link and back, whatever the ids contain', () => {

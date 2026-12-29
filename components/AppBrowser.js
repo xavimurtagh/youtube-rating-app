@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { androidLink, appBrowser, isAndroid } from '../lib/appBrowser';
-import { linkWithTrial, readTrial } from '../lib/trial';
+import { canTryHere, linkWithTrial, readTrial } from '../lib/trial';
 import { BRAND } from '../lib/brand';
 
 /**
@@ -15,7 +15,7 @@ function Panel({ app, onClose }) {
   const [copied, setCopied] = useState(null);
   const field = useRef(null);
   const link = linkWithTrial();
-  const rated = window.location.pathname === '/' && readTrial().ratings.length > 0;
+  const rated = canTryHere() && readTrial().ratings.length > 0;
   const android = isAndroid(navigator.userAgent);
 
   useEffect(() => {
