@@ -918,31 +918,40 @@ a:focus-visible .still img {
 /* ---------- Rating: the sprocket strip ----------------------------------- */
 
 .rating {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s-4);
+  display: inline-grid;
+  align-content: start;
+  gap: var(--s-2);
+  width: min(100%, 300px);
 }
 
+/* A finger sliding along it chooses; up and down still scrolls the page. */
 .rating__cells {
-  display: inline-flex;
-  align-items: center;
+  --low: 9px;
+  --high: 28px;
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  align-items: end;
+  margin-left: calc(-5% + 6px); /* The first mark starts where the words do. */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
 }
 
 .rating__cell {
   display: grid;
-  place-items: center;
-  /* Narrow phones get narrower cells, so the strip never pushes the page wider than the screen. */
-  width: clamp(18px, 5.8vw, 22px);
-  height: 34px;
-  padding: 0;
+  place-items: end center;
+  height: calc(var(--high) + 12px);
+  padding: 0 0 4px;
   border: 0;
   background: none;
 }
 
+/* Each mark is a little taller than the last. */
 .rating__cell::before {
   content: '';
-  width: 8px;
-  height: 17px;
+  width: clamp(7px, 42%, 13px);
+  height: calc(var(--low) + (var(--high) - var(--low)) * (var(--n) - 1) / 9);
   border-radius: 1.5px;
   background: var(--rule-2);
   transition: background 0.15s var(--ease), opacity 0.15s var(--ease);
@@ -954,7 +963,7 @@ a:focus-visible .still img {
 
 .rating__cell[data-preview='true']::before {
   background: var(--accent);
-  opacity: 0.5;
+  opacity: 0.6;
 }
 
 .rating__cell:focus-visible {
@@ -962,9 +971,8 @@ a:focus-visible .still img {
 }
 
 .rating__value {
-  min-width: 2.2ch;
   font-family: var(--serif);
-  font-size: 1.7rem;
+  font-size: 1.9rem;
   line-height: 1;
   font-variant-numeric: lining-nums tabular-nums;
   letter-spacing: -0.02em;
@@ -975,42 +983,66 @@ a:focus-visible .still img {
   opacity: 0;
 }
 
-.rating--lg .rating__cell {
-  width: clamp(20px, 6.4vw, 28px);
-  height: 44px;
+/* The number and what it means, over the low marks, where a thumb doesn't cover them. */
+.rating__say {
+  order: -1;
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-3);
+  height: 2.6rem;
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.05rem;
+  line-height: 2.6rem;
+  color: var(--ink-2);
+  white-space: nowrap;
 }
 
-.rating--lg .rating__cell::before {
-  width: 10px;
-  height: 24px;
+.rating__say .rating__value {
+  color: var(--ink);
+}
+
+.rating--lg {
+  width: min(100%, 360px);
+}
+
+.rating--lg .rating__cells {
+  --low: 12px;
+  --high: 40px;
 }
 
 .rating--lg .rating__value {
-  font-size: clamp(1.9rem, 8vw, 2.6rem);
+  font-size: 2.6rem;
+}
+
+.rating--lg .rating__say {
+  font-size: 1.15rem;
 }
 
 .rating--sm {
+  display: inline-flex;
+  align-items: center;
   gap: var(--s-3);
+  width: auto;
 }
 
-.rating--sm .rating__cell {
-  width: 17px;
-  height: 28px;
+.rating--sm .rating__cells {
+  margin-left: 0;
+  --low: 7px;
+  --high: 17px;
+  grid-template-columns: repeat(10, 17px);
 }
 
 .rating--sm .rating__cell::before {
   width: 6px;
-  height: 13px;
 }
 
 .rating--sm .rating__value {
+  min-width: 2.2ch;
   font-size: 1.25rem;
 }
 
-.rating--sm .rating__value--empty {
-  opacity: 0;
-}
-
+.rating[data-readonly='true'] .rating__cells,
 .rating[data-readonly='true'] .rating__cell {
   cursor: default;
 }
@@ -4577,11 +4609,7 @@ a.programme__title:hover {
 .shelf__rate {
   display: grid;
   justify-items: start;
-  gap: var(--s-3);
-}
-
-.shelf__rate .rating {
-  margin-left: -6px;
+  gap: var(--s-5);
 }
 
 .section--first {
@@ -4599,7 +4627,9 @@ a.programme__title:hover {
   min-height: 62px;
 }
 
+/* Its line is kept when there's nothing to say, so the page doesn't move. */
 .shelf__last {
+  min-height: 1.6em;
   display: flex;
   gap: var(--s-3);
   font-size: 0.95rem;

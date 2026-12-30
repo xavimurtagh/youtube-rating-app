@@ -145,6 +145,7 @@ export default function Room({ copy, join, video, why, wall, rated = wall, visit
     makeButton.current?.focus({ preventScroll: true });
   };
   const corners = useCallback(() => stage.current?.corners(), []);
+  const light = useCallback((n) => stage.current?.setScore(n), []);
   const dim = useCallback((k) => stage.current?.dim(k), []);
 
   return (
@@ -212,7 +213,7 @@ export default function Room({ copy, join, video, why, wall, rated = wall, visit
                 </>
               )}
             </div>
-            <RoomKeys label={video ? `Rate ${video.title}` : 'Rate it'} value={score} onRate={onRate} />
+            <RoomKeys label={video ? `Rate ${video.title}` : 'Rate it'} value={score} onRate={onRate} onShow={light} />
             <div className="room__actions">
               {actions}
               {video && (

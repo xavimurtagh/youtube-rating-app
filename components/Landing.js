@@ -4,7 +4,7 @@ import RoomShelf from './RoomShelf';
 import Shelf, { Progress } from './Shelf';
 import { useSignIn } from './Human';
 import { useLook } from '../contexts/LookContext';
-import { spelled, withArticle } from '../lib/format';
+import { spelled } from '../lib/format';
 import { UNLOCK } from '../lib/starters';
 import { markUnseen, rateTrial, readTrialFromLink } from '../lib/trial';
 import { Consent } from './Layout';
@@ -100,7 +100,7 @@ function Example({ start }) {
         <p className="entry__why">Sam, your 82% taste match, gave it a 9.</p>
         <div className="example__rate">
           <p className="h3" aria-live="polite">
-            {demo ? `You gave it ${withArticle(demo)}.` : 'How was it?'}
+            {demo ? 'You gave it' : 'How was it?'}
           </p>
           <RatingStrip value={demo} onChange={setDemo} size="md" label="Try rating this example" />
           {demo ? (

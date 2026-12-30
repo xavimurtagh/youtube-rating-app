@@ -83,9 +83,14 @@ width `--measure` 37rem.
 ## Signature details
 
 - **The sprocket strip** — the rating control: ten marks like the perforations
-  on film. Keyboard: arrows, Home/End, 1–9 and 0 for 10. The same marks form
-  the "five ratings and your picks begin" meter. Where a rating moves things on
-  to the next video (`once`), arrows only move along the marks and Enter rates.
+  on film, each a little taller than the last. Tap one, or slide along and let
+  go; sliding well away changes nothing. The number and what it means
+  ("8 *Really good*", from `lib/scores.ts`) show above the marks, where a thumb
+  doesn't cover them. In rows it's small, with the number only. Keyboard: arrows,
+  Home/End, 1–9 and 0 for 10. Where a rating moves things on to the next video
+  (`once`), arrows only move along the marks and Enter rates. The behaviour is in
+  `components/useScale.js`, shared with the room. The same marks, level, form the
+  "five ratings and your picks begin" meter.
 - **The starter shelf** (`components/Shelf.js`): well-known videos one at a time,
   never a grid: a still, the strip, and "Haven't seen it". The score shows for a
   beat before the next one comes up, and one line says what you just did, with
@@ -133,8 +138,9 @@ moment someone meets the site: a place of your own, at sunset, with your
 favourites on the wall.
 
 - **What it is.** One rendered room (`public/room/`), painted by a small WebGL
-  engine (`components/room/`). The video is on a laptop, the ten keys are on the
-  dock, and what you rate goes up on the wall as a sleeve. Pull the sun down and
+  engine (`components/room/`). The video is on a laptop, the scale is ten
+  bulbs on a wire in the dock: they light up to the score you're on, and the string
+  of lights round the window follows. What you rate goes up on the wall as a sleeve. Pull the sun down and
   the lights come on; stroke the cat.
 - **Where its rules differ.** Caprasimo for headlines and numerals, Gochi Hand
   for the handwriting, Schibsted Grotesk for everything else. Round buttons, an

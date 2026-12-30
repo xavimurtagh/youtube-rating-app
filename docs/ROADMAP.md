@@ -170,6 +170,10 @@ A page per channel: members' average across the channel, its best-rated videos h
 
 `/visit`: someone sends their room, and a friend rates the same videos and sees how alike their taste is, before signing in. Share, in the room, gives the link and the postcard. The link carries the room, a first name and up to ten ratings after the #, so nothing is stored or sent to us and there's no database change (`lib/visit.ts`). The visitor's ratings are kept like the front page's and saved when they sign in. New members who came this way count as "friend" in `/admin`. The result can be sent back (Dec 2026): a picture, and a link that holds both sets of scores, again only after the #. If the sender is a member with a public profile, the link carries their id too, and whoever came round is offered to follow them after signing in: a tap, never automatic, and by the name on the profile rather than the one in the link. Ideas for later: a room that remembers who's been round, and matching more than two people.
 
+### The rating scale (rebuilt Dec 2026)
+
+Ten bulbs on a wire in the room, with the window's lights following your score; ten rising marks everywhere else. Tap, or slide along and let go. Each score has a word (`lib/scores.ts`), so people mean the same thing by a 7, which taste matching depends on.
+
 ### The poll on the front page (rebuilt Dec 2026)
 
 A sentence to finish: "My favourite video essay of 2026 was…". Change the category, paste a link, and the empty frame fills with the video. It needs no account until the poll page asks you to confirm. It starts on a different category each day, so the quiet ones get a turn. In the room look it's a slip of paper on the front of the desk (`components/PollNote.js`). The poll for the name was dropped when the owner chose one.

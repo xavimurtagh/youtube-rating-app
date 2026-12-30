@@ -33,6 +33,9 @@ const FOCUS_WALL = 0.86;
 /** The sun: where it hangs, the horizon, how low it sinks, and how far it can be pulled sideways. */
 const SUN = { x: 0.447, y: 0.4, horizon: 0.53, low: 0.62, left: 0.36, right: 0.49 };
 
+/** One to ten, as notes that sound right in any order. */
+const NOTES = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21].map((s) => 262 * 2 ** (s / 12));
+
 /** The sleeves' places on the wall: x, y and size (the first is the favourite). */
 const WALL = [
   [0.865, 0.118, 0.08],
@@ -226,6 +229,7 @@ function createPainter(canvas, detail) {
       gl.uniform1f(u.hor, SUN.horizon);
       gl.uniform1f(u.view, f.view);
       gl.uniform2f(u.sunp, f.sun[0], f.sun[1]);
+      gl.uniform2f(u.lit, f.lit[0], f.lit[1]);
       gl.uniform3f(u.tint, 0.95, 0.82, 0.78);
       gl.uniform3f(u.wall, ...f.wall);
       gl.uniform3f(u.grade, ...f.grade);
@@ -355,6 +359,8 @@ export async function createStage(host, { room: firstRoom = DEFAULT_ROOM, pictur
   let arrived = { id: null, t: -9 };
   let nudged = { i: -1, t: -9 };
   let filmKey = null;
+  let score = null; // The score being tried or just given, shown by the lights round the window.
+  let lit = [0, 0]; // How much of the string is on, and how much that counts.
   const knocks = {};
   let motes = [];
   let words = [];
@@ -500,6 +506,7 @@ export async function createStage(host, { room: firstRoom = DEFAULT_ROOM, pictur
       wall: wallLight(room.wall),
       grade: grade(),
       sprites: deskSprites(),
+      lit,
       fit,
       par,
       zoom,
@@ -648,6 +655,11 @@ export async function createStage(host, { room: firstRoom = DEFAULT_ROOM, pictur
       evening = e;
       onEvening?.(e);
     }
+
+    // The window's lights follow the score, then go back to how they were. Nothing to see before evening's picture is here.
+    const said = score != null && painter?.has('night.webp');
+    if (said) lit[0] = calm || lit[1] < 0.02 ? score / 10 : lit[0] + (score / 10 - lit[0]) * (1 - Math.exp(-dt * 14));
+    lit[1] += ((said ? 1 : 0) - lit[1]) * (1 - Math.exp(-dt * (said ? 12 : 2.2)));
 
     // The pet: asleep, up, or happy (a snail goes the other way, into its shell).
     love = Math.max(0, love - dt * (stroking ? 0.05 : 0.42));
@@ -870,6 +882,13 @@ export async function createStage(host, { room: firstRoom = DEFAULT_ROOM, pictur
       filmKey = key;
       if (video) painter.drop(painter.setFilm(titleCard(sleeveTitle(video.title, 60))));
     },
+    /** The score someone's considering, or has just given; null when there isn't one. */
+    setScore(n) {
+      if (n === score) return;
+      score = n;
+      if (n) sound.tone(NOTES[n - 1], NOTES[n - 1], 0.5, 0.09, 'triangle');
+      wake();
+    },
     setSun(down) {
       touched = true;
       setSun(down);
@@ -902,7 +921,7 @@ export async function createStage(host, { room: firstRoom = DEFAULT_ROOM, pictur
       k.width = 1920;
       k.height = 1080;
       const g = k.getContext('2d');
-      const kept = { fit, par, W, H, zoom, power, ctx, spots, words, motes, w: canvas.width, h: canvas.height };
+      const kept = { fit, par, W, H, zoom, power, ctx, spots, words, motes, lit, w: canvas.width, h: canvas.height };
       // Nudged in from the edge, because a card crops the sides.
       spots = [[0.17, AT.spots[0][1]], [0.272, AT.spots[1][1]], AT.spots[2]];
       fit = [0.004, 0.004, 0.992, 0.992];
@@ -911,6 +930,7 @@ export async function createStage(host, { room: firstRoom = DEFAULT_ROOM, pictur
       H = 1080;
       zoom = 1;
       power = 1;
+      lit = [0, 0];
       if (painter) {
         const before = painter.setFilm(titleCard(sleeveTitle(video.title, 60), note));
         canvas.width = 1920;
@@ -921,7 +941,7 @@ export async function createStage(host, { room: firstRoom = DEFAULT_ROOM, pictur
       } else g.drawImage(still, 0, 0, 1920, 1080);
       ctx = g;
       drawWall();
-      ({ fit, par, W, H, zoom, power, ctx, spots, words, motes } = kept);
+      ({ fit, par, W, H, zoom, power, ctx, spots, words, motes, lit } = kept);
       canvas.width = kept.w;
       canvas.height = kept.h;
       draw(0);
