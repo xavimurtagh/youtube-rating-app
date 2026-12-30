@@ -1,4 +1,4 @@
-# Matinee design guide
+# Manzara design guide
 
 **Concept: a programme, not a feed.** The app is built like a repertory cinema's
 printed programme: a short bill for the day, every film with the reason it's on
@@ -161,6 +161,10 @@ favourites on the wall.
   names, the room, the number, the sleeve they both loved and, in handwriting,
   the one they don't talk about. Its link opens the same room with the match on
   the dock, and says "you" only to the person whose room it is.
+- **The poll's slip** (`.slip--room`). Under the dock, a slip of paper on the front
+  of the desk: "My favourite *live performance* of 2026 was…", with the part you
+  choose in handwriting and a print that appears when you paste a link. In the
+  plain look it's the same sentence in Newsreader, beside an empty frame.
 - **The link previews** (`public/preview.jpg`, `public/preview-visit.jpg`) are the
   room itself, made by `scripts/make-previews.js`. The titles in them are ours,
   and the site's name isn't there, so a rename doesn't date them.

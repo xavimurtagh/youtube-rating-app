@@ -5,13 +5,14 @@
    sky, instead of the programme. It has its own two faces (Caprasimo for
    titles and keys, Gochi Hand for anything handwritten) and its own warm
    colours, which don't change with the theme: evening comes from the sun in
-   the window. Everything here lives under .room, .film or .postcard, apart
-   from the masthead while it sits over the room. See docs/DESIGN.md.
+   the window. Everything here lives under .room, .film, .postcard or
+   .slip--room, apart from the masthead while it sits over the room. See docs/DESIGN.md.
    ========================================================================== */
 
 .room,
 .film,
 .postcard,
+.slip--room,
 .masthead--room {
   --room-fat: Caprasimo, Georgia, serif;
   --room-hand: 'Gochi Hand', cursive;
@@ -29,6 +30,7 @@
 .room :focus-visible,
 .film :focus-visible,
 .postcard :focus-visible,
+.slip--room :focus-visible,
 .masthead--room :focus-visible {
   outline: 3px solid var(--room-glow);
   outline-offset: 3px;
@@ -462,6 +464,140 @@ a.room-link {
 
 .room-after {
   padding: var(--s-8) 0 var(--s-7);
+}
+
+/* ---------- The poll, on a slip of paper ---------------------------------- */
+
+/* The desk carries on to both edges of the window, whatever the page's width. */
+.slip--room {
+  padding: 56px 0;
+  border: 0 solid;
+  border-image: linear-gradient(#180401, var(--room-deep) 60%) fill 0 / 0 / 0 100vmax;
+}
+
+/* Straight after the room, it's the front of the same desk. */
+.slip--room:first-child {
+  padding-top: 20px;
+}
+
+.slip--room + * {
+  border-top: 0;
+}
+
+.slip--room .slip__paper {
+  gap: 28px 48px;
+  padding: 40px 48px;
+  border-radius: 4px;
+  background: var(--room-paper);
+  color: var(--room-paper-ink);
+  transform: rotate(-0.7deg);
+}
+
+.slip--room .slip__line {
+  font-family: var(--room-fat);
+  font-size: clamp(1.8rem, 1.2rem + 2vw, 2.9rem);
+  letter-spacing: -0.01em;
+}
+
+.slip--room .slip__pick {
+  border-bottom: 3px solid var(--room-hot);
+  font: 400 1.12em/1 var(--room-hand);
+  color: var(--room-hot);
+}
+
+.slip--room .slip__pick::after {
+  color: inherit;
+}
+
+.slip--room .slip__pick:hover {
+  color: #a93d10;
+}
+
+.slip--room .slip__blurb {
+  font: 400 1.4rem/1.25 var(--room-hand);
+  color: rgba(42, 26, 20, 0.78);
+}
+
+.slip--room .slip__field {
+  gap: 10px;
+}
+
+.slip--room .slip__field input {
+  height: 46px;
+  padding: 0 14px;
+  border: 2px solid rgba(42, 26, 20, 0.25);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--room-paper-ink);
+  font: 400 1rem var(--sans);
+}
+
+.slip--room .slip__field input::placeholder {
+  color: rgba(42, 26, 20, 0.6);
+}
+
+.slip--room .slip__field input:focus-visible {
+  outline-color: var(--room-hot);
+}
+
+.slip--room .slip__foot {
+  color: rgba(42, 26, 20, 0.72);
+}
+
+.slip--room .slip__foot[role='alert'] {
+  color: #a93d10;
+}
+
+.slip--room .slip__foot .link {
+  color: inherit;
+}
+
+.slip--room .slip__frame {
+  transform: rotate(2.4deg);
+}
+
+.slip--room .slip__frame button {
+  border: 2px dashed rgba(42, 26, 20, 0.3);
+}
+
+.slip--room .slip__frame button,
+.slip--room .slip__year {
+  font-family: var(--room-fat);
+  font-style: normal;
+  font-weight: 400;
+  color: rgba(42, 26, 20, 0.1);
+  -webkit-text-stroke: 0;
+}
+
+.slip--room .slip__frame .still {
+  border: 8px solid #fff;
+  box-shadow: 0 6px 18px rgba(42, 16, 13, 0.28);
+}
+
+@media (max-width: 1000px) {
+  .slip--room {
+    border-image-source: linear-gradient(var(--room-deep), var(--room-deep));
+  }
+
+  .slip--room .slip__paper {
+    padding: 28px 22px 26px;
+  }
+
+  .slip--room .slip__frame {
+    justify-self: center;
+    width: min(94%, 420px);
+  }
+}
+
+@media (max-width: 480px) {
+  .slip__field {
+    flex-wrap: wrap;
+  }
+
+  .slip__field input,
+  .slip__field button {
+    flex: 1 1 100%;
+  }
 }
 
 /* ---------- Make it yours ------------------------------------------------ */

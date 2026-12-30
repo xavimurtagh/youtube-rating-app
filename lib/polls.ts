@@ -18,6 +18,8 @@ import { durationSeconds } from './format'
 export interface PollCategoryConfig {
   slug: string
   title: string
+  /** How it's said in a sentence ("My favourite documentary of 2026"), if not as the title. */
+  said?: string
   blurb: string
   /** Longest a video may be, in seconds, inclusive. */
   maxSeconds?: number | null
@@ -63,7 +65,7 @@ export const POLLS: PollConfig[] = [
       { slug: 'live-performance', title: 'Live performance', blurb: 'A set you’ve rewatched more times than you’d admit.' },
       { slug: 'music-video', title: 'Music video', blurb: 'When the video made you hear the song differently.' },
       { slug: 'explainer', title: 'Explainer', blurb: 'The one that finally made something click.' },
-      { slug: 'documentary', title: 'Documentary and long-form', blurb: 'Long, and you never once checked how long.' },
+      { slug: 'documentary', title: 'Documentary and long-form', said: 'documentary', blurb: 'Long, and you never once checked how long.' },
       { slug: 'comedy', title: 'Comedy', blurb: 'Made you laugh out loud somewhere you shouldn’t have.' },
       { slug: 'short', title: 'Short', blurb: 'Under ten minutes, and it still stays with you.', maxSeconds: 599 },
     ],
@@ -269,7 +271,7 @@ export function seededOrder<T>(items: T[], key: (item: T) => string, seed: strin
     .map((x) => x.item)
 }
 
-/** "The Matinee Poll", from the brand name, which is still changing. */
+/** "The Manzara Poll", from the brand name. */
 export function pollName(brand: string): string {
   return `The ${brand} Poll`
 }

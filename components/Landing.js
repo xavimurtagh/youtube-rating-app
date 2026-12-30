@@ -8,7 +8,7 @@ import { spelled, withArticle } from '../lib/format';
 import { UNLOCK } from '../lib/starters';
 import { markUnseen, rateTrial, readTrialFromLink } from '../lib/trial';
 import { Consent } from './Layout';
-import { PollNote } from './Poll';
+import PollNote from './PollNote';
 
 /** Fewer than this and the shelf isn't stocked yet, so the browser asks for it. */
 const STOCKED = 10;
@@ -191,13 +191,13 @@ function RoomLanding({ videos, failed, start, keep }) {
         }
       />
       <div className="page">
+        <PollNote room />
         <section className="room-after">
           <p className="lede">
             See what your friends are loving, and get picks that come with a reason, like “Sam, your 82% taste match, gave
             it a 9.”
           </p>
         </section>
-        <PollNote />
         <p className="promises">{PROMISES}</p>
       </div>
     </>

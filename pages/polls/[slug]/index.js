@@ -80,13 +80,15 @@ function Incoming({ id, categorySlug, categories, act, onClose, busy, signedIn, 
     <section className="incoming" aria-label="Nominate this video">
       <Still id={id} title={title} />
       <div className="stack">
-        <p className="dateline">
-          {pollName(BRAND.name)} · {poll.title}
-        </p>
-        <p className="h3">{title}</p>
+        <h2 className="h1">{title}</h2>
+        {suggested && !standing && (
+          <p className="incoming__line">
+            Your nomination for <em>{suggested.title}</em> in {pollName(BRAND.name)}, the best of YouTube in {poll.year}.
+          </p>
+        )}
         {suggested && standing && !already && (
-          <p className="prose">
-            Nominated for <em>{suggested.title}</em>.{' '}
+          <p className="incoming__line">
+            Someone nominated this for <em>{suggested.title}</em> in {pollName(BRAND.name)}, the best of YouTube in {poll.year}.{' '}
             {standing.status === 'needs'
               ? standing.needs === 1
                 ? 'One more nomination puts it on the ballot.'
@@ -99,7 +101,7 @@ function Incoming({ id, categorySlug, categories, act, onClose, busy, signedIn, 
         ) : !signedIn ? (
           <div className="poll-cta">
             <button type="button" className="btn" onClick={() => signIn()}>
-              {suggested ? `Continue with Google to second it` : 'Continue with Google to nominate it'}
+              {standing ? 'Continue with Google to second it' : 'Continue with Google to nominate it'}
             </button>
             <Consent />
           </div>
@@ -123,7 +125,7 @@ function Incoming({ id, categorySlug, categories, act, onClose, busy, signedIn, 
           </>
         ) : (
           <>
-            <p className="prose">Which category is it for?</p>
+            <p className="incoming__line">Which category is it for?</p>
             <div className="chips">
               {categories.map((c) => (
                 <button key={c.slug} type="button" className="chip" disabled={busy} onClick={() => go(c)}>
