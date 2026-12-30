@@ -3630,6 +3630,49 @@ a.row:hover .row__title {
   text-align: right;
 }
 
+.step-table {
+  width: 100%;
+  max-width: 44rem;
+  margin: 0 0 var(--s-4);
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.step-table th,
+.step-table td {
+  padding: var(--s-2) 0 var(--s-2) var(--s-3);
+  border-top: 1px solid var(--rule);
+  font-weight: 400;
+  text-align: right;
+}
+
+.step-table thead th {
+  border-top: 0;
+  font-size: var(--t-meta);
+  color: var(--ink-3);
+}
+
+.step-table th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+@media (max-width: 22em) {
+  .step-table th,
+  .step-table td {
+    padding-left: var(--s-2);
+    font-size: 0.875rem;
+  }
+
+  .step-table thead th {
+    font-size: 0.6875rem;
+  }
+
+  .step-table th:first-child {
+    padding-left: 0;
+  }
+}
+
 /* ---------- Your five: the editor ------------------------------------------ */
 
 .five-cols {

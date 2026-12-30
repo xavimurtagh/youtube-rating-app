@@ -234,6 +234,10 @@
   gap: 10px;
 }
 
+.room__join:empty {
+  display: none;
+}
+
 .room .fineprint {
   margin: 0;
   max-width: 21em;
@@ -434,10 +438,20 @@
   grid-row: auto;
 }
 
+a.room-link {
+  display: inline-flex;
+  align-items: center;
+}
+
 .room__ready-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 20px;
+  gap: 4px 20px;
+}
+
+.room__ready-actions .room-link {
+  white-space: nowrap;
 }
 
 .room__ready .fineprint {
@@ -851,6 +865,11 @@
 
   .room__ready .room__now {
     min-height: 0;
+  }
+
+  /* Two ways on: the button has a line to itself. */
+  .room__ready-actions:has(.room-link + .room-link) .room-btn {
+    width: 100%;
   }
 
   .room__join {

@@ -1,15 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
+import { useHost } from './FollowHost';
 import Room from './Room';
 import { useToast } from './Toast';
 import { useLibrary } from '../contexts/LibraryContext';
 import { ROOM_SLEEVES, roomTitle, sleeveTitle } from '../lib/room';
-import { isSent, writeLook } from '../lib/roomKeep';
+import { isSent, readRoom, writeHost, writeLook, writeRoom } from '../lib/roomKeep';
 import { isStarter } from '../lib/starters';
+import { countStep } from '../lib/stepCount';
 import { markUnseen, rateTrial, readTrial } from '../lib/trial';
-import { VISIT_ENOUGH, VISIT_LEAST, askOrder, compare } from '../lib/visit';
+import { VISIT_ENOUGH, VISIT_LEAST, askOrder, compare, verdict } from '../lib/visit';
 import { spelled, withArticle } from '../lib/format';
+
+const ResultCard = dynamic(() => import('./ResultCard'), { ssr: false });
 
 /** Long enough to read both scores. */
 const BEAT = 2100;
@@ -26,31 +31,10 @@ function aside(mine, theirs) {
   return null;
 }
 
-/**
- * Someone else's room, from the link they sent. Their videos come up one at a
- * time; you rate the ones you've seen, and only then see what they gave it. Three
- * in common is enough for a match, and five brings it up. Works without an
- * account: ratings are kept like the front page's, and join yours on signing in.
- */
-export default function Visit({ visit, hash }) {
-  const { room, ratings } = visit;
-  const lib = useLibrary();
-  const toast = useToast();
-  const { status } = useSession();
-  const member = status === 'authenticated';
-  // Their own link: a rehearsal, so nothing counts and nothing is kept.
-  const [own] = useState(() => isSent(hash));
-  const [trial, setTrial] = useState(() => (own ? EMPTY : readTrial()));
-  const [here, setHere] = useState([]); // Rated on this visit.
-  const [passed, setPassed] = useState([]); // Not seen, said on this visit.
+/** The videos in a link, by id. Titles aren't in it: they come from our own copies. */
+export function useLinked(ratings) {
   const [videos, setVideos] = useState(null);
   const [failed, setFailed] = useState(false);
-  const [held, setHeld] = useState(null);
-  const [more, setMore] = useState(false);
-  const timer = useRef(null);
-  useEffect(() => () => clearTimeout(timer.current), []);
-
-  // Titles aren't in the link: they come from our own copies.
   useEffect(() => {
     let gone = false;
     fetch('/api/video-details', {
@@ -70,6 +54,55 @@ export default function Visit({ visit, hash }) {
       gone = true;
     };
   }, [ratings]);
+  // Without its own full stop or exclamation mark, as it goes inside our sentences.
+  const title = (id) => sleeveTitle(videos.get(id).title, 60).replace(/[\s.!]+$/, '');
+  return { videos, failed, title };
+}
+
+/** To a room of your own, which is there whether or not you've signed in. */
+export function HomeLink({ member, className = 'room-btn', children }) {
+  return (
+    <Link className={className} href={member ? '/' : '/?utm_source=friend'} onClick={() => writeLook('room')}>
+      {children}
+    </Link>
+  );
+}
+
+/**
+ * Someone else's room, from the link they sent. Their videos come up one at a
+ * time; you rate the ones you've seen, and only then see what they gave it. Three
+ * in common is enough for a match, and five brings it up. Works without an
+ * account: ratings are kept like the front page's, and join yours on signing in.
+ * The result can be sent back (see VisitResult).
+ */
+export default function Visit({ visit, hash }) {
+  const { room, ratings } = visit;
+  const lib = useLibrary();
+  const toast = useToast();
+  const { status } = useSession();
+  const member = status === 'authenticated';
+  // Their own link: a rehearsal, so nothing counts and nothing is kept.
+  const [sent] = useState(() => isSent(hash));
+  const own = sent || (!!visit.from && lib.me?.id === visit.from);
+  const [trial, setTrial] = useState(() => (sent ? EMPTY : readTrial()));
+  const [here, setHere] = useState([]); // Rated on this visit.
+  const [passed, setPassed] = useState([]); // Not seen, said on this visit.
+  const { videos, failed, title } = useLinked(ratings);
+  const [held, setHeld] = useState(null);
+  const [more, setMore] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [returned, setReturned] = useState(false);
+  const [signed, setSigned] = useState(() => readRoom().name);
+  const timer = useRef(null);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  // Kept for once they've signed in, when they're offered to follow whoever sent this.
+  useEffect(() => {
+    if (own) return;
+    if (visit.from) writeHost(visit.from);
+    countStep('visited');
+  }, [own, visit.from]);
+  const { host, follow } = useHost();
 
   const theirs = useMemo(() => ratings.filter((r) => videos?.has(r.id)), [ratings, videos]);
   const mine = useMemo(() => {
@@ -95,8 +128,14 @@ export default function Visit({ visit, hash }) {
 
   const left = askOrder(theirs).filter((id) => !mine.has(id) && !passed.includes(id) && !trial.unseen.includes(id));
   const video = held ? held.video : videos?.get(left[0]) || null;
-  const { shared, match, same, apart } = compare(theirs, mine);
+  const comparison = compare(theirs, mine);
+  const { shared, match } = comparison;
   const result = !held && videos && (left.length === 0 || (shared >= VISIT_ENOUGH && !more));
+
+  const matched = !!result && match != null && !own;
+  useEffect(() => {
+    if (matched) countStep('matched');
+  }, [matched]);
 
   // The keys leave with the last video, and would take the keyboard's place with them.
   const heading = useRef(null);
@@ -122,15 +161,10 @@ export default function Visit({ visit, hash }) {
 
   const name = room.name;
   const they = name || 'They';
-  // Without its own full stop or exclamation mark, as it goes inside our sentences.
-  const title = (id) => sleeveTitle(videos.get(id).title, 60).replace(/[\s.!]+$/, '');
   const waiting = VISIT_LEAST - shared;
 
-  const home = (label) => (
-    <Link className="room-btn" href={member ? '/' : '/?utm_source=friend'} onClick={() => writeLook('room')}>
-      {label}
-    </Link>
-  );
+  const found = result && match != null ? verdict(comparison, { owner: name, guest: '', seat: 'guest', title }) : null;
+  const canSend = matched && !returned;
 
   let words = 'Rate what you’ve seen, and find out how similar your taste is.';
   if (own) words = 'This is what a friend sees. Try it: nothing you do here is kept.';
@@ -180,18 +214,14 @@ export default function Visit({ visit, hash }) {
         result && (
           <div className="room__ready">
             <div className="room__now" aria-live="polite">
-              {match != null ? (
+              {found ? (
                 <>
                   <h2 ref={heading} tabIndex={-1}>
-                    You and {name || 'your friend'}: {withArticle(match)}% taste match.
+                    {found.heading}
                   </h2>
-                  {same && <p>{same.loved ? `You both loved ${title(same.id)}.` : `Neither of you could stand ${title(same.id)}.`}</p>}
-                  {apart && (
-                    <p>
-                      Don’t bring up {title(apart.id)}: you gave it {withArticle(apart.mine)}, {name || 'they'} gave it {withArticle(apart.theirs)}.
-                    </p>
-                  )}
-                  {!same && !apart && <p>Nothing to fall out over. The more you both rate, the surer it gets.</p>}
+                  {found.lines.map((line) => (
+                    <p key={line}>{line}</p>
+                  ))}
                 </>
               ) : (
                 <>
@@ -201,7 +231,20 @@ export default function Visit({ visit, hash }) {
               )}
             </div>
             <div className="room__ready-actions">
-              {home('Make my own room')}
+              {canSend && (
+                <button type="button" className="room-btn" onClick={() => setSending(true)}>
+                  Send {name || 'them'} the result
+                </button>
+              )}
+              {host ? (
+                <button type="button" className={canSend ? 'room-link' : 'room-btn'} onClick={follow}>
+                  Follow {host.name}
+                </button>
+              ) : (
+                <HomeLink member={member} className={canSend ? 'room-link' : undefined}>
+                  {member ? 'Back to my room' : 'Make my own room'}
+                </HomeLink>
+              )}
               {left.length > 0 && (
                 <button type="button" className="room-link" onClick={() => setMore(true)}>
                   Keep going
@@ -210,6 +253,23 @@ export default function Visit({ visit, hash }) {
             </div>
           </div>
         )
+      }
+      card={
+        sending
+          ? (stage) => (
+              <ResultCard
+                stage={stage}
+                visit={visit}
+                mine={mine}
+                comparison={comparison}
+                title={title}
+                name={signed}
+                onName={(typed) => setSigned(writeRoom({ ...readRoom(), name: typed }).name)}
+                onSend={() => setReturned(true)}
+                onClose={() => setSending(false)}
+              />
+            )
+          : null
       }
     />
   );

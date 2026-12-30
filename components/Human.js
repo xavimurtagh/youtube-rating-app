@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useRef, useState } from 'react';
 import { signIn } from 'next-auth/react';
 import { useRealBrowser } from './AppBrowser';
+import { countStep } from '../lib/stepCount';
 
 /**
  * The browser side of "are you a person?" (Cloudflare Turnstile). Mostly
@@ -126,6 +127,7 @@ export function useSignIn() {
   const realBrowser = useRealBrowser();
   return useCallback(
     async (options) => {
+      countStep('signin');
       // Inside TikTok, Instagram and so on, Google refuses: point to a real browser first.
       if (!(await realBrowser())) return undefined;
       try {

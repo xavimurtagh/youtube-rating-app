@@ -5,8 +5,8 @@ import { enforceRateLimit } from '../../lib/rateLimit'
 import { normaliseCampaign, normaliseSource, SOURCE_WINDOW_MS } from '../../lib/source'
 
 /**
- * Records which tagged link a brand-new member joined from, and which series
- * of posts it was in when the link says (see lib/source.ts).
+ * Records where a brand-new member came from, and which series of posts the
+ * link was in when it says (see lib/source.ts).
  * Only once, only in an account's first half hour, and only one of a fixed set
  * of words, so it can't be used to store anything else.
  */

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { androidLink, appBrowser, isAndroid } from '../lib/appBrowser';
+import { countStep } from '../lib/stepCount';
 import { canTryHere, linkWithTrial, readTrial } from '../lib/trial';
 import { BRAND } from '../lib/brand';
 
@@ -73,6 +74,7 @@ export function AppBrowserProvider({ children }) {
   const ask = useCallback(() => {
     const name = appBrowser(navigator.userAgent);
     if (!name) return Promise.resolve(true);
+    countStep('inapp');
     answer.current?.(false);
     setApp(name);
     return new Promise((resolve) => {

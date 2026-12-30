@@ -6,6 +6,7 @@ import { detailsData, unavailableData } from '../../../lib/videos'
 import { settlePolls } from '../../../lib/pollStore'
 import { STARTER_IDS } from '../../../lib/starters'
 import { fillStarters } from '../../../lib/starterStore'
+import { STEP_DAYS, isStepKey } from '../../../lib/steps'
 
 // Vercel runs this once a day (see vercel.json) with
 // `Authorization: Bearer $CRON_SECRET`.
@@ -121,7 +122,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const twoDaysAgo = new Date(Date.now() - 2 * 24 * 3600 * 1000)
   const { count: searchesCleared } = await prisma.searchCache.deleteMany({ where: { createdAt: { lt: twoDaysAgo } } })
   const { count: countersCleared } = await prisma.usageCounter.deleteMany({
-    where: { updatedAt: { lt: new Date(Date.now() - 3 * 24 * 3600 * 1000) } },
+    where: {
+      OR: [
+        { updatedAt: { lt: new Date(Date.now() - 3 * 24 * 3600 * 1000) }, NOT: { key: isStepKey } },
+        // The admin page adds up a month of these.
+        { updatedAt: { lt: new Date(Date.now() - (STEP_DAYS + 3) * 24 * 3600 * 1000) } },
+      ],
+    },
   })
 
   // Older activity rows carried a copy of the video title; the feed now reads

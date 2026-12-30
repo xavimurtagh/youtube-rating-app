@@ -443,6 +443,18 @@ const STARTERS = [
 const ADMIN_OVERVIEW = {
   setup: { sharedLimits: { state: 'working', via: 'KV_REST_API_*', ms: 21 }, turnstile: { state: 'working' }, host: 'example.com', cron: true, siteUrl: 'https://example.com' },
   joined30: 87,
+  steps: {
+    started: '2026-12-31',
+    bySource: [
+      { source: 'instagram', came: 412, rated: 171, five: 88, signin: 41, joined: 19 },
+      { source: 'tiktok', came: 365, rated: 120, five: 51, signin: 30, joined: 9 },
+      { source: 'friend', came: 96, rated: 74, five: 58, signin: 33, joined: 28 },
+      { source: 'facebook', came: 40, rated: 9, five: 3, signin: 1, joined: 0 },
+      { source: 'direct', came: 38, rated: 11, five: 6, signin: 4, joined: 3 },
+    ],
+    inapp: 52,
+    rooms: { sent: 64, visited: 96, matched: 61, returned: 37 },
+  },
   firstWeeks: { joined: 87, rated: 66, unlocked: 49, settled: 52, cameBack: 17 },
   byCampaign: [{ campaign: 'tier', count: 14 }, { campaign: 'pairings', count: 9 }, { campaign: 'skit', count: 4 }],
   totals: { members: 412, ratingsWeek: 1936, fives: 58, lists: 74, nominations: 233 },
@@ -494,7 +506,7 @@ async function wire(context, { yearEmpty = false, fullMine = false, signedIn = t
     if (p === '/api/polls/2026') return json(pollView(phase, { signedIn, admin, fullMine }));
     if (p === '/api/polls/2026/nominate') return json(pollView('nominations'));
     if (p === '/api/polls/2026/results') return json(RESULTS);
-    if (p === '/api/me') return json({ id: 'u-me', name: 'Alex Moreau', avatar: null, bio: null });
+    if (p === '/api/me') return json({ id: 'u-me-0001', name: 'Alex Moreau', avatar: null, bio: null, publicProfile: true });
     if (p === '/api/recommendations') return locked ? json({ error: 'Need at least 5 ratings', userRatingCount: ratedCount }, 400) : json({ recommendations: RECS });
     if (p === '/api/picks') return json({ ok: true });
     if (p === '/api/starters') return json(route.request().method() === 'POST' ? { saved: 5 } : { videos: shelfEmpty ? [] : STARTERS });
@@ -528,6 +540,7 @@ async function wire(context, { yearEmpty = false, fullMine = false, signedIn = t
     if (/^\/api\/video\/[^/]+\/similar$/.test(p)) return json({ items: ['saved000004', 'saved000005', 'saved000007', 'mine0000003'].map((vid, i) => ({ ...video(vid), duration: 'PT14M0S', reason: i < 3 ? `${4 - i} people who loved this also loved it` : 'More from Every Frame a Painting' })) });
     if (p === '/api/privacy') return json({ discoverable: true, publicProfile: true, showActivity: true, allowRecommendations: true });
     if (p === '/api/profile/u-sam') return json(SAM);
+    if (p === '/api/profile/u-sam-0001') return json({ ...SAM, id: 'u-sam-0001', isFollowing: false });
     if (p === '/api/profile/me') return json({ ...SAM, id: 'u-me', name: 'Alex Moreau', bio: 'Mostly film essays and live music.', isFollowing: false, bothSaved: [], ratings: MY_RATINGS(14).map((r, i) => ({ id: `m${i}`, videoId: r.videoId, score: r.score, videoTitle: r.video.title, videoChannel: r.video.channel })) });
     if (p === '/api/following') return json(PEOPLE);
     if (p === '/api/followers') return json(PEOPLE.slice(0, 3));
@@ -537,28 +550,32 @@ async function wire(context, { yearEmpty = false, fullMine = false, signedIn = t
   });
 }
 
-async function prime(context, { look = 'plain', theme = 'light', history = false, why = false, away = false }) {
+async function prime(context, { look = 'plain', theme = 'light', history = false, why = false, away = false, host = null, own = false }) {
   const programme = why ? { kurosawa001: { ...video('kurosawa001'), why: 'Sam Okafor, your 82% taste match, gave it a 9. Two others like you rated it highly too.' } } : null;
   const lastVisit = away ? Date.now() - 3 * 864e5 : null;
   // The front page and Today come in two looks; most scenarios are of the plain one.
   await context.addCookies([{ name: 'matinee_look', value: look, url: BASE }]);
-  await context.addInitScript(({ theme, history, programme, lastVisit }) => {
+  await context.addInitScript(({ theme, history, programme, lastVisit, host, sent }) => {
     try {
       if (lastVisit && !sessionStorage.getItem('primed-visit')) {
         localStorage.setItem('matinee:lastVisit', String(lastVisit));
         sessionStorage.setItem('primed-visit', '1');
       }
+      if (sent) localStorage.setItem('matinee_sent', sent);
+      if (host) localStorage.setItem('matinee_host', JSON.stringify({ id: host, at: Date.now() }));
       localStorage.setItem('ratings_migrated', 'true');
       localStorage.setItem('matinee_owner', 'alex@example.com');
       localStorage.setItem('theme', theme);
       localStorage.setItem('youtube_rating_videos', JSON.stringify(history || []));
       if (programme) sessionStorage.setItem('matinee:videos', JSON.stringify(programme));
     } catch (e) {}
-  }, { theme, history: history ? historyStore() : null, programme, lastVisit });
+  }, { theme, history: history ? historyStore() : null, programme, lastVisit, host, sent: own ? VISIT.split('#')[1] : null });
 }
 
 // A friend's room, in a link (lib/visit.ts).
 const VISIT = '/visit#by=Sam&room=3.rain.dog.plant-books-camera&rated=9bZkp7q19f00dQw4w9WgXcQ9xuCn8ux2gbs8h6fcK_fRYaI7jNQXAC9IVRw6_OBlgSz8sSM2kNw8V_Fkw289';
+// The result of going round to it, sent back.
+const RETURNED = `${VISIT}&back=9bZkp7q19f09dQw4w9WgXcQ2xuCn8ux2gbs7jNQXAC9IVRw8_OBlgSz8sSM6&with=Ana`;
 
 const SCENARIOS = {
   'landing-light': { path: '/', signedIn: false, theme: 'light', wait: '.welcome' },
@@ -661,6 +678,15 @@ const SCENARIOS = {
   'visit-result': { path: VISIT, signedIn: false, look: 'room', wait: '.room__stage.is-ready', act: async (page) => { await rateRoom(page, [9, 2, 0, 10, 8, 6]); await page.waitForSelector('.room__ready'); } },
   'visit-result-mobile': { path: VISIT, signedIn: false, look: 'room', mobile: true, wait: '.room__stage.is-ready', act: async (page) => { await rateRoom(page, [9, 2, 10, 8, 6]); await page.waitForSelector('.room__ready'); } },
   'visit-member': { path: VISIT, signedIn: true, look: 'room', wait: '.room__stage.is-ready' },
+  'visit-send': { path: VISIT, signedIn: false, look: 'room', wait: '.room__stage.is-ready', act: sendResult },
+  'visit-send-mobile': { path: VISIT, signedIn: false, look: 'room', mobile: true, wait: '.room__stage.is-ready', act: sendResult },
+  'visit-returned': { path: RETURNED, signedIn: false, look: 'room', wait: '.room__stage.is-ready', act: (page) => page.waitForTimeout(2500) },
+  'visit-returned-mobile': { path: RETURNED, signedIn: false, look: 'room', mobile: true, wait: '.room__stage.is-ready', act: (page) => page.waitForTimeout(2500) },
+  'visit-returned-own': { path: RETURNED, signedIn: true, look: 'room', own: true, wait: '.room__stage.is-ready', act: (page) => page.waitForTimeout(2500) },
+  'visit-follow-member': { path: VISIT.replace('#', '#from=u-sam-0001&'), signedIn: true, look: 'room', wait: '.room__stage.is-ready', act: async (page) => { await rateRoom(page, [9, 2, 0, 10, 8, 6]); await page.waitForSelector('.room__ready'); } },
+  'today-host': { path: '/', signedIn: true, host: 'u-sam-0001', wait: '.feature' },
+  'room-today-host': { path: '/', signedIn: true, look: 'room', host: 'u-sam-0001', wait: '.room__stage.is-ready' },
+  'room-today-host-mobile': { path: '/', signedIn: true, look: 'room', host: 'u-sam-0001', mobile: true, locked: true, ratedCount: 2, wait: '.room__stage.is-ready' },
   'room-today': { path: '/', signedIn: true, look: 'room', wait: '.room__stage.is-ready' },
   'room-today-mobile': { path: '/', signedIn: true, look: 'room', mobile: true, wait: '.room__stage.is-ready' },
   'room-today-new': { path: '/', signedIn: true, look: 'room', locked: true, ratedCount: 2, wait: '.room__stage.is-ready' },
@@ -673,6 +699,7 @@ const SCENARIOS = {
   'today-first-mobile': { path: '/', theme: 'dark', history: false, ratedCount: 0, locked: true, mobile: true, wait: '.shelf' },
   'today-first-ready': { path: '/', theme: 'dark', history: false, ratedCount: 4, locked: true, wait: '.shelf', act: async (page) => { await rateShelf(page, [9]); await page.waitForSelector('.progress .btn'); } },
   'today-first-more': { path: '/', theme: 'light', history: false, ratedCount: 6, wait: '.shelf' },
+  'admin-mobile': { path: '/admin', theme: 'light', wait: '.step-table', mobile: true },
   'admin-light': { path: '/admin', theme: 'light', wait: '.tally' },
   'watch-similar': { path: '/watch/mine0000001', theme: 'light', wait: '.similar', act: async (page) => { await page.click('.similar .btn'); await page.waitForSelector('.similar__list'); } },
   'watch-similar-mobile': { path: '/watch/mine0000001', theme: 'dark', wait: '.similar', mobile: true, act: async (page) => { await page.click('.similar .btn'); await page.waitForSelector('.similar__list'); await page.evaluate(() => document.querySelector('.similar').scrollIntoView()); } },
@@ -752,6 +779,14 @@ async function rateRoom(page, scores) {
     await page.waitForFunction((t) => { const now = document.querySelector('.room__now h2').textContent; return now !== t && !now.startsWith('You gave'); }, was, { timeout: 8000 });
   }
 }
+async function sendResult(page) {
+  await rateRoom(page, [9, 2, 0, 10, 8, 6]);
+  await page.click('.room__ready >> text=Send Sam the result');
+  await page.waitForSelector('.postcard img');
+  await page.fill('#postcard-name', 'Ana');
+  await page.waitForTimeout(3000);
+}
+
 (async () => {
   const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] }); // The room is painted with WebGL.
   for (const [name, sc] of Object.entries(SCENARIOS)) {

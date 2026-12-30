@@ -4,11 +4,12 @@ import { getUser } from '../../../lib/auth'
 import { isAdmin } from '../../../lib/admin'
 import { enforceRateLimit, sharedLimitsStatus } from '../../../lib/rateLimit'
 import { turnstileStatus } from '../../../lib/human'
+import { STEP_DAYS, isStepKey, stepTable } from '../../../lib/steps'
 import { FIRST_WEEKS_DAYS, firstWeeks } from '../../../lib/firstWeeks'
 
 /**
- * For admins: new members by day and by the tagged link they joined from, and a
- * few totals. Nothing here names a member.
+ * For admins: how far visitors get, new members by day and by where they came
+ * from, and a few totals. Nothing here names a member.
  */
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'GET') {
@@ -20,9 +21,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (!(await enforceRateLimit(req, res, { id: `admin-overview:${me.id}`, limit: 30, windowMs: 60_000 }))) return
 
   try {
-    const since = new Date(Date.now() - 30 * 864e5)
+    const since = new Date(Date.now() - STEP_DAYS * 864e5)
     const newcomers = { createdAt: { gte: new Date(Date.now() - FIRST_WEEKS_DAYS * 864e5) } }
-    const [limits, turnstile, joined, members, ratingsWeek, lists, fives, nominations, recent, theirRatings] = await Promise.all([
+    const [limits, turnstile, joined, members, ratingsWeek, lists, fives, nominations, recent, theirRatings, steps] = await Promise.all([
       sharedLimitsStatus(),
       turnstileStatus(),
       prisma.user.findMany({ where: { createdAt: { gte: since } }, select: { createdAt: true, signupSource: true, signupCampaign: true }, take: 20000 }),
@@ -33,6 +34,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       prisma.pollNomination.count(),
       prisma.user.findMany({ where: newcomers, select: { id: true, createdAt: true }, take: 20000 }),
       prisma.rating.findMany({ where: { user: newcomers }, select: { userId: true, ratedAt: true }, take: 200000 }),
+      prisma.usageCounter.findMany({ where: { key: isStepKey }, select: { key: true, count: true } }),
     ])
 
     const days = new Map<string, number>()
@@ -52,6 +54,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       bySource: [...sources].map(([source, count]) => ({ source, count })).sort((a, b) => b.count - a.count),
       byCampaign: [...campaigns].map(([campaign, count]) => ({ campaign, count })).sort((a, b) => b.count - a.count),
       joined30: joined.length,
+      steps: stepTable(steps, sources),
       firstWeeks: firstWeeks(recent, theirRatings),
       totals: { members, ratingsWeek, lists, fives, nominations },
       // Names and yes/no only: no values, so nothing secret reaches the page.

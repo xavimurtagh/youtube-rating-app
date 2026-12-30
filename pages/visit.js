@@ -3,12 +3,13 @@ import Head from 'next/head';
 import { useRouter } from 'next/router';
 import SocialMeta from '../components/SocialMeta';
 import Visit from '../components/Visit';
+import VisitResult from '../components/VisitResult';
 import { BRAND } from '../lib/brand';
 import { siteOrigin } from '../lib/site';
 import { unpackVisit } from '../lib/visit';
 
 /**
- * A friend's room. Which room is in the part of the link after the #, so the
+ * A friend's room, or the result of someone going round to one. Which room is in the part of the link after the #, so the
  * page itself is the same for everyone and we never see whose it is; the link
  * preview can't know either, so it's about the question rather than the person.
  */
@@ -44,7 +45,9 @@ export default function VisitPage({ origin }) {
         image={origin ? `${origin}/preview-visit.jpg` : null}
         alt="A room at sunset with a cat, a laptop asking “How similar is our taste?”, and five record sleeves on the wall"
       />
-      {visit ? (
+      {visit && visit.back ? (
+        <VisitResult key={hash} visit={visit} />
+      ) : visit ? (
         <Visit key={hash} visit={visit} hash={hash} />
       ) : (
         <section className="room" aria-busy="true">

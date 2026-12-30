@@ -8,7 +8,8 @@
  */
 import { cleanVideoId } from '../utils/videoUtils'
 import { RECOMMEND_DEFAULTS, tasteMatch } from './recommend'
-import { ROOM_SLEEVES, cleanRoom, packRoom, unpackRoom } from './room'
+import { withArticle } from './format'
+import { ROOM_SLEEVES, cleanRoom, isMemberId, packRoom, unpackRoom } from './room'
 import type { Room } from './room'
 import { STARTER_IDS } from './starters'
 
@@ -29,6 +30,11 @@ export interface Visit {
   room: Room
   /** The first five are the wall, best first. */
   ratings: Score[]
+  /** Their id, when they're a member with a public profile, so a friend can follow them. */
+  from?: string
+  /** In a result sent back: what the friend gave the same videos, and the friend's name. */
+  back?: Score[]
+  guest?: string
 }
 
 const PLACE = new Map(STARTER_IDS.map((id, i) => [id, i]))
@@ -60,26 +66,48 @@ const cleanName = (name: string) => name.replace(/[\s\p{C}]+/gu, ' ').trim()
 /** Escaped harder than usual: some apps end a link at a bracket or an apostrophe. */
 const escaped = (text: string) => encodeURIComponent(text).replace(/[!'()*~]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)
 
+const packScores = (list: Score[]) => cleanScores(list).map((r) => r.id + (r.score % 10)).join('')
+const unpackScores = (packed: string) => cleanScores((packed.match(/.{12}/g) || []).map((r) => ({ id: r.slice(0, 11), score: Number(r[11]) || 10 })))
+
+function unpackName(raw: string | undefined): string {
+  try {
+    return cleanRoom({ name: cleanName(decodeURIComponent(raw || '')) }).name
+  } catch {
+    return '' // A mangled name: they go without one.
+  }
+}
+
 /** The part of the link after the #. Each rating is the video's 11 characters and one for the score (0 for 10). */
-export function packVisit({ room, ratings }: Visit): string {
+export function packVisit({ room, ratings, from }: Visit): string {
   const name = cleanName(cleanRoom(room).name)
   const by = name ? `by=${escaped(name)}&` : ''
-  return `${by}room=${packRoom(room)}&rated=${cleanScores(ratings).map((r) => r.id + (r.score % 10)).join('')}`
+  return `${isMemberId(from) ? `from=${from}&` : ''}${by}room=${packRoom(room)}&rated=${packScores(ratings)}`
+}
+
+/** A result, to send back: the link they were sent, with what the friend gave the same videos. */
+export function packResult(visit: Visit, mine: Map<string, number>, guest: string): string {
+  const back = visit.ratings.filter((r) => mine.has(r.id)).map((r) => ({ id: r.id, score: mine.get(r.id)! }))
+  const name = cleanName(cleanRoom({ name: guest }).name)
+  return `${packVisit(visit)}&back=${packScores(back)}${name ? `&with=${escaped(name)}` : ''}`
 }
 
 export function unpackVisit(hash: string): Visit | null {
   const room = unpackRoom(hash)
   const rated = /(?:^#?|&)rated=((?:[\w-]{11}\d)+)(?:&|$)/.exec(hash || '')
   if (!room || !rated) return null
-  const ratings = cleanScores((rated[1].match(/.{12}/g) || []).map((r) => ({ id: r.slice(0, 11), score: Number(r[11]) || 10 })))
+  const ratings = unpackScores(rated[1])
   if (ratings.length < ROOM_SLEEVES) return null
-  let name = ''
-  try {
-    name = cleanName(decodeURIComponent(/(?:^#?|&)by=([^&]*)/.exec(hash)?.[1] || ''))
-  } catch {
-    // A mangled name: they go without one.
+  const read = (key: string) => new RegExp(`(?:^#?|&)${key}=([^&]*)`).exec(hash)?.[1]
+  const visit: Visit = { room: cleanRoom({ ...room, name: unpackName(read('by')) }), ratings }
+  const from = read('from')
+  if (isMemberId(from)) visit.from = from
+  const asked = new Set(ratings.map((r) => r.id))
+  const back = unpackScores(/^(?:[\w-]{11}\d)+$/.test(read('back') || '') ? read('back')! : '').filter((r) => asked.has(r.id))
+  if (back.length >= VISIT_LEAST) {
+    visit.back = back
+    visit.guest = unpackName(read('with'))
   }
-  return { room: cleanRoom({ ...room, name }), ratings }
+  return visit
 }
 
 /** The order a visitor is asked in: the ones they've most likely seen first. */
@@ -111,4 +139,26 @@ export function compare(theirs: Score[], mine: Map<string, number>): Comparison 
     same: agreed ? { id: agreed.id, loved: agreed.loved } : null,
     apart: apart && Math.abs(apart.theirs - apart.mine) >= 3 ? apart : null,
   }
+}
+
+/**
+ * The match in words, for whoever's reading: the friend who came round
+ * ('guest'), the person whose room it is ('owner'), or anyone else the result
+ * was sent to. Names may be missing; `title` gives a video's.
+ */
+export function verdict(
+  { match, same, apart }: Comparison,
+  { owner, guest, seat, title }: { owner: string; guest: string; seat: 'guest' | 'owner' | null; title: (id: string) => string }
+): { heading: string; lines: string[] } {
+  const other = seat === 'guest' ? owner : guest
+  const pair = seat ? `You and ${other || 'your friend'}` : owner && guest ? `${owner} and ${guest}` : owner || guest ? `${owner || guest} and a friend` : 'Two friends'
+  const lines: string[] = []
+  if (same) lines.push(same.loved ? `${seat ? 'You' : 'They'} both loved ${title(same.id)}.` : `Neither of ${seat ? 'you' : 'them'} could stand ${title(same.id)}.`)
+  if (apart) {
+    const [first, second] = seat === 'guest' ? [apart.mine, apart.theirs] : [apart.theirs, apart.mine]
+    const [who, whom] = seat ? ['you', other || 'they'] : [owner || 'one', guest || 'the other']
+    lines.push(`Don’t bring up ${title(apart.id)}: ${who} gave it ${withArticle(first)}, ${whom} gave it ${withArticle(second)}.`)
+  }
+  if (lines.length === 0) lines.push('Nothing to fall out over.')
+  return { heading: `${pair}: ${withArticle(match)}% taste match.`, lines }
 }

@@ -1,7 +1,7 @@
 /**
- * Where a new member came from, read from a tagged link (?utm_source=tiktok,
- * or ?ref=card) on the page where they signed up. Only these words are kept,
- * so the column can't hold anything else. Client-safe.
+ * Where a visitor or a new member came from: a link's own tag
+ * (?utm_source=tiktok, or ?ref=card), or else what `lib/steps.ts` can tell.
+ * Only these words are kept, so nothing else can be. Client-safe.
  */
 
 export const SOURCES = [
@@ -22,6 +22,8 @@ export const SOURCES = [
   'screening',
   'friend',
   'card',
+  'search', // Google and the like.
+  'direct', // Nothing says: typed in, or the link was cut off.
   'other',
 ] as const
 
@@ -44,6 +46,8 @@ const ALIASES: Record<string, Source> = {
   qr: 'print',
   share: 'card',
   story: 'card',
+  google: 'search',
+  bing: 'search',
 }
 
 /** A known source, 'other' for anything else that looks like a word, or null for nothing at all. */

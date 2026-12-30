@@ -192,7 +192,6 @@ export default function Settings() {
         </Group>
 
         <Group title="Rate while on YouTube" intro="On a computer, drag this to your bookmarks bar. Click it on any YouTube video to rate it here.">
-          {/* eslint-disable-next-line jsx-a11y/anchor-is-valid */}
           <a ref={bookmarkletRef} className="bookmarklet" onClick={(e) => e.preventDefault()}>
             Rate on {BRAND.name}
           </a>

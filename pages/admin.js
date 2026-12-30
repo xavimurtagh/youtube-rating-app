@@ -37,6 +37,75 @@ function FirstWeeks({ joined, rated, unlocked, settled, cameBack }) {
   );
 }
 
+const NAMES = { direct: 'no link we know', friend: 'a friend’s room', card: 'a shared card' };
+
+/** How far visitors get before they join, by where they came from, and how friends' rooms are doing. */
+function Steps({ started, bySource, inapp, rooms }) {
+  return (
+    <>
+      <section className="section">
+        <div className="section__head">
+          <h2 className="h2">Where visitors stop</h2>
+          <span className="meta">last 30 days</span>
+        </div>
+        {bySource.length === 0 ? (
+          <p className="meta">Counting starts with the next visitor.</p>
+        ) : (
+          <table className="step-table">
+            <thead>
+              <tr>
+                <th scope="col">From</th>
+                <th scope="col">Came</th>
+                <th scope="col">Rated</th>
+                <th scope="col">Rated {UNLOCK}</th>
+                <th scope="col">Sign-in</th>
+                <th scope="col">Joined</th>
+              </tr>
+            </thead>
+            <tbody>
+              {bySource.map((s) => (
+                <tr key={s.source}>
+                  <th scope="row">{NAMES[s.source] || s.source}</th>
+                  <td>{s.came}</td>
+                  <td>{s.rated}</td>
+                  <td>{s.five}</td>
+                  <td>{s.signin}</td>
+                  <td>{s.joined}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        {inapp > 0 && (
+          <p className="meta">
+            {inapp} tapped sign-in inside an app like Instagram or TikTok, where Google refuses, and were pointed to their own browser.
+          </p>
+        )}
+        {started && <p className="meta">Visits, not people: the same person tomorrow counts again, and so do you when you’re signed out. Counting since {started}.</p>}
+      </section>
+      <section className="section">
+        <div className="section__head">
+          <h2 className="h2">Friends’ rooms</h2>
+          <span className="meta">last 30 days</span>
+        </div>
+        <ol className="tally">
+          {[
+            ['Links sent', rooms.sent],
+            ['Rooms visited', rooms.visited],
+            ['Got a taste match', rooms.matched],
+            ['Sent it back', rooms.returned],
+          ].map(([label, n]) => (
+            <li key={label}>
+              <span>{label}</span>
+              <span className="meta">{n}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+    </>
+  );
+}
+
 /** For admins: who's joining, and from where. Everyone else sees nothing here. */
 export default function Admin() {
   const [data, setData] = useState(null);
@@ -125,6 +194,7 @@ export default function Admin() {
               </section>
             )}
 
+            {data.steps && <Steps {...data.steps} />}
             {data.firstWeeks && <FirstWeeks {...data.firstWeeks} />}
 
             <section className="section">
@@ -141,7 +211,7 @@ export default function Admin() {
                   </li>
                 ))}
               </ol>
-              <p className="meta">Untagged means they arrived without a tagged link, or signed up on a later page.</p>
+              <p className="meta">Untagged means they joined before we could tell, or in a different browser from the one they arrived in.</p>
             </section>
 
             {data.byCampaign?.length > 0 && (

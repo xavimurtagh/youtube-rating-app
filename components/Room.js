@@ -64,9 +64,9 @@ function Picture({ video, innerRef, hidden }) {
  * `wall` is what `sleeves()` returns, and `justRated` the id of the video whose
  * score is showing for a moment. `rated` is everything they've rated, for the
  * link they can send. `visiting` is someone else's room, to look round but not
- * to change (see Visit).
+ * to change (see Visit). `card` draws a dialog over the room, given its stage.
  */
-export default function Room({ copy, join, video, why, wall, rated = wall, visiting = null, justRated = null, score = null, status, onRate, actions, instead }) {
+export default function Room({ copy, join, video, why, wall, rated = wall, visiting = null, justRated = null, score = null, status, onRate, actions, instead, card: ownCard = null }) {
   const root = useRef(null);
   const host = useRef(null);
   const picture = useRef(null);
@@ -236,6 +236,7 @@ export default function Room({ copy, join, video, why, wall, rated = wall, visit
         />
       )}
       {card && <RoomCard stage={stage.current} room={room} sleeves={wall} rated={rated} onName={(name) => change({ ...room, name })} onClose={() => setCard(false)} />}
+      {ownCard && ownCard(stage.current)}
     </section>
   );
 }
