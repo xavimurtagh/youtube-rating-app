@@ -114,10 +114,8 @@ export default function HowItWorks() {
           </h2>
           <div className="prose">
             <p>
-              Plenty here is a first prototype. The name, for one: {BRAND.name} is a working title. (I don’t think it’s
-              great, I just couldn’t come up with a good one.) In the new year I’d like members to choose the real one
-              in a poll. Whoever suggests the winner gets the credit plus a special profile, and the finalists will get
-              some kind of prize too.
+              Plenty here is a first prototype. Even the name is new: this was called Matinee until the end of 2026,
+              which was only ever a working title. {BRAND.name} is Turkish for a view, the kind you’d stop and look at.
             </p>
             <p>
               I want this to feel like it belongs to everyone, so wherever I can, I’ll ask for your input, put things

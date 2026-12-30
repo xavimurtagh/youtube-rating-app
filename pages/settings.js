@@ -23,7 +23,7 @@ const PRIVACY = [
 ];
 
 function bookmarkletFor(origin) {
-  const code = `(function(){var u=new URL(location.href),id=u.searchParams.get('v');if(!id){var m=location.pathname.match(/\\/shorts\\/([\\w-]{11})/);id=m&&m[1];}if(!id){alert('Open a YouTube video first.');return;}var t=(document.querySelector('h1.ytd-watch-metadata yt-formatted-string')||{}).textContent||document.title.replace(/ - YouTube$/,'');var c=(document.querySelector('ytd-video-owner-renderer ytd-channel-name a')||{}).textContent||'';window.open('${origin}/rate?videoId='+encodeURIComponent(id)+'&title='+encodeURIComponent(t.trim())+'&channel='+encodeURIComponent(c.trim()),'matinee','width=480,height=640');})();`;
+  const code = `(function(){var u=new URL(location.href),id=u.searchParams.get('v');if(!id){var m=location.pathname.match(/\\/shorts\\/([\\w-]{11})/);id=m&&m[1];}if(!id){alert('Open a YouTube video first.');return;}var t=(document.querySelector('h1.ytd-watch-metadata yt-formatted-string')||{}).textContent||document.title.replace(/ - YouTube$/,'');var c=(document.querySelector('ytd-video-owner-renderer ytd-channel-name a')||{}).textContent||'';window.open('${origin}/rate?videoId='+encodeURIComponent(id)+'&title='+encodeURIComponent(t.trim())+'&channel='+encodeURIComponent(c.trim()),'rate','width=480,height=640');})();`;
   return `javascript:${code}`;
 }
 

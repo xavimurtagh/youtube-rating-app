@@ -43,7 +43,7 @@ We never request `statistics`, never use OAuth scopes for YouTube, and never rea
 
 | Requirement (YouTube API Services Terms and Developer Policies) | Where it's met |
 | --- | --- |
-| No "YouTube", "YT" or similar in the app's name, logo or domain | `lib/brand.js` (working name). **Domain: still to do.** |
+| No "YouTube", "YT" or similar in the app's name, logo or domain | `lib/brand.js` (Manzara). **Domain: still to do.** |
 | Say we work with YouTube, without implying endorsement | Footer disclaimer, `BRAND.disclaimer` |
 | Link to the YouTube Terms of Service; users agree to be bound by them | `/terms`, plus the consent line under every sign-in button (`Consent` in `components/Layout.js`) |
 | Privacy policy: shown prominently, says we use YouTube API Services, links to the Google Privacy Policy, explains collection, sharing, cookies and contact | `/privacy`, linked in the footer of every page |
@@ -57,7 +57,7 @@ We never request `statistics`, never use OAuth scopes for YouTube, and never rea
 
 ## Before you apply
 
-1. **Name and domain.** Settle the final name and put the app on its own domain, without "youtube". Set `NEXTAUTH_URL` to it.
+1. **Name and domain.** The name is settled (Manzara); put the app on its own domain, without "youtube". Set `NEXTAUTH_URL` to it.
 2. **Environment** (Vercel): check the support address in `lib/brand.js` (or override it with `NEXT_PUBLIC_CONTACT_EMAIL`), and set `CRON_SECRET` (the daily refresh job won't run without it).
 3. **Database:** run `npx prisma db push` so `refreshedAt`, `available` and `SearchCache` exist.
 4. **Google OAuth consent screen:**

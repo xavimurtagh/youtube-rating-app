@@ -7,7 +7,7 @@ This is the context for Claude sessions working on this repo.
 
 ## What this is
 
-A social rating site for YouTube videos. The working name is **Matinee**, set in `lib/brand.js`, and it is being replaced (see the roadmap).
+A social rating site for YouTube videos. It's called **Manzara**, set in `lib/brand.js`; `docs/RENAME.md` lists everywhere the name lives. It was Matinee until the end of 2026, and stored keys (`matinee_look` and others) keep that name on purpose.
 - Members rate videos from 1 to 10 and follow friends.
 - Each day they get a few picks, each with a plain-language reason, such as "Sam, your 82% taste match, gave it a 9".
 - Videos play in YouTube's embedded player inside the app.
@@ -58,6 +58,7 @@ A social rating site for YouTube videos. The working name is **Matinee**, set in
   - `cron/refresh-videos`: the daily refresh that enforces the 30-day rule.
   - `clear-all-data`: deletes the account.
 - `components/`:
+  - `PollNote`: the poll on the front page and Today, a sentence to finish ("My favourite video essay of 2026 was…"), as a paper slip in the room look.
   - `Layout`: masthead, `LightsToggle`, footer, `Consent`, `SignInPrompt`.
   - `Today`, `Landing`, `Legal`.
   - `Entry`: `FeatureEntry`, `CardEntry`, `RowEntry`, `FriendEntry`.
@@ -66,7 +67,7 @@ A social rating site for YouTube videos. The working name is **Matinee**, set in
   - `room/`: the engine, no React in it: `stage.js` (WebGL, loaded on its own), `shaders.js`, `sleeve.js`, `postcard.js`, `sound.js`, `project.js`; `scene.json` says where things stand in the pictures in `public/room/`.
   - `PickActions`: "Seen it" (rate it on the spot) and "Not for me", under every suggestion.
   - `Player`, `RatingStrip` (with `Meter`), `Score` (with `Histogram`), `Still`, `Avatar`, `Toast`.
-  - `SaveButton`, `MoodTap`, `Poll` (phase line, nomination slots, ballot, results, `PollNote`, `nomineeLink`), `Human` (the "are you a person?" check and `useSignIn`).
+  - `SaveButton`, `MoodTap`, `Poll` (phase line, nomination slots, ballot, results, `nomineeLink`), `Human` (the "are you a person?" check and `useSignIn`).
   - `StoryCard` (1080 × 1920 cards drawn on a canvas, including lists and your year, in any edition), `SharePanel` (the card, its print, Web Share or save, and the link), `SocialMeta` (a page's link-preview tags; the defaults are keyed in `_app`).
   - `FiveCard` (the five's card in three sizes and four prints), `FiveStudio` (its options, sharing and drawing tools), `InkLayer` (pen, marker, words, stamps, rubber), `AddToList`, `Similar` (more like this), `TakeoutGuide` (the drawn import steps), `Return` (since you were last here, the five nudge, the home-screen tip), `Analytics` (Vercel Web Analytics, counting arrivals, and the sign-up source).
 - `contexts/LibraryContext.js`: the client's view of your ratings.

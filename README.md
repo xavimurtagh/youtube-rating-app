@@ -1,12 +1,12 @@
-# Matinee
+# Manzara
 
 Videos worth your time, and the reasons why. Rate what you watch on YouTube, see
 what your friends are loving, and get a few picks a day from people with taste
 like yours, each with a plain-language reason. Videos play inside the app
 through YouTube's official embedded player.
 
-> "Matinee" is a working name, set in `lib/brand.js`, and is being replaced (see
-> `docs/ROADMAP.md`). YouTube's branding guidelines don't allow "YouTube" or "YT"
+> The name is set in `lib/brand.js`; [docs/RENAME.md](docs/RENAME.md) lists everywhere
+> else it lives. YouTube's branding guidelines don't allow "YouTube" or "YT"
 > in an app's name or domain, though an app may say it works with YouTube.
 
 Docs: [design guide](docs/DESIGN.md) · [YouTube API use and quota](docs/YOUTUBE_API.md) ·
