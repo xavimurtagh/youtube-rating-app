@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import Script from 'next/script';
 import { useSession } from 'next-auth/react';
 import { campaignFromSearch, sourceFromSearch } from '../lib/source';
+import { countStep, takeSignupSource } from '../lib/stepCount';
 
 /**
  * Visit counts from Vercel Web Analytics: no cookies, nothing stored in the
@@ -23,13 +24,14 @@ window.va('beforeSend', function (event) {
 });
 `;
 
-/** Tells the server which tagged link a brand-new member arrived on (lib/source.ts). It ignores older accounts. */
-function SignupSource() {
+/** Counts a visitor arriving, and tells the server where a brand-new member came from (lib/source.ts). It ignores older accounts. */
+function Arrivals() {
   const { status } = useSession();
   const sent = useRef(false);
   useEffect(() => {
+    if (status === 'unauthenticated') countStep('came');
     if (status !== 'authenticated' || sent.current) return;
-    const source = sourceFromSearch(window.location.search);
+    const source = takeSignupSource() || sourceFromSearch(window.location.search);
     if (!source) return;
     sent.current = true;
     fetch('/api/signup-source', {
@@ -44,7 +46,7 @@ function SignupSource() {
 export default function Analytics() {
   return (
     <>
-      <SignupSource />
+      <Arrivals />
       {process.env.NODE_ENV === 'production' && (
         <>
           <Script id="va-init" strategy="afterInteractive">

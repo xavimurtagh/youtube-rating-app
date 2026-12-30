@@ -15,7 +15,7 @@ A social rating site for YouTube videos. The working name is **Matinee**, set in
 
 ## Stack and commands
 
-- **Stack:** Next.js 14 (Pages Router), React 18, NextAuth v4 (Google, JWT sessions), Prisma 6 with Postgres, next-themes, Vitest.
+- **Stack:** Next.js 16 (Pages Router), React 19, NextAuth v4 (Google, JWT sessions), Prisma 6 with Postgres, next-themes, Vitest 4, ESLint 9 (`eslint.config.mjs`).
 - **Everyday commands:** `npm ci`, `npm run dev`, `npm test`, `npm run lint`, `npm run typecheck`, `npm run build`.
 - **Schema changes:** edit `prisma/schema.prisma`, then run `npx prisma db push` (there's no migrations folder) and `npx prisma generate`. Tell the owner whenever a change needs a `db push`.
 - **Design review:**
@@ -28,18 +28,18 @@ A social rating site for YouTube videos. The working name is **Matinee**, set in
 - **Link-preview pictures:** `node scripts/make-previews.js` (dev server running) paints `public/preview.jpg` and `public/preview-visit.jpg` with the room's engine.
 - **Icons:** `node scripts/make-icons.js <Letter>` regenerates every icon size and the favicon.
 - **Claude's cloud sandbox:** the Prisma engine download is blocked there.
-  - Install with `npm ci --ignore-scripts`.
+  - Install with `npm ci --ignore-scripts`. If `npm install` fails with "reading 'edgesOut'" (a bug in npm 10), use `npx npm@11 install`; the lockfile works with either.
   - Then run `npx prisma generate --no-engine`. It builds the client's types without the engine, so `npm run typecheck` and `npx next build` check the real database types, as CI does.
 
 ## Map
 
 - `pages/`:
   - `index`: shows the landing page, or Today when signed in (decided on the server, so search engines get the real page). Both come in two looks, room and plain: `props.look`, from the `matinee_look` cookie; visitors start in the room, members in the plain look.
-  - `visit`: a friend's room, from the link they sent (`lib/visit.ts`): rate the same videos blind, then see the taste match. No account needed; the room is after the # and never reaches the server.
+  - `visit`: a friend's room, from the link they sent (`lib/visit.ts`): rate the same videos blind, then see the taste match, and send it back. No account needed; everything is after the # and never reaches the server. A link that holds a result shows that instead (`VisitResult`).
   - `watch/[id]`, `search`, `people`, `settings`, `how-it-works`, `privacy`, `terms`, `security`.
   - `saved`: watch later, with "Got 20 minutes?", the reel, and length and mood filters. `share`: the Android share target.
   - `five` (your five: choose, order, notes, and the card studio), `five/[id]` (someone's five, public profiles only).
-  - `lists`, `lists/[id]`: make, share and save lists, ranked or as tier lists (S to D; `?new=tiers` opens the form for one). `admin`: new members by day and by source (admins only).
+  - `lists`, `lists/[id]`: make, share and save lists, ranked or as tier lists (S to D; `?new=tiers` opens the form for one). `admin`: where visitors stop, how friends' rooms do, and new members by day and by source (admins only).
   - `polls`, `polls/[slug]` (nominations, then the ballot), `polls/[slug]/results` (public, server-rendered).
     - `?nominate=<id>&category=<slug>` opens one video above the hero, ready to second (signed-out visitors sign in and come back to it). `?v=<id>` points at a nominee on the ballot.
   - `diary`: tabs for rated, history and import.
@@ -50,7 +50,7 @@ A social rating site for YouTube videos. The working name is **Matinee**, set in
   - `rate`, `my-ratings`, `recommendations` (`?day=`, the member's date), `picks` ("Seen it" and "Not for me"), `community`, `feed`, `favorites`, `privacy`, `profile/[id]`, `me`.
   - `saved`, `moods`, `polls/[slug]` (plus `nominate`, `moderate`, `results`), `human` (the Turnstile pass), `security-txt`, `robots`, `sitemap`.
   - `og/poll`: the poll's link-preview image (edge runtime, `next/og`, fonts from `@fontsource`). `polls/[slug]/calendar`: the poll's dates as an .ics file.
-  - `five` (GET `?user=`, PUT), `five/candidates`; `lists` (plus `[id]`, `[id]/items`, `[id]/save`); `signup-source`; `admin/overview`.
+  - `five` (GET `?user=`, PUT), `five/candidates`; `lists` (plus `[id]`, `[id]/items`, `[id]/save`); `signup-source`; `step` (adds one to a tally of how far visitors get); `admin/overview`.
   - `starters`: the starter shelf (GET, open to visitors) and saving what someone rated before signing in (POST).
   - `follow`, `followers`, `following`, `users/search`, `year`.
   - `video-details`, `video/[id]/stats`, `video/[id]/similar` (more like this, after you love a video).
@@ -62,13 +62,13 @@ A social rating site for YouTube videos. The working name is **Matinee**, set in
   - `Today`, `Landing`, `Legal`.
   - `Entry`: `FeatureEntry`, `CardEntry`, `RowEntry`, `FriendEntry`.
   - `Shelf` (well-known videos to rate, one at a time, on the front page and a newcomer's Today; `Progress`), `AppBrowser` (the way out of TikTok's and Instagram's built-in browsers, where Google refuses sign-in).
-  - `Room` (the room: laptop, dock, wall, tools), used by `RoomShelf` (the starter shelf in it, through `Shelf`'s `useShelf`) and Today's `RoomPicks`; `RoomFilm` (pressing play), `RoomKeys`, `RoomMaker`, `RoomCard` (Share: the link to your room, and the postcard). `Visit`: someone else's room.
+  - `Room` (the room: laptop, dock, wall, tools), used by `RoomShelf` (the starter shelf in it, through `Shelf`'s `useShelf`) and Today's `RoomPicks`; `RoomFilm` (pressing play), `RoomKeys`, `RoomMaker`, `RoomCard` (Share: the link to your room, and the postcard). `Visit`: someone else's room; `ResultCard` sends the match back, `VisitResult` shows one that was sent, `FollowHost` offers to follow them once signed in. `SendCard`: the dialog both cards use.
   - `room/`: the engine, no React in it: `stage.js` (WebGL, loaded on its own), `shaders.js`, `sleeve.js`, `postcard.js`, `sound.js`, `project.js`; `scene.json` says where things stand in the pictures in `public/room/`.
   - `PickActions`: "Seen it" (rate it on the spot) and "Not for me", under every suggestion.
   - `Player`, `RatingStrip` (with `Meter`), `Score` (with `Histogram`), `Still`, `Avatar`, `Toast`.
   - `SaveButton`, `MoodTap`, `Poll` (phase line, nomination slots, ballot, results, `PollNote`, `nomineeLink`), `Human` (the "are you a person?" check and `useSignIn`).
   - `StoryCard` (1080 × 1920 cards drawn on a canvas, including lists and your year, in any edition), `SharePanel` (the card, its print, Web Share or save, and the link), `SocialMeta` (a page's link-preview tags; the defaults are keyed in `_app`).
-  - `FiveCard` (the five's card in three sizes and four prints), `FiveStudio` (its options, sharing and drawing tools), `InkLayer` (pen, marker, words, stamps, rubber), `AddToList`, `Similar` (more like this), `TakeoutGuide` (the drawn import steps), `Return` (since you were last here, the five nudge, the home-screen tip), `Analytics` (Vercel Web Analytics and the sign-up source).
+  - `FiveCard` (the five's card in three sizes and four prints), `FiveStudio` (its options, sharing and drawing tools), `InkLayer` (pen, marker, words, stamps, rubber), `AddToList`, `Similar` (more like this), `TakeoutGuide` (the drawn import steps), `Return` (since you were last here, the five nudge, the home-screen tip), `Analytics` (Vercel Web Analytics, counting arrivals, and the sign-up source).
 - `contexts/LibraryContext.js`: the client's view of your ratings.
   - The database is the source of truth.
   - localStorage holds only the imported Takeout history and a cache.
@@ -83,8 +83,8 @@ A social rating site for YouTube videos. The working name is **Matinee**, set in
   - `brand.js`: name, disclaimer, contact. `site.js`: `siteOrigin()`, the public address for links and previews (`NEXTAUTH_URL`, else Vercel's production URL).
   - `polls.ts`: poll definitions, phases, eligibility, the ballot and results maths, a member's nomination order (client-safe). `pollStore.ts`, `pollView.ts`: the database side.
   - `saved.ts`, `moods.ts`: filters, "Got N minutes?", the crowd's moods (client-safe).
-  - `five.ts` (rules, client-safe), `fiveStore.ts`; `lists.ts` (rules, client-safe), `listStore.ts`; `editions.js` (print styles for cards) and `ink.js` (what members draw); `source.ts` (sign-up sources and campaign words); `calendar.ts` (.ics); `year.ts` (your year: rater type, hot take, early calls).
-  - `room.ts` (what a room can be, sleeves, how it's packed in a link; client-safe), `roomKeep.js` (the room and the look, kept in the browser), `visit.ts` (what a shared room's link holds, and comparing two people; client-safe).
+  - `five.ts` (rules, client-safe), `fiveStore.ts`; `lists.ts` (rules, client-safe), `listStore.ts`; `editions.js` (print styles for cards) and `ink.js` (what members draw); `source.ts` (sign-up sources and campaign words); `steps.ts` (how far visitors get, where a visit came from; client-safe) and `stepCount.js` (counting it in the browser); `calendar.ts` (.ics); `year.ts` (your year: rater type, hot take, early calls).
+  - `room.ts` (what a room can be, sleeves, how it's packed in a link; client-safe), `roomKeep.js` (the room and the look, kept in the browser), `visit.ts` (what a shared room's link and a result hold, comparing two people, and the match in words; client-safe).
   - `searchPages.ts`: what search engines are told (`/robots.txt`, `/sitemap.xml`, the Google verification code). Members' pages are never listed.
   - `account.ts`: which account a Google sign-in belongs to. `human.ts`: Turnstile and signed passes. `rateLimit.ts`: limits shared through Upstash Redis. `flags.ts`: rating bursts. `admin.ts`.
 - `styles/globals.css`: the whole design system, with tokens at the top and both themes. `styles/room.css`: the room, and nothing else. There are no CSS modules and no Tailwind.
@@ -129,7 +129,7 @@ A social rating site for YouTube videos. The working name is **Matinee**, set in
 - Accounts are matched on Google's permanent id (`User.googleId`), never on the email address alone (`lib/account.ts`).
 - Never write video metadata sent by a browser onto a shared `Video` row; create rows with `ensureVideo` (`lib/videos.ts`), which spends one of the member's daily lookups.
 - Validate every video id with `cleanVideoId`, cap every string, and return generic error messages (log the detail).
-- Every write route sits behind `middleware.ts` (same-origin check) and a rate limit (`await enforceRateLimit`, shared across instances when Upstash is configured); anything that spends YouTube quota needs a signed-in member and a budget (`lib/budget.ts`).
+- Every write route sits behind `proxy.ts` (same-origin check) and a rate limit (`await enforceRateLimit`, shared across instances when Upstash is configured); anything that spends YouTube quota needs a signed-in member and a budget (`lib/budget.ts`).
 - New accounts and rating bursts go through the human check when Turnstile is configured (`lib/human.ts`).
 - Poll nominees' scores are sealed on the server until the results (`sealedFor` in `lib/pollStore.ts`); never show running results.
 - Private profiles: never named or scored in pick reasons, no activity in feeds, no follower lists, and their public lists say "a member". Fives are public only on public profiles.

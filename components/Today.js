@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useLibrary } from '../contexts/LibraryContext';
 import { useLook } from '../contexts/LookContext';
 import { useToast } from './Toast';
+import FollowHost from './FollowHost';
 import { FeatureEntry, CardEntry, RowEntry, FriendEntry } from './Entry';
 import { PollNote } from './Poll';
 import { FiveNudge, HomeScreenTip, SinceLastVisit, YearNote } from './Return';
@@ -211,6 +212,7 @@ function RoomPicks({ hello, lede, recs, loading, onRate, onAnswer }) {
           {lede}
         </>
       }
+      join={<FollowHost inRoom />}
       video={video}
       why={rec && describeReason(rec)}
       wall={wall}
@@ -492,10 +494,12 @@ export default function Today() {
               </>
             }
             join={
-              unlocked && (
+              unlocked ? (
                 <button type="button" className="room-btn" onClick={reveal}>
                   See my picks
                 </button>
+              ) : (
+                <FollowHost inRoom />
               )
             }
           />
@@ -512,6 +516,7 @@ export default function Today() {
     return (
       <div className="page">
         {lib.legacyCount > 0 && <LegacyBanner />}
+        <FollowHost />
         <header className="page-head">
           <p className="dateline">{today || ' '}</p>
           <h1 className="h1">{welcome}</h1>
@@ -570,6 +575,7 @@ export default function Today() {
     )}
     <div className="page">
       {lib.legacyCount > 0 && <LegacyBanner />}
+      {!inRoom && <FollowHost />}
 
       {inRoom ? (
         <SinceLastVisit activity={activity} />

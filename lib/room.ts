@@ -43,6 +43,9 @@ export const ROOM_THINGS = 3
 export const ROOM_SLEEVES = 5
 const NAME_MAX = 24
 
+/** A member's id, as our database makes them. */
+export const isMemberId = (raw: unknown): raw is string => typeof raw === 'string' && /^[a-z0-9-]{8,40}$/i.test(raw)
+
 export interface Room {
   name: string
   wall: string

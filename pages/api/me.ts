@@ -14,5 +14,5 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(401).json({ error: 'Unauthorized' })
   }
 
-  return res.status(200).json({ id: me.id, name: me.name, avatar: me.avatar, bio: me.bio, admin: isAdmin(me) })
+  return res.status(200).json({ id: me.id, name: me.name, avatar: me.avatar, bio: me.bio, publicProfile: me.publicProfile, admin: isAdmin(me) })
 }

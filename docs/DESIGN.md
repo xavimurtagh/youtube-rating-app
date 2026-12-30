@@ -156,7 +156,11 @@ favourites on the wall.
 - **Having someone round** (`/visit`). A friend's room, from the link they sent.
   You rate blind: their score goes on the sleeve, and is said, only after you've
   given yours. Then one number, the taste match, with the video you both loved
-  and the one not to bring up. The way on is a room of your own.
+  and the one not to bring up. Sending it back comes first, then a room of your own.
+- **The result, sent back.** A 1080 × 1920 picture in the postcard's style: both
+  names, the room, the number, the sleeve they both loved and, in handwriting,
+  the one they don't talk about. Its link opens the same room with the match on
+  the dock, and says "you" only to the person whose room it is.
 - **The link previews** (`public/preview.jpg`, `public/preview-visit.jpg`) are the
   room itself, made by `scripts/make-previews.js`. The titles in them are ours,
   and the site's name isn't there, so a rename doesn't date them.

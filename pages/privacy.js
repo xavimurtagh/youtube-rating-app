@@ -8,7 +8,7 @@ export default function Privacy() {
   return (
     <LegalPage
       title="Privacy"
-      updated="22 December 2026"
+      updated="30 December 2026"
       intro={`What ${n} keeps, why, and how to remove it. In short: we keep what you choose to add, we never see your password, your imported watch history stays in your browser, and you can delete everything at any time.`}
     >
       <section>
@@ -28,16 +28,23 @@ export default function Privacy() {
             settings.
           </li>
           <li>
-            <strong>Where you joined from:</strong> if you made your account from a link we tagged for one place (for
-            example a link we posted on TikTok), we note that place, as one word such as “tiktok”, and, if the link
-            says so, which kind of post it was, as another word such as “tier”. It helps us learn which places and
-            posts bring people here. It’s never shown to anyone, and untagged links record nothing.
+            <strong>Where you joined from:</strong> when you make an account we note where you came from, as one word
+            such as “tiktok”. We take it from the link, or from the app or page you opened it in. If the link says
+            which kind of post it was in, we note that too, as another word such as “tier”. It helps us learn which
+            places and posts bring people here, and it’s never shown to anyone.
           </li>
           <li>
             <strong>Counting visits:</strong> Vercel Web Analytics counts page views, which pages, and roughly where
             visits come from. It uses no cookies, stores nothing in your browser, and doesn’t keep your IP address.
             Before anything is sent, we remove the details from each address, such as which video or list it points
             to.
+          </li>
+          <li>
+            <strong>Counting steps:</strong> so we can see where people get stuck, we add one to a daily tally when a
+            visitor arrives, rates a video, rates five or taps sign in, and when someone sends or opens a link to a
+            room. The tally holds the step, the day and that one word for where the visit came from, and nothing about
+            who. Your browser remembers what it has counted until you close the tab. We delete the tallies after about a
+            month.
           </li>
           <li>
             <strong>Only in your browser:</strong> if you import your watch history from Google Takeout, the file is
@@ -52,9 +59,11 @@ export default function Privacy() {
           </li>
           <li>
             <strong>When you share your room:</strong> the link itself holds how the room looks, the name you put on it
-            and up to ten of your ratings, and anyone who has the link can see them. They’re in the part of the link that
-            is never sent to us, so we don’t keep a copy and can’t take it back. A friend who opens it rates videos in
-            their own browser, as above; you aren’t told what they said.
+            and up to ten of your ratings, and anyone who has the link can see them. If you’re signed in and your profile
+            is public, it also holds your account’s id, so friends can follow you. All of this is in the part of the link
+            that is never sent to us, so we don’t keep a copy and can’t take it back. A friend who opens it rates videos in
+            their own browser, as above, and you only find out what they said if they send you the result. That link holds
+            both sets of ratings and both names, in the same way.
           </li>
           <li>
             <strong>Basic logs and limits:</strong> our hosting provider keeps short-lived server logs, such as IP

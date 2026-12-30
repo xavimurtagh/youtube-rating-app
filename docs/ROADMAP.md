@@ -24,6 +24,7 @@ This file records what's decided and what's next, so any session can pick up fro
   - "Matinee: Movie & TV Tracker" already exists in our category.
   - "Matinee" stays as the working name until a new one is chosen.
   - Also set aside (Dec 2026): "AVer" ("a ver", let's see), because AVER is a registered trademark for video cameras and AVerMedia sells capture cards to streamers; and "PaTi" ("para ti", for you), because English speakers read it as a person's name and "for you" echoes the infinite feeds we're not.
+  - Also set aside (Dec 2026), each already used by a company or app close to ours: Movio, Muse, Momento, Mirada, Mado and Mostra. Another language is fine, but it doesn't avoid a clash by itself. Keep a favourite out of this public file until its domain is bought.
 - **The community score is hidden until you rate**, so the crowd doesn't anchor your score. Signed-out visitors see it.
 - **Theme:** a "Lights down / Lights up" switch in the masthead, and Auto in Settings.
 - **Quota:** apply early, and stay inside the default allowances until it's granted. See `docs/YOUTUBE_API.md`.
@@ -40,6 +41,7 @@ This file records what's decided and what's next, so any session can pick up fro
 - **The poll has seven categories** (Dec 2026): Comedy, and Music video (for musicians of every size), join the five. Both sit before Short, so a sketch or a music video nominated equally in two categories goes to its own.
 - **The account-age rule stays at a week, for nominations and votes alike** (Dec 2026).
 - **Analytics** (Dec 2026): Vercel Web Analytics, which uses no cookies, with query strings cut back to the `utm_` tags before anything is sent. New members' tagged link is kept as one word (`User.signupSource`, `lib/source.ts`), and `/admin` shows new members by day and by source.
+- **Where visitors stop** (Dec 2026): `/admin` counts arrivals, first ratings, five ratings and sign-in taps by where the visit came from, plus links to rooms sent, opened, matched and returned. They're daily tallies in `UsageCounter`, with no ids and no cookies, cleared after about a month (`lib/steps.ts`). A visit's source is the link's tag, then the app it opened in, then the page before it, which tells Instagram from Facebook even when a link passes through both.
 - **Comments wait** (Dec 2026) until there's moderation: reporting, blocking and a way to act on reports. A public text box makes us a user-to-user service under the UK's Online Safety Act. Lists' notes are short, capped, and an admin can take a list down.
 - **No calls to action on cards** (Dec 2026). Cards carry the address, small, and nothing like "Make yours": people post things they're proud of, and the app and its design should be the reason anyone signs up. Pages a card links to say what the app is, quietly.
 - **The domain must change.** `youtube-rating-app.vercel.app` puts YouTube's name in the address, which YouTube's branding rules don't allow. Rename the Vercel project or, better, use a custom domain once the name is settled; then update `NEXTAUTH_URL`, Google's OAuth origins and redirect URIs, and Turnstile's hostnames.
@@ -166,7 +168,7 @@ A page per channel: members' average across the channel, its best-rated videos h
 
 ### Taste-match invites (built Dec 2026)
 
-`/visit`: someone sends their room, and a friend rates the same videos and sees how alike their taste is, before signing in. Share, in the room, gives the link and the postcard. The link carries the room, a first name and up to ten ratings after the #, so nothing is stored or sent to us and there's no database change (`lib/visit.ts`). The visitor's ratings are kept like the front page's and saved when they sign in. New members who came this way count as "friend" in `/admin`. Next: sharing the result, and following the person who sent it once both have accounts.
+`/visit`: someone sends their room, and a friend rates the same videos and sees how alike their taste is, before signing in. Share, in the room, gives the link and the postcard. The link carries the room, a first name and up to ten ratings after the #, so nothing is stored or sent to us and there's no database change (`lib/visit.ts`). The visitor's ratings are kept like the front page's and saved when they sign in. New members who came this way count as "friend" in `/admin`. The result can be sent back (Dec 2026): a picture, and a link that holds both sets of scores, again only after the #. If the sender is a member with a public profile, the link carries their id too, and whoever came round is offered to follow them after signing in: a tap, never automatic, and by the name on the profile rather than the one in the link. Ideas for later: a room that remembers who's been round, and matching more than two people.
 
 ### A poll for the name (later, announced early)
 
@@ -268,7 +270,7 @@ Members enter a code to get a badge, for things like supporting the project, fin
 
 ### Taste-match invites and share cards
 
-- **Invite:** built as `/visit` (see above). Still to come: following the person who sent it.
+- **Invite:** built as `/visit` (see above), with the result sent back and following the sender.
 - **Share cards:** proper link previews (Open Graph images) for profiles, videos, lists and polls, plus story-sized cards for ratings, taste match, ballots and the recap. The poll's are built (see Polls); reuse `StoryCard` and the `/api/og/poll` pattern for the rest.
 - **Card editions (proposed):** a few art-directed palettes for share cards, then profile headers, with a new one each season. The app itself keeps one look, in light and dark.
 - **Public pages:** profiles (when public), videos, lists and polls render on the server without sign-in.
@@ -283,7 +285,7 @@ Members enter a code to get a badge, for things like supporting the project, fin
 
 - Follow requests for private profiles. This needs a decision first: today a private profile shows nobody anything, and approved followers would change that.
 - A stricter Content Security Policy with nonces.
-- Next.js 15 or 16 (14 is out of support) and the latest NextAuth, with ESLint 9, Vitest 4 and Prisma 7. This clears the deprecation warnings at install (eslint 8, rimraf 3, inflight, old glob) and the audit findings that only a major upgrade fixes (Next's bundled postcss, the googleapis uuid, Vitest's). Do it as its own piece of work, with a full screenshot pass after. Done in Dec 2026: `npm audit fix` (next-auth, jws, nanoid and others) and an override that moves the ESLint plugin to the patched glob.
+- Done in Dec 2026: Next.js 16 and React 19 (14 was out of support), the latest NextAuth v4, ESLint 9 and Vitest 4, checked screen by screen against the old version. What `npm audit` still lists is in Prisma's command-line tool, which isn't served: a newer major version of Prisma clears it. The poll's preview image (`/api/og/poll`) uses the edge runtime, which Next now calls deprecated: move it to Node before Next 17.
 - Pin the CI actions to exact commit SHAs (Dependabot then keeps them current).
 - An AI security review on every pull request, and a professional test once there's revenue.
 

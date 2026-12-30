@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_ROOM } from '../lib/room'
 import { STARTER_IDS } from '../lib/starters'
 import { tasteMatch } from '../lib/recommend'
-import { VISIT_RATINGS, askOrder, compare, packVisit, unpackVisit, visitRatings } from '../lib/visit'
+import { VISIT_RATINGS, askOrder, compare, packResult, packVisit, unpackVisit, verdict, visitRatings } from '../lib/visit'
 
 const room = { ...DEFAULT_ROOM, name: 'Zoë & Sam', wall: '#a3b48d', view: 'rain' as const }
 const scores = (list: number[], from = 0) => list.map((score, i) => ({ id: STARTER_IDS[from + i], score }))
@@ -79,5 +79,40 @@ describe('comparing two people', () => {
 
   it('keeps quiet about lukewarm agreement and small differences', () => {
     expect(compare(scores([6, 6, 6]), mine([6, 5, 7]))).toMatchObject({ same: null, apart: null })
+  })
+})
+
+describe('a result sent back', () => {
+  const id = '3f2b8c1e-7a44-4d0e-9b1c-5e6f7a8b9c0d'
+  const visit = { room, ratings: scores([10, 9, 8, 8, 7, 1]), from: id }
+  const mine = new Map([[STARTER_IDS[0], 9], [STARTER_IDS[2], 10], [STARTER_IDS[5], 7], ['aaaaaaaaaaa', 3]])
+
+  it('holds the room and both sets of scores, and only for the videos asked about', () => {
+    const packed = packResult(visit, mine, 'Ana')
+    expect(packed).toMatch(/^[\w.%&=-]+$/)
+    expect(packed.length).toBeLessThan(330)
+    expect(packed.startsWith(packVisit(visit))).toBe(true) // So the sender's browser knows it's theirs.
+    expect(unpackVisit(packed)).toEqual({ ...visit, guest: 'Ana', back: [{ id: STARTER_IDS[0], score: 9 }, { id: STARTER_IDS[2], score: 10 }, { id: STARTER_IDS[5], score: 7 }] })
+  })
+
+  it('is an ordinary visit when the result is broken or too thin', () => {
+    const packed = packVisit(visit)
+    for (const back of ['', 'zzz', `${STARTER_IDS[0]}9`, 'aaaaaaaaaaa1bbbbbbbbbbb1ccccccccccc1']) expect(unpackVisit(`${packed}&back=${back}`)).toEqual(visit)
+  })
+
+  it('carries an id only if it looks like one', () => {
+    expect(packVisit({ ...visit, from: 'x&by=Someone' })).not.toContain('Someone')
+    expect(unpackVisit(packVisit(visit).replace(id, '../../api'))?.from).toBeUndefined()
+  })
+
+  it('reads right whoever is reading', () => {
+    const title = (x: string) => (x === STARTER_IDS[0] ? 'The Egg' : 'Gangnam Style')
+    const found = { shared: 3, match: 82, same: { id: STARTER_IDS[0], loved: true }, apart: { id: STARTER_IDS[5], theirs: 1, mine: 8 } }
+    const say = (seat: 'guest' | 'owner' | null, owner = 'Sam', guest = 'Ana') => verdict(found, { owner, guest, seat, title })
+    expect(say('guest')).toEqual({ heading: 'You and Sam: an 82% taste match.', lines: ['You both loved The Egg.', 'Don’t bring up Gangnam Style: you gave it an 8, Sam gave it a 1.'] })
+    expect(say('owner')).toEqual({ heading: 'You and Ana: an 82% taste match.', lines: ['You both loved The Egg.', 'Don’t bring up Gangnam Style: you gave it a 1, Ana gave it an 8.'] })
+    expect(say(null)).toEqual({ heading: 'Sam and Ana: an 82% taste match.', lines: ['They both loved The Egg.', 'Don’t bring up Gangnam Style: Sam gave it a 1, Ana gave it an 8.'] })
+    expect(say(null, '', '').heading).toBe('Two friends: an 82% taste match.')
+    expect(say('owner', 'Sam', '').lines[1]).toBe('Don’t bring up Gangnam Style: you gave it a 1, they gave it an 8.')
   })
 })
