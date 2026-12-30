@@ -7,7 +7,7 @@ import type { NextRequest } from 'next/server'
  * Sign-in (NextAuth has its own CSRF token) and the cron job (no browser) are
  * left alone.
  */
-export function middleware(req: NextRequest) {
+export function proxy(req: NextRequest) {
   const method = req.method.toUpperCase()
   if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') return NextResponse.next()
 

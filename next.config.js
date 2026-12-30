@@ -35,8 +35,10 @@ const securityHeaders = [
 
 const nextConfig = {
   reactStrictMode: true,
-  swcMinify: true,
   poweredByHeader: false,
+  // CLAUDE.md is ours; without this the dev server writes an AGENTS.md of its own.
+  agentRules: false,
+  devIndicators: false, // It would sit in the design-review screenshots.
   async headers() {
     return [{ source: '/(.*)', headers: securityHeaders }];
   },
