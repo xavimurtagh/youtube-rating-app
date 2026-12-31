@@ -5,7 +5,7 @@ import { useLook } from '../contexts/LookContext';
 import { useToast } from './Toast';
 import FollowHost from './FollowHost';
 import { FeatureEntry, CardEntry, RowEntry, FriendEntry } from './Entry';
-import { PollNote } from './Poll';
+import PollNote from './PollNote';
 import { FiveNudge, HomeScreenTip, SinceLastVisit, YearNote } from './Return';
 import RatingStrip from './RatingStrip';
 import Room from './Room';
@@ -507,7 +507,7 @@ export default function Today() {
             {lib.legacyCount > 0 && <LegacyBanner />}
             {history.length > 0 && <QuickRate items={history} total={lib.history.length} onRate={rate} onSkip={skip} />}
             {history.length === 0 && <StartHere title="Or bring your own" />}
-            <PollNote />
+            <PollNote room />
             {friends.length > 0 && <Friends items={friends} />}
           </div>
         </>
@@ -620,7 +620,7 @@ export default function Today() {
       )}
 
       <YearNote rated={lib.ratedCount} />
-      <PollNote />
+      <PollNote room={inRoom} />
 
       {activity && <Friends items={friends} />}
 

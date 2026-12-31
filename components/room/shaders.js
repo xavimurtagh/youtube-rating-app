@@ -1,7 +1,8 @@
 /**
  * What the room is painted with. Three passes: the room and what's out of the
  * window, the laptop's screen, then depth, grain and the camera. `lamp` runs
- * from 0 (sunset) to 1 (evening).
+ * from 0 (sunset) to 1 (evening); `lit` is how much of the string of lights is on,
+ * and how much that counts.
  */
 
 export const QUAD_VS = `attribute vec2 p;varying vec2 v;void main(){v=p;gl_Position=vec4(p*2.-1.,0.,1.);}`;
@@ -17,7 +18,7 @@ export const ROOM_FS = `precision highp float;
 varying vec2 v;
 uniform sampler2D base,off,glow,mask;
 uniform float lamp,t,power,hor,view;
-uniform vec2 sunp;
+uniform vec2 sunp,lit;
 uniform vec3 tint,wall,grade;
 ${NOISE}
 float hill(float x,float s,float a,float b){return a+b*(n1(x*s)*.65+n1(x*s*2.7+9.)*.25+n1(x*s*7.+3.)*.1);}
@@ -43,8 +44,12 @@ vec3 outside(vec2 q){vec2 a=q*vec2(1.78,1.),s=sunp*vec2(1.78,1.);float nt=lamp;v
  if(view>1.5&&view<2.5){float r=n2(vec2(a.x*150.+a.y*9.,a.y*5.-t*9.));k+=smoothstep(.80,.97,r)*.13;for(int i=0;i<2;i++){float z=i==0?22.:38.;vec2 g=a*z;float cr=h1(floor(g.x)+float(i)*9.);g.y-=t*(.05+cr*.5)*step(.55,cr)*2.;vec2 id=floor(g),f=fract(g)-.5;float r2=h2(id+float(i)*5.);vec2 o=f-(vec2(h2(id+3.),h2(id+5.))-.5)*.5;float rr=.10+.16*r2;float dd=length(o*vec2(1.,.82));if(r2>.42){float in_=smoothstep(rr,rr-.05,dd);k=mix(k,mix(k*1.35+.06,k*.7,smoothstep(-rr,rr,-o.y)),in_*.85);k+=in_*smoothstep(.05,.0,length(o+vec2(rr*.35,rr*.4)))*.5;}}}
  if(view>2.5)for(int i=0;i<4;i++){float z=11.+float(i)*9.;vec2 g=a*z+vec2(sin(t*.5+a.y*5.+float(i))*.5,-t*(1.3-float(i)*.2));vec2 id=floor(g),f=fract(g)-.5;vec2 o=f-(vec2(h2(id+1.),h2(id+2.))-.5)*.7;k=mix(k,mix(vec3(1.),vec3(.72,.76,.95),nt),smoothstep(.13,.03,length(o))*step(.35,h2(id))*.9);}
  return k;}
+/* The string of lights round the window: where this pixel is along it (0 to 1, clockwise from the bottom left), and how near. */
+vec2 garland(vec2 q){vec2 d=(q-vec2(.564,.36))*vec2(1.7778,1.);float a=atan(-d.x,d.y);a=a<0.?a+6.28319:a;float r=length(d),x=(a-.88)/4.52;return vec2(x,smoothstep(.36,.405,r)*smoothstep(.66,.44,r)*smoothstep(-.03,-.005,x)*smoothstep(1.03,1.005,x));}
 void main(){
- vec4 b=mix(texture2D(base,v),texture2D(off,v),lamp);
+ vec2 s=garland(v);float on=smoothstep(lit.x+.015,lit.x-.015,s.x),by=s.y*lit.y;
+ vec4 b=mix(texture2D(base,v),texture2D(off,v),max(lamp,on*by));
+ b.rgb=b.rgb*(1.-.62*by*(1.-on)*lamp)+vec3(.24,.14,.05)*on*by*b.a;
  float mk=texture2D(mask,v).r;
  vec3 k=b.rgb*grade*mix(vec3(1.),wall,smoothstep(.2,.9,mk));
  if(b.a<.995)k+=outside(v)*(1.-b.a);

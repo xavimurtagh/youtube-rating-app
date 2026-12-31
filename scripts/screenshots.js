@@ -622,9 +622,15 @@ const SCENARIOS = {
   'watch-moods': { path: '/watch/mine0000001', theme: 'light', wait: '.tags' },
   'watch-nominate': { path: '/watch/mine0000001', theme: 'dark', clock: '2026-12-05T18:00:00Z', wait: '.next--poll' },
   'watch-sealed': { path: '/watch/essay000001', theme: 'light', sealed: true, clock: '2027-02-12T18:00:00Z', wait: '.watch__poll' },
-  'today-december': { path: '/', theme: 'light', history: true, clock: '2026-12-05T18:00:00Z', wait: '.poll-line' },
+  'today-december': { path: '/', theme: 'light', history: true, clock: '2026-12-05T18:00:00Z', wait: '.slip' },
   // Outreach: what people arriving from a shared link see.
-  'landing-poll': { path: '/', signedIn: false, theme: 'light', clock: '2026-12-05T18:00:00Z', wait: '.poll-line' },
+  'landing-poll-mobile': { path: '/', signedIn: false, theme: 'dark', clock: '2026-12-05T18:00:00Z', wait: '.slip', mobile: true, act: async (page) => { await page.selectOption('.slip select', 'live-performance'); await page.fill('.slip input', 'https://youtu.be/dQw4w9WgXcQ'); await page.waitForTimeout(600); await page.locator('.slip').scrollIntoViewIfNeeded(); } },
+  'landing-poll-voting': { path: '/', signedIn: false, theme: 'dark', clock: '2027-02-12T18:00:00Z', wait: '.slip' },
+  'room-poll': { path: '/', signedIn: false, look: 'room', clock: '2026-12-05T18:00:00Z', wait: '.slip' },
+  'room-poll-filled': { path: '/', signedIn: false, look: 'room', clock: '2026-12-05T18:00:00Z', wait: '.slip', act: async (page) => { await page.selectOption('.slip select', 'live-performance'); await page.fill('.slip input', 'https://youtu.be/dQw4w9WgXcQ'); await page.waitForTimeout(600); await page.locator('.slip').scrollIntoViewIfNeeded(); } },
+  'room-poll-mobile': { path: '/', signedIn: false, look: 'room', clock: '2026-12-05T18:00:00Z', wait: '.slip', mobile: true, act: async (page) => { await page.selectOption('.slip select', 'live-performance'); await page.fill('.slip input', 'https://youtu.be/dQw4w9WgXcQ'); await page.waitForTimeout(600); await page.locator('.slip').scrollIntoViewIfNeeded(); } },
+  'room-poll-voting': { path: '/', signedIn: false, look: 'room', theme: 'dark', clock: '2027-02-12T18:00:00Z', wait: '.slip' },
+  'landing-poll': { path: '/', signedIn: false, theme: 'light', clock: '2026-12-05T18:00:00Z', wait: '.slip' },
   'poll-signed-out': { path: '/polls/2026', signedIn: false, theme: 'light', phase: 'nominations', clock: '2026-12-05T18:00:00Z', wait: '.poll-cta' },
   'poll-signed-out-mobile': { path: '/polls/2026', signedIn: false, theme: 'dark', phase: 'nominations', clock: '2026-12-05T18:00:00Z', wait: '.poll-cta', mobile: true },
   'poll-deeplink': { path: '/polls/2026?nominate=essay000002&category=video-essay', theme: 'light', phase: 'nominations', clock: '2026-12-05T18:00:00Z', wait: '.incoming' },
@@ -711,6 +717,13 @@ const SCENARIOS = {
   'persona-ines': { path: '/polls/2026', theme: 'dark', phase: 'voting', voted: true, clock: '2027-02-12T18:00:00Z', wait: '.ballot-row' },
   'landing-mobile': { path: '/', signedIn: false, theme: 'light', wait: '.welcome', mobile: true },
   'today-mobile': { path: '/', theme: 'light', history: true, wait: '.feature', mobile: true },
+  'room-trying': { view: true, path: '/', signedIn: false, look: 'room', wait: '.room__stage.is-ready', act: (page) => tryScore(page, 7) },
+  'room-trying-evening': { view: true, path: '/', signedIn: false, look: 'room', wait: '.room__stage.is-ready', act: async (page) => { await page.click('[aria-label="Make it evening"]'); await page.waitForTimeout(3500); await tryScore(page, 4); } },
+  'room-trying-mobile': { view: true, path: '/', signedIn: false, mobile: true, look: 'room', wait: '.room__stage.is-ready', act: (page) => tryScore(page, 9) },
+  'room-film-trying': { view: true, path: '/', signedIn: false, look: 'room', wait: '.room__stage.is-ready', act: async (page) => { await page.click('text=Watch it'); await page.waitForSelector('.film__screen > div'); await page.hover('.film [data-n="8"]'); } },
+  'landing-trying': { view: true, path: '/', signedIn: false, theme: 'light', wait: '.shelf', act: (page) => tryScore(page, 8) },
+  'landing-trying-mobile': { view: true, path: '/', signedIn: false, theme: 'dark', mobile: true, wait: '.shelf', act: (page) => tryScore(page, 6) },
+  'watch-trying': { view: true, path: '/watch/kurosawa001', theme: 'light', wait: '.watch', act: (page) => tryScore(page, 9) },
   'watch-mobile': { path: '/watch/kurosawa001', theme: 'dark', why: true, wait: '.watch', mobile: true },
 };
 
@@ -769,6 +782,22 @@ async function rateShelf(page, scores) {
   }
 }
 
+/** Points at a score without giving it: a mouse over it, or a finger slid along to it and held. Use with `view`. */
+async function tryScore(page, n) {
+  const scale = page.locator('.keys, .rating:not([data-readonly]) .rating__cells').first();
+  await scale.scrollIntoViewIfNeeded();
+  const box = await scale.boundingBox();
+  const at = (k) => ({ x: box.x + ((k - 0.5) / 10) * box.width, y: box.y + box.height * 0.6 });
+  if (page.viewportSize().width > 700) await page.mouse.move(at(n).x, at(n).y);
+  else {
+    const touch = await page.context().newCDPSession(page);
+    const send = (type, k) => touch.send('Input.dispatchTouchEvent', { type, touchPoints: [at(k)] });
+    await send('touchStart', 3);
+    for (let k = 4; k <= n; k++) await send('touchMove', k);
+  }
+  await page.waitForTimeout(4000);
+}
+
 /** The same in the room. */
 async function rateRoom(page, scores) {
   const title = () => page.textContent('.room__now h2');
@@ -802,7 +831,7 @@ async function sendResult(page) {
     try {
       await page.goto(BASE + sc.path, { waitUntil: 'networkidle', timeout: 180000 });
       await page.waitForSelector(sc.wait, { timeout: 60000 });
-      if (sc.act) await sc.act(page);
+      if (sc.act && !sc.view) await sc.act(page);
       // Scroll through so lazy-loaded stills arrive before the capture.
       await page.evaluate(async () => {
         for (let y = 0; y < document.body.scrollHeight; y += 500) {
@@ -813,6 +842,8 @@ async function sendResult(page) {
       });
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(600);
+      // `view`: acted on last and shot as it is on screen, because scrolling moves the mouse off.
+      if (sc.act && sc.view) await sc.act(page);
       // Anything wider than the screen makes phones open the page zoomed in.
       const wide = await page.evaluate(() => {
         const vw = document.documentElement.clientWidth;
@@ -833,7 +864,7 @@ async function sendResult(page) {
       });
       if (wide) console.log(`[${name}] WIDER than the screen by ${wide.by}px:`, wide.culprits.join(', '));
       const file = path.join(OUT, `${name}${DSF > 1 ? '@2x' : ''}.png`);
-      await page.screenshot({ path: file, fullPage: !sc.mobile || process.env.SHOTS_FULL === '1' });
+      await page.screenshot({ path: file, fullPage: !sc.view && (!sc.mobile || process.env.SHOTS_FULL === '1') });
       // A story card drawn on the page is saved at full size too.
       const card = await page
         .evaluate(() => {

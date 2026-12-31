@@ -118,15 +118,13 @@ export default function Shelf({ wide = false, children, ...shelf }) {
             </div>
             {children}
             <p className="shelf__last note">
-              {last ? (
+              {last && (
                 <>
                   <span>{last.score ? `You gave ${last.video.title} ${withArticle(last.score)}.` : `Not seen: ${last.video.title}.`}</span>{' '}
                   <button type="button" className="textbtn" onClick={undo}>
                     Undo
                   </button>
                 </>
-              ) : (
-                <span>One is awful, ten is a favourite.</span>
               )}
             </p>
           </div>

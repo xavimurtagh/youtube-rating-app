@@ -5,13 +5,14 @@
    sky, instead of the programme. It has its own two faces (Caprasimo for
    titles and keys, Gochi Hand for anything handwritten) and its own warm
    colours, which don't change with the theme: evening comes from the sun in
-   the window. Everything here lives under .room, .film or .postcard, apart
-   from the masthead while it sits over the room. See docs/DESIGN.md.
+   the window. Everything here lives under .room, .film, .postcard or
+   .slip--room, apart from the masthead while it sits over the room. See docs/DESIGN.md.
    ========================================================================== */
 
 .room,
 .film,
 .postcard,
+.slip--room,
 .masthead--room {
   --room-fat: Caprasimo, Georgia, serif;
   --room-hand: 'Gochi Hand', cursive;
@@ -29,6 +30,7 @@
 .room :focus-visible,
 .film :focus-visible,
 .postcard :focus-visible,
+.slip--room :focus-visible,
 .masthead--room :focus-visible {
   outline: 3px solid var(--room-glow);
   outline-offset: 3px;
@@ -366,39 +368,132 @@
   text-underline-offset: 3px;
 }
 
-.keys {
+/* Ten bulbs on a wire. They light up to the score you're on, and so do the
+   ones round the window (setScore in stage.js). */
+.scale {
+  grid-column: 2;
+  grid-row: 1 / 3;
   display: grid;
-  grid-template-columns: repeat(10, 50px);
-  gap: 6px;
+  gap: 2px;
+  min-width: 0;
+}
+
+.keys {
+  position: relative;
+  width: 580px;
+  max-width: 100%;
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  height: 74px;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
+}
+
+.keys__wire {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: 15px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.keys__wire path {
+  fill: none;
+  stroke: #a9764f;
+  stroke-width: 2.5px;
+  vector-effect: non-scaling-stroke;
 }
 
 .keys__key {
-  height: 50px;
-  padding: 0;
+  z-index: 1;
+  height: 100%;
+  padding: var(--sag) 0 0;
   border: 0;
-  border-bottom: 4px solid #d9b890;
-  border-radius: 14px;
-  background: var(--room-key);
+  background: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.room .keys__key:focus-visible,
+.film .keys__key:focus-visible {
+  outline: 0;
+}
+
+.keys__bulb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(42px, 100% - 3px);
+  aspect-ratio: 1 / 1.12;
+  margin: 6px auto 0;
+  border-radius: 50% 50% 50% 50% / 47% 47% 53% 53%;
+  background: #5a3527;
+  color: var(--room-ink);
+  font: 400 clamp(0.95rem, 4.4vw, 1.25rem) / 1 var(--room-fat);
+  transform-origin: 50% -6px;
+  transition: transform 0.16s, background 0.16s, color 0.16s, box-shadow 0.16s;
+  animation: hello 0.7s calc(1.1s + var(--i) * 90ms) both;
+}
+
+/* Where it's screwed in. */
+.keys__bulb::before {
+  content: '';
+  position: absolute;
+  top: -7px;
+  width: 11px;
+  height: 9px;
+  border-radius: 3px 3px 1px 1px;
+  background: #a9764f;
+}
+
+.keys__key[data-on] .keys__bulb {
+  background: #ffcf73;
   color: var(--room-key-ink);
-  font: 400 1.3rem/1 var(--room-fat);
-  cursor: pointer;
-  transition: transform 0.12s, background 0.12s;
+  box-shadow: 0 0 16px rgba(255, 184, 77, 0.6);
 }
 
-.keys__key:hover,
-.keys__key[data-on] {
-  background: var(--room-hot);
-  border-bottom-color: #8f330d;
-  color: #fff;
+.keys__key[data-at] .keys__bulb {
+  background: #ffe7ae;
+  box-shadow: 0 0 26px 3px rgba(255, 190, 90, 0.85);
+  transform: scale(1.16);
 }
 
-.keys__key:active,
-.keys__key[data-on] {
-  transform: translateY(3px) scale(0.96);
+.keys__key:focus-visible .keys__bulb {
+  outline: 3px solid var(--room-glow);
+  outline-offset: 3px;
+}
+
+/* Once, as the room opens, each comes on for a moment: these are for touching. */
+@keyframes hello {
+  40% {
+    background: #ffcf73;
+    color: var(--room-key-ink);
+    box-shadow: 0 0 16px rgba(255, 184, 77, 0.6);
+  }
+}
+
+.keys__say {
+  margin: 0;
+  min-height: 34px;
+  font: 400 1.2rem/34px var(--room-hand);
+  white-space: nowrap;
+  opacity: 0.8;
+}
+
+.keys__say[data-on] {
+  font-size: 1.6rem;
+  color: var(--room-glow);
+  opacity: 1;
 }
 
 .room__actions {
+  z-index: 1;
   grid-column: 2;
+  grid-row: 2;
+  align-self: end;
+  justify-self: end;
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
@@ -462,6 +557,140 @@ a.room-link {
 
 .room-after {
   padding: var(--s-8) 0 var(--s-7);
+}
+
+/* ---------- The poll, on a slip of paper ---------------------------------- */
+
+/* The desk carries on to both edges of the window, whatever the page's width. */
+.slip--room {
+  padding: 56px 0;
+  border: 0 solid;
+  border-image: linear-gradient(#180401, var(--room-deep) 60%) fill 0 / 0 / 0 100vmax;
+}
+
+/* Straight after the room, it's the front of the same desk. */
+.slip--room:first-child {
+  padding-top: 20px;
+}
+
+.slip--room + * {
+  border-top: 0;
+}
+
+.slip--room .slip__paper {
+  gap: 28px 48px;
+  padding: 40px 48px;
+  border-radius: 4px;
+  background: var(--room-paper);
+  color: var(--room-paper-ink);
+  transform: rotate(-0.7deg);
+}
+
+.slip--room .slip__line {
+  font-family: var(--room-fat);
+  font-size: clamp(1.8rem, 1.2rem + 2vw, 2.9rem);
+  letter-spacing: -0.01em;
+}
+
+.slip--room .slip__pick {
+  border-bottom: 3px solid var(--room-hot);
+  font: 400 1.12em/1 var(--room-hand);
+  color: var(--room-hot);
+}
+
+.slip--room .slip__pick::after {
+  color: inherit;
+}
+
+.slip--room .slip__pick:hover {
+  color: #a93d10;
+}
+
+.slip--room .slip__blurb {
+  font: 400 1.4rem/1.25 var(--room-hand);
+  color: rgba(42, 26, 20, 0.78);
+}
+
+.slip--room .slip__field {
+  gap: 10px;
+}
+
+.slip--room .slip__field input {
+  height: 46px;
+  padding: 0 14px;
+  border: 2px solid rgba(42, 26, 20, 0.25);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--room-paper-ink);
+  font: 400 1rem var(--sans);
+}
+
+.slip--room .slip__field input::placeholder {
+  color: rgba(42, 26, 20, 0.6);
+}
+
+.slip--room .slip__field input:focus-visible {
+  outline-color: var(--room-hot);
+}
+
+.slip--room .slip__foot {
+  color: rgba(42, 26, 20, 0.72);
+}
+
+.slip--room .slip__foot[role='alert'] {
+  color: #a93d10;
+}
+
+.slip--room .slip__foot .link {
+  color: inherit;
+}
+
+.slip--room .slip__frame {
+  transform: rotate(2.4deg);
+}
+
+.slip--room .slip__frame button {
+  border: 2px dashed rgba(42, 26, 20, 0.3);
+}
+
+.slip--room .slip__frame button,
+.slip--room .slip__year {
+  font-family: var(--room-fat);
+  font-style: normal;
+  font-weight: 400;
+  color: rgba(42, 26, 20, 0.1);
+  -webkit-text-stroke: 0;
+}
+
+.slip--room .slip__frame .still {
+  border: 8px solid #fff;
+  box-shadow: 0 6px 18px rgba(42, 16, 13, 0.28);
+}
+
+@media (max-width: 1000px) {
+  .slip--room {
+    border-image-source: linear-gradient(var(--room-deep), var(--room-deep));
+  }
+
+  .slip--room .slip__paper {
+    padding: 28px 22px 26px;
+  }
+
+  .slip--room .slip__frame {
+    justify-self: center;
+    width: min(94%, 420px);
+  }
+}
+
+@media (max-width: 480px) {
+  .slip__field {
+    flex-wrap: wrap;
+  }
+
+  .slip__field input,
+  .slip__field button {
+    flex: 1 1 100%;
+  }
 }
 
 /* ---------- Make it yours ------------------------------------------------ */
@@ -671,6 +900,10 @@ a.room-link {
   font: 400 1.5rem/1.1 var(--room-hand);
 }
 
+.film__under .scale {
+  grid-row: auto;
+}
+
 .film__links {
   margin: 0;
   display: grid;
@@ -789,11 +1022,24 @@ a.room-link {
 
   .room__actions {
     grid-column: 1;
+    grid-row: auto;
+    justify-self: stretch;
     justify-content: space-between;
   }
 
+  .scale {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
   .keys {
-    grid-template-columns: repeat(10, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  /* Above the bulbs, where a thumb doesn't cover it. */
+  .keys__say {
+    order: -1;
+    text-align: center;
   }
 
   .film__links {
@@ -947,12 +1193,7 @@ a.room-link {
 
 @media (max-width: 560px) {
   .keys {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 8px;
-  }
-
-  .keys__key {
-    height: 46px;
+    height: 64px;
   }
 }
 
@@ -1002,5 +1243,6 @@ a.room-link {
   .room *,
   .film * {
     transition: none;
+    animation: none;
   }
 }

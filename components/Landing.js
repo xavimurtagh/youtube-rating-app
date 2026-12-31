@@ -4,11 +4,11 @@ import RoomShelf from './RoomShelf';
 import Shelf, { Progress } from './Shelf';
 import { useSignIn } from './Human';
 import { useLook } from '../contexts/LookContext';
-import { spelled, withArticle } from '../lib/format';
+import { spelled } from '../lib/format';
 import { UNLOCK } from '../lib/starters';
 import { markUnseen, rateTrial, readTrialFromLink } from '../lib/trial';
 import { Consent } from './Layout';
-import { PollNote } from './Poll';
+import PollNote from './PollNote';
 
 /** Fewer than this and the shelf isn't stocked yet, so the browser asks for it. */
 const STOCKED = 10;
@@ -100,7 +100,7 @@ function Example({ start }) {
         <p className="entry__why">Sam, your 82% taste match, gave it a 9.</p>
         <div className="example__rate">
           <p className="h3" aria-live="polite">
-            {demo ? `You gave it ${withArticle(demo)}.` : 'How was it?'}
+            {demo ? 'You gave it' : 'How was it?'}
           </p>
           <RatingStrip value={demo} onChange={setDemo} size="md" label="Try rating this example" />
           {demo ? (
@@ -191,13 +191,13 @@ function RoomLanding({ videos, failed, start, keep }) {
         }
       />
       <div className="page">
+        <PollNote room />
         <section className="room-after">
           <p className="lede">
             See what your friends are loving, and get picks that come with a reason, like “Sam, your 82% taste match, gave
             it a 9.”
           </p>
         </section>
-        <PollNote />
         <p className="promises">{PROMISES}</p>
       </div>
     </>

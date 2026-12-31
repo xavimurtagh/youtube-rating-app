@@ -3,7 +3,7 @@ import { fold, icsText, pollCalendar } from '../lib/calendar'
 import { POLLS } from '../lib/polls'
 
 describe('pollCalendar', () => {
-  const ics = pollCalendar(POLLS[0], { name: 'The Matinee Poll', origin: 'https://example.com', now: Date.UTC(2026, 11, 1) })
+  const ics = pollCalendar(POLLS[0], { name: 'The Manzara Poll', origin: 'https://example.com', now: Date.UTC(2026, 11, 1) })
 
   it('holds the four dates people want reminding of', () => {
     expect(ics).toContain('DTSTART;VALUE=DATE:20270131') // last day to nominate

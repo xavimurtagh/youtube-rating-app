@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Matinee design system
+   Manzara design system
    --------------------------------------------------------------------------
    A repertory-cinema programme, not a feed. Two typefaces (Newsreader for
    voice, Schibsted Grotesk for interface) and a mono for figures. One accent,
@@ -918,31 +918,40 @@ a:focus-visible .still img {
 /* ---------- Rating: the sprocket strip ----------------------------------- */
 
 .rating {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s-4);
+  display: inline-grid;
+  align-content: start;
+  gap: var(--s-2);
+  width: min(100%, 300px);
 }
 
+/* A finger sliding along it chooses; up and down still scrolls the page. */
 .rating__cells {
-  display: inline-flex;
-  align-items: center;
+  --low: 9px;
+  --high: 28px;
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  align-items: end;
+  margin-left: calc(-5% + 6px); /* The first mark starts where the words do. */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
 }
 
 .rating__cell {
   display: grid;
-  place-items: center;
-  /* Narrow phones get narrower cells, so the strip never pushes the page wider than the screen. */
-  width: clamp(18px, 5.8vw, 22px);
-  height: 34px;
-  padding: 0;
+  place-items: end center;
+  height: calc(var(--high) + 12px);
+  padding: 0 0 4px;
   border: 0;
   background: none;
 }
 
+/* Each mark is a little taller than the last. */
 .rating__cell::before {
   content: '';
-  width: 8px;
-  height: 17px;
+  width: clamp(7px, 42%, 13px);
+  height: calc(var(--low) + (var(--high) - var(--low)) * (var(--n) - 1) / 9);
   border-radius: 1.5px;
   background: var(--rule-2);
   transition: background 0.15s var(--ease), opacity 0.15s var(--ease);
@@ -954,7 +963,7 @@ a:focus-visible .still img {
 
 .rating__cell[data-preview='true']::before {
   background: var(--accent);
-  opacity: 0.5;
+  opacity: 0.6;
 }
 
 .rating__cell:focus-visible {
@@ -962,9 +971,8 @@ a:focus-visible .still img {
 }
 
 .rating__value {
-  min-width: 2.2ch;
   font-family: var(--serif);
-  font-size: 1.7rem;
+  font-size: 1.9rem;
   line-height: 1;
   font-variant-numeric: lining-nums tabular-nums;
   letter-spacing: -0.02em;
@@ -975,42 +983,66 @@ a:focus-visible .still img {
   opacity: 0;
 }
 
-.rating--lg .rating__cell {
-  width: clamp(20px, 6.4vw, 28px);
-  height: 44px;
+/* The number and what it means, over the low marks, where a thumb doesn't cover them. */
+.rating__say {
+  order: -1;
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-3);
+  height: 2.6rem;
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.05rem;
+  line-height: 2.6rem;
+  color: var(--ink-2);
+  white-space: nowrap;
 }
 
-.rating--lg .rating__cell::before {
-  width: 10px;
-  height: 24px;
+.rating__say .rating__value {
+  color: var(--ink);
+}
+
+.rating--lg {
+  width: min(100%, 360px);
+}
+
+.rating--lg .rating__cells {
+  --low: 12px;
+  --high: 40px;
 }
 
 .rating--lg .rating__value {
-  font-size: clamp(1.9rem, 8vw, 2.6rem);
+  font-size: 2.6rem;
+}
+
+.rating--lg .rating__say {
+  font-size: 1.15rem;
 }
 
 .rating--sm {
+  display: inline-flex;
+  align-items: center;
   gap: var(--s-3);
+  width: auto;
 }
 
-.rating--sm .rating__cell {
-  width: 17px;
-  height: 28px;
+.rating--sm .rating__cells {
+  margin-left: 0;
+  --low: 7px;
+  --high: 17px;
+  grid-template-columns: repeat(10, 17px);
 }
 
 .rating--sm .rating__cell::before {
   width: 6px;
-  height: 13px;
 }
 
 .rating--sm .rating__value {
+  min-width: 2.2ch;
   font-size: 1.25rem;
 }
 
-.rating--sm .rating__value--empty {
-  opacity: 0;
-}
-
+.rating[data-readonly='true'] .rating__cells,
 .rating[data-readonly='true'] .rating__cell {
   cursor: default;
 }
@@ -2871,17 +2903,23 @@ a.row:hover .row__title {
 
 .incoming {
   display: grid;
-  grid-template-columns: minmax(0, 240px) minmax(0, 1fr);
-  gap: var(--s-6);
-  align-items: start;
-  margin-bottom: var(--s-6);
-  padding: var(--s-5) 0;
-  border-top: 2px solid var(--ink);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: var(--s-5) var(--s-7);
+  align-items: center;
+  padding: var(--s-7) 0;
   border-bottom: 1px solid var(--rule);
 }
 
-.page > .incoming:first-child {
-  margin-top: var(--s-6);
+.incoming .h1 {
+  font-size: var(--t-h2);
+}
+
+.incoming__line {
+  max-width: 30rem;
+  font-family: var(--serif);
+  font-size: 1.2rem;
+  line-height: 1.4;
+  text-wrap: pretty;
 }
 
 .ballot-row {
@@ -3167,18 +3205,135 @@ a.row:hover .row__title {
   text-decoration-color: var(--rule-2);
 }
 
-.poll-line {
-  display: grid;
-  grid-template-columns: minmax(0, 13rem) minmax(0, 1fr) auto;
-  gap: var(--s-3) var(--s-6);
-  align-items: baseline;
+/* The poll on the front page and Today: a sentence to finish, and a frame that
+   fills with your answer. On the room pages it's a paper slip (styles/room.css). */
+.slip {
+  padding: var(--s-8) 0;
+  border-top: 1px solid var(--rule);
 }
 
-.poll-line__text {
+.slip__paper {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: var(--s-6) var(--s-8);
+  align-items: center;
+}
+
+.slip__ask {
+  display: grid;
+  gap: var(--s-4);
+  justify-items: start;
+}
+
+.slip__line {
   font-family: var(--serif);
-  font-size: 1.3rem;
-  line-height: 1.35;
-  text-wrap: pretty;
+  font-size: var(--t-h1);
+  font-weight: 400;
+  line-height: 1.12;
+  letter-spacing: -0.018em;
+  text-wrap: balance;
+}
+
+/* The words you see, with a real menu laid over them. */
+.slip__pick {
+  position: relative;
+  display: inline-block;
+  font-style: italic;
+  border-bottom: 2px solid var(--accent);
+}
+
+.slip__pick::after {
+  content: '↓';
+  margin-left: 0.25em;
+  font: 400 0.5em/1 var(--sans);
+  vertical-align: 0.25em;
+  color: var(--accent-text);
+}
+
+.slip__pick select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.slip__pick:hover {
+  color: var(--accent-text);
+}
+
+.slip__pick:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.slip__blurb {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 1.15rem;
+  color: var(--ink-2);
+}
+
+.slip__field {
+  display: flex;
+  gap: var(--s-4);
+  align-items: center;
+  width: min(100%, 30rem);
+  margin-top: var(--s-2);
+}
+
+.slip__field input {
+  flex: 1;
+  min-width: 0;
+}
+
+.slip__field button {
+  flex: none;
+}
+
+.slip__foot {
+  font-size: var(--t-small);
+  color: var(--ink-3);
+}
+
+.slip__foot[role='alert'] {
+  color: var(--accent-text);
+}
+
+.slip__frame {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+}
+
+.slip__frame button {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 1px dashed var(--rule-2);
+  border-radius: var(--radius);
+  background: none;
+  cursor: text;
+}
+
+.slip__frame button,
+.slip__year {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 300;
+  font-size: clamp(7rem, 4rem + 9vw, 12rem);
+  line-height: 1;
+  letter-spacing: -0.05em;
+  color: transparent;
+  -webkit-text-stroke: 1px var(--rule-2);
+  user-select: none;
+}
+
+.slip__year {
+  justify-self: end;
 }
 
 /* Your year: one part per thought, separated by hairlines. */
@@ -3298,8 +3453,13 @@ a.row:hover .row__title {
     gap: var(--s-5);
   }
 
-  .poll-line {
-    grid-template-columns: 1fr;
+  .slip__paper {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .slip__year,
+  .slip__frame:not([data-full]) {
+    display: none;
   }
 
   .welcome {
@@ -4449,11 +4609,7 @@ a.programme__title:hover {
 .shelf__rate {
   display: grid;
   justify-items: start;
-  gap: var(--s-3);
-}
-
-.shelf__rate .rating {
-  margin-left: -6px;
+  gap: var(--s-5);
 }
 
 .section--first {
@@ -4471,7 +4627,9 @@ a.programme__title:hover {
   min-height: 62px;
 }
 
+/* Its line is kept when there's nothing to say, so the page doesn't move. */
 .shelf__last {
+  min-height: 1.6em;
   display: flex;
   gap: var(--s-3);
   font-size: 0.95rem;

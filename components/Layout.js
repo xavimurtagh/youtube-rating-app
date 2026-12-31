@@ -122,7 +122,10 @@ export default function Layout({ children }) {
 
       <footer className="footer">
         <div className="page footer__inner">
-          <p>{BRAND.disclaimer}</p>
+          <p>
+            {BRAND.before && `${BRAND.name} used to be called ${BRAND.before}. `}
+            {BRAND.disclaimer}
+          </p>
           <div className="footer__links">
             <Link href="/how-it-works">How it works</Link>
             {session && <Link href="/settings">Settings</Link>}

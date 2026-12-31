@@ -7,7 +7,7 @@ This is the context for Claude sessions working on this repo.
 
 ## What this is
 
-A social rating site for YouTube videos. The working name is **Matinee**, set in `lib/brand.js`, and it is being replaced (see the roadmap).
+A social rating site for YouTube videos. It's called **Manzara**, set in `lib/brand.js`; `docs/RENAME.md` lists everywhere the name lives. It was Matinee until the end of 2026, and stored keys (`matinee_look` and others) keep that name on purpose.
 - Members rate videos from 1 to 10 and follow friends.
 - Each day they get a few picks, each with a plain-language reason, such as "Sam, your 82% taste match, gave it a 9".
 - Videos play in YouTube's embedded player inside the app.
@@ -58,6 +58,7 @@ A social rating site for YouTube videos. The working name is **Matinee**, set in
   - `cron/refresh-videos`: the daily refresh that enforces the 30-day rule.
   - `clear-all-data`: deletes the account.
 - `components/`:
+  - `PollNote`: the poll on the front page and Today, a sentence to finish ("My favourite video essay of 2026 was…"), as a paper slip in the room look.
   - `Layout`: masthead, `LightsToggle`, footer, `Consent`, `SignInPrompt`.
   - `Today`, `Landing`, `Legal`.
   - `Entry`: `FeatureEntry`, `CardEntry`, `RowEntry`, `FriendEntry`.
@@ -65,8 +66,8 @@ A social rating site for YouTube videos. The working name is **Matinee**, set in
   - `Room` (the room: laptop, dock, wall, tools), used by `RoomShelf` (the starter shelf in it, through `Shelf`'s `useShelf`) and Today's `RoomPicks`; `RoomFilm` (pressing play), `RoomKeys`, `RoomMaker`, `RoomCard` (Share: the link to your room, and the postcard). `Visit`: someone else's room; `ResultCard` sends the match back, `VisitResult` shows one that was sent, `FollowHost` offers to follow them once signed in. `SendCard`: the dialog both cards use.
   - `room/`: the engine, no React in it: `stage.js` (WebGL, loaded on its own), `shaders.js`, `sleeve.js`, `postcard.js`, `sound.js`, `project.js`; `scene.json` says where things stand in the pictures in `public/room/`.
   - `PickActions`: "Seen it" (rate it on the spot) and "Not for me", under every suggestion.
-  - `Player`, `RatingStrip` (with `Meter`), `Score` (with `Histogram`), `Still`, `Avatar`, `Toast`.
-  - `SaveButton`, `MoodTap`, `Poll` (phase line, nomination slots, ballot, results, `PollNote`, `nomineeLink`), `Human` (the "are you a person?" check and `useSignIn`).
+  - `Player`, `RatingStrip` (with `Meter`; `useScale` is how choosing a score works, there and in the room's `RoomKeys`), `Score` (with `Histogram`), `Still`, `Avatar`, `Toast`.
+  - `SaveButton`, `MoodTap`, `Poll` (phase line, nomination slots, ballot, results, `nomineeLink`), `Human` (the "are you a person?" check and `useSignIn`).
   - `StoryCard` (1080 × 1920 cards drawn on a canvas, including lists and your year, in any edition), `SharePanel` (the card, its print, Web Share or save, and the link), `SocialMeta` (a page's link-preview tags; the defaults are keyed in `_app`).
   - `FiveCard` (the five's card in three sizes and four prints), `FiveStudio` (its options, sharing and drawing tools), `InkLayer` (pen, marker, words, stamps, rubber), `AddToList`, `Similar` (more like this), `TakeoutGuide` (the drawn import steps), `Return` (since you were last here, the five nudge, the home-screen tip), `Analytics` (Vercel Web Analytics, counting arrivals, and the sign-up source).
 - `contexts/LibraryContext.js`: the client's view of your ratings.
@@ -77,6 +78,7 @@ A social rating site for YouTube videos. The working name is **Matinee**, set in
   - `recommend.ts`: `tasteMatch` (the one match score, for picks, profiles and your year), user-to-user picks weighted by it, structured `because` reasons, and Bayesian community favourites.
   - `picks.ts` (rules, client-safe), `pickStore.ts`: the day's picks. They change daily, stay put within a day, and never repeat what was rated or waved away.
   - `starters.ts` (the shelf's ids, `UNLOCK`: ratings needed for picks, what's asked next, hand-picked suggestions; client-safe), `starterStore.ts`; `trial.js` (ratings made before signing in, kept in the browser); `appBrowser.ts`; `firstWeeks.ts` (newcomers, for `/admin`).
+  - `scores.ts`: what each score from 1 to 10 says ("Really good").
   - `format.js`: `describeReason`, `withArticle` ("an 8"), and dates.
   - `quota.ts`: the search and lookup budgets, and Pacific-day helpers. `budget.ts`: atomic daily counters, `spendLookup`.
   - `videoCache.js`: per-tab video cache and today's pick order.

@@ -201,7 +201,7 @@ export default function Watch() {
 
   let heading = 'How was it?';
   if (prompt) heading = 'That’s the end. How was it?';
-  else if (mine) heading = `You gave it ${withArticle(mine)}.`;
+  else if (mine) heading = 'You gave it'; // The strip says the rest: "9 Brilliant".
 
   let hint = null;
   if (!signedIn) hint = 'Sign in to rate it.';

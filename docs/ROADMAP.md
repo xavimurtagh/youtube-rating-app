@@ -19,12 +19,12 @@ This file records what's decided and what's next, so any session can pick up fro
   - share cards;
   - a yearly recap;
   - categories with rankings. (Nov 2026)
-- **Name: "Match" and "Matinee" are both out.**
+- **The name is Manzara** (30 Dec 2026, the owner's choice): Turkish for a view, like the one from the room's window. `docs/RENAME.md` lists every place it lives, and what's left to do outside the repo. Trade mark, domain and handles still to be checked and bought.
+- **Names set aside:** "Match" and "Matinee" are both out.
   - Match Group enforces MATCH hard. Muzmatch lost in the UK courts and became Muzz.
   - "Matinee: Movie & TV Tracker" already exists in our category.
-  - "Matinee" stays as the working name until a new one is chosen.
   - Also set aside (Dec 2026): "AVer" ("a ver", let's see), because AVER is a registered trademark for video cameras and AVerMedia sells capture cards to streamers; and "PaTi" ("para ti", for you), because English speakers read it as a person's name and "for you" echoes the infinite feeds we're not.
-  - Also set aside (Dec 2026), each already used by a company or app close to ours: Movio, Muse, Momento, Mirada, Mado and Mostra. Another language is fine, but it doesn't avoid a clash by itself. Keep a favourite out of this public file until its domain is bought.
+  - Also set aside (Dec 2026), each already used by a company or app close to ours: Movio, Muse, Momento, Mirada, Mado and Mostra. Another language is fine, but it doesn't avoid a clash by itself.
 - **The community score is hidden until you rate**, so the crowd doesn't anchor your score. Signed-out visitors see it.
 - **Theme:** a "Lights down / Lights up" switch in the masthead, and Auto in Settings.
 - **Quota:** apply early, and stay inside the default allowances until it's granted. See `docs/YOUTUBE_API.md`.
@@ -44,7 +44,7 @@ This file records what's decided and what's next, so any session can pick up fro
 - **Where visitors stop** (Dec 2026): `/admin` counts arrivals, first ratings, five ratings and sign-in taps by where the visit came from, plus links to rooms sent, opened, matched and returned. They're daily tallies in `UsageCounter`, with no ids and no cookies, cleared after about a month (`lib/steps.ts`). A visit's source is the link's tag, then the app it opened in, then the page before it, which tells Instagram from Facebook even when a link passes through both.
 - **Comments wait** (Dec 2026) until there's moderation: reporting, blocking and a way to act on reports. A public text box makes us a user-to-user service under the UK's Online Safety Act. Lists' notes are short, capped, and an admin can take a list down.
 - **No calls to action on cards** (Dec 2026). Cards carry the address, small, and nothing like "Make yours": people post things they're proud of, and the app and its design should be the reason anyone signs up. Pages a card links to say what the app is, quietly.
-- **The domain must change.** `youtube-rating-app.vercel.app` puts YouTube's name in the address, which YouTube's branding rules don't allow. Rename the Vercel project or, better, use a custom domain once the name is settled; then update `NEXTAUTH_URL`, Google's OAuth origins and redirect URIs, and Turnstile's hostnames.
+- **The domain must change.** `youtube-rating-app.vercel.app` puts YouTube's name in the address, which YouTube's branding rules don't allow. Rename the Vercel project or, better, use a custom domain, following the order in `docs/RENAME.md`.
 - **Search engines get the public pages only** (Dec 2026): the front page is rendered on the server, `/sitemap.xml` lists the fixed pages and the polls, and members' profiles, lists and fives are never listed. Search Console is tied to an address, so it has to be verified again (and told about the move) when the domain changes.
 - **Editions are for what people take away** (Dec 2026): the Your five card comes in Programme, Late show, Riso and Cyanotype, and members draw, write and stamp on it. The app itself keeps one look, in light and dark.
 - **Members order their nominations** (Dec 2026): favourite first in each category (arrows, or drag on a computer), stored as `PollNomination.rank`. It's the member's own order, for their card and their page; it doesn't weigh on the ballot, which still counts nominations.
@@ -170,9 +170,13 @@ A page per channel: members' average across the channel, its best-rated videos h
 
 `/visit`: someone sends their room, and a friend rates the same videos and sees how alike their taste is, before signing in. Share, in the room, gives the link and the postcard. The link carries the room, a first name and up to ten ratings after the #, so nothing is stored or sent to us and there's no database change (`lib/visit.ts`). The visitor's ratings are kept like the front page's and saved when they sign in. New members who came this way count as "friend" in `/admin`. The result can be sent back (Dec 2026): a picture, and a link that holds both sets of scores, again only after the #. If the sender is a member with a public profile, the link carries their id too, and whoever came round is offered to follow them after signing in: a tap, never automatic, and by the name on the profile rather than the one in the link. Ideas for later: a room that remembers who's been round, and matching more than two people.
 
-### A poll for the name (later, announced early)
+### The rating scale (rebuilt Dec 2026)
 
-Members suggest names, then vote, using the poll machinery. Check the shortlist for trademarks and domains before the vote, not after. The winning name's author, and the runners-up, get credit on their profiles: a mark for a contribution to the community, not for watching, so it fits "reward taste, never volume". How it works already says it's coming.
+Ten bulbs on a wire in the room, with the window's lights following your score; ten rising marks everywhere else. Tap, or slide along and let go. Each score has a word (`lib/scores.ts`), so people mean the same thing by a 7, which taste matching depends on.
+
+### The poll on the front page (rebuilt Dec 2026)
+
+A sentence to finish: "My favourite video essay of 2026 was…". Change the category, paste a link, and the empty frame fills with the video. It needs no account until the poll page asks you to confirm. It starts on a different category each day, so the quiet ones get a turn. In the room look it's a slip of paper on the front of the desk (`components/PollNote.js`). The poll for the name was dropped when the owner chose one.
 
 ### Music
 
