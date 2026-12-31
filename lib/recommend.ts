@@ -12,6 +12,7 @@ export interface VideoLite {
   channel?: string | null
   category?: string | null
   thumbnail?: string | null
+  duration?: string | null
 }
 
 export interface RatingLite {

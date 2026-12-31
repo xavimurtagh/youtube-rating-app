@@ -205,6 +205,19 @@ ONE) land a little crooked, worn where the ink didn't take; the rubber removes
 only what they added. Each edition offers three inks that suit it. This layer
 is what keeps every card human: no two come out the same.
 
+## Emails
+
+A note from a person, not a newsletter (`lib/emailTemplates.ts`).
+
+- One picture, always the room, with the headline on the laptop. Never a still.
+- One piece of news, one button. Titles in the serif, everything else plain.
+- Say what happened first: "Someone else has nominated a video you put
+  forward." No hurry, no "don't miss out", nothing to win.
+- They read without the picture, as plain text, in the dark and at 375px:
+  `node scripts/email-previews.mjs` draws them all.
+- We ask once, in a sentence, where someone would want it, and take no for an
+  answer.
+
 ## Review loop
 
 Before shipping a screen: render it at 1440px and 390px, in light and dark

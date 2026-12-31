@@ -28,7 +28,7 @@ forget people's rooms, ratings and imported history:
 - anything stored in the browser that starts `matinee_` or `matinee:`;
 - the repo's own name and `package.json`.
 
-The two link-preview pictures (`public/preview*.jpg`) don't have the name in them.
+The link-preview and email pictures (`public/preview*.jpg`, `public/email/`) don't have the name in them.
 
 ## 2. Outside the repo
 
@@ -47,7 +47,9 @@ In this order. Keep the old address working throughout: people have links to it.
    previews, the sitemap and invitations use it from then on. Try signing in.
 7. **Google Search Console**: verify the new address, send its sitemap, and use Change
    of address on the old one.
-8. **Email**: a new support inbox, forwarded from the old one. Update `contact`.
+8. **Email**: a new support inbox, forwarded from the old one. Update `contact`. If the
+   site sends mail, verify the new domain with Resend and change `MAIL_FROM` in Vercel
+   (it holds the name and the address).
 9. **Profiles**: Instagram, TikTok, YouTube and the donation page: name, handle, link
    and picture. Keep `?utm_source=` on each link.
 10. **Anything already written**: outreach, templates, the YouTube API quota form.

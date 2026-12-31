@@ -4,8 +4,8 @@ import type { NextRequest } from 'next/server'
 /**
  * Cross-site request protection for the API. Browsers send an Origin header
  * with every POST, PUT, PATCH and DELETE; if it names another site, refuse.
- * Sign-in (NextAuth has its own CSRF token) and the cron job (no browser) are
- * left alone.
+ * Sign-in (NextAuth has its own CSRF token), the cron jobs (no browser) and a
+ * mail app's Unsubscribe button (it carries a signed link) are left alone.
  */
 export function proxy(req: NextRequest) {
   const method = req.method.toUpperCase()
@@ -27,5 +27,5 @@ export function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/api/((?!auth/|cron/).*)'],
+  matcher: ['/api/((?!auth/|cron/|email/stop).*)'],
 }

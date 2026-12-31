@@ -370,7 +370,7 @@ function NomineeActions({ entry, onShare }) {
 }
 
 /** A category during nominations: your three, then everyone else's to second. */
-export function NominationCategory({ poll, category, index, signedIn, open, onToggle, act, busy, admin, sharing, onShare, renderShare }) {
+export function NominationCategory({ ask = null, poll, category, index, signedIn, open, onToggle, act, busy, admin, sharing, onShare, renderShare }) {
   const signIn = useSignIn();
   const taken = useMemo(() => new Set([...category.mine, ...category.entries.filter((e) => e.mine)].map((e) => e.videoId)), [category]);
   const full = category.mine.length >= POLL_RULES.nominationsPerCategory;
@@ -398,6 +398,7 @@ export function NominationCategory({ poll, category, index, signedIn, open, onTo
           onShare={share}
           busy={busy}
         />
+        {ask}
         {category.mine.filter(isSharing).map((e) => (
           <div key={`share-${e.videoId}`}>{renderShare(e, category)}</div>
         ))}

@@ -3,6 +3,7 @@ import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useSession } from 'next-auth/react';
+import EmailAsk from '../../../components/EmailAsk';
 import Still from '../../../components/Still';
 import SharePanel from '../../../components/SharePanel';
 import SocialMeta from '../../../components/SocialMeta';
@@ -185,6 +186,7 @@ export default function PollPage({ slug, origin: builtOrigin }) {
   const [open, setOpen] = useState(null);
   const [busy, setBusy] = useState(false);
   const [sharing, setSharing] = useState(null); // 'poll' or '<category>:<videoId>'
+  const [nominatedIn, setNominatedIn] = useState(null); // The category last nominated in, on this visit.
   const [origin, setOrigin] = useState(builtOrigin || '');
   const signedIn = status === 'authenticated';
   const incomingId = cleanVideoId(router.query.nominate);
@@ -233,8 +235,10 @@ export default function PollPage({ slug, origin: builtOrigin }) {
         const body = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(body.error || 'That didn’t work. Try again.');
         setView(body);
-        if (kind === 'nominate') toast(`Nominated in ${category.title}.`);
-        else if (kind === 'withdraw') toast('Nomination withdrawn.');
+        if (kind === 'nominate') {
+          toast(`Nominated in ${category.title}.`);
+          setNominatedIn(category.slug);
+        } else if (kind === 'withdraw') toast('Nomination withdrawn.');
         else if (kind === 'reorder') toast('Order saved.');
         else toast('Done.');
         return true;
@@ -337,6 +341,9 @@ export default function PollPage({ slug, origin: builtOrigin }) {
 
   const phase = poll.phase;
   const nominating = phase === 'nominations';
+  // The offer of an email sits by what they've nominated: just now, or before.
+  const theirs = view.categories.filter((c) => c.mine.length > 0);
+  const askIn = signedIn && nominating ? (theirs.find((c) => c.slug === nominatedIn) || theirs[0])?.slug : null;
 
   return (
     <>
@@ -421,6 +428,13 @@ export default function PollPage({ slug, origin: builtOrigin }) {
               signedIn={signedIn}
               open={open === c.slug}
               onToggle={() => setOpen(open === c.slug ? null : c.slug)}
+              ask={
+                askIn === c.slug && (
+                  <EmailAsk kind="poll" done="Done.">
+                    Shall we email you if someone else nominates yours, and when voting opens?
+                  </EmailAsk>
+                )
+              }
               act={act}
               busy={busy}
               admin={view.admin}
@@ -453,6 +467,11 @@ export default function PollPage({ slug, origin: builtOrigin }) {
                 renderShare={renderShare}
               />
             ))}
+            {signedIn && phase === 'voting' && (
+              <EmailAsk kind="poll" done="Done.">
+                Want the results by email on {pollDay(poll.publishedAt)}?
+              </EmailAsk>
+            )}
           </>
         )}
 

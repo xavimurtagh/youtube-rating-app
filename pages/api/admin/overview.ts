@@ -5,6 +5,8 @@ import { isAdmin } from '../../../lib/admin'
 import { enforceRateLimit, sharedLimitsStatus } from '../../../lib/rateLimit'
 import { turnstileStatus } from '../../../lib/human'
 import { STEP_DAYS, isStepKey, stepTable } from '../../../lib/steps'
+import { emailCounts } from '../../../lib/emailStore'
+import { mailMissing } from '../../../lib/mailer'
 import { FIRST_WEEKS_DAYS, firstWeeks } from '../../../lib/firstWeeks'
 
 /**
@@ -23,7 +25,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   try {
     const since = new Date(Date.now() - STEP_DAYS * 864e5)
     const newcomers = { createdAt: { gte: new Date(Date.now() - FIRST_WEEKS_DAYS * 864e5) } }
-    const [limits, turnstile, joined, members, ratingsWeek, lists, fives, nominations, recent, theirRatings, steps] = await Promise.all([
+    const [limits, turnstile, joined, members, ratingsWeek, lists, fives, nominations, recent, theirRatings, steps, emails] = await Promise.all([
       sharedLimitsStatus(),
       turnstileStatus(),
       prisma.user.findMany({ where: { createdAt: { gte: since } }, select: { createdAt: true, signupSource: true, signupCampaign: true }, take: 20000 }),
@@ -35,6 +37,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       prisma.user.findMany({ where: newcomers, select: { id: true, createdAt: true }, take: 20000 }),
       prisma.rating.findMany({ where: { user: newcomers }, select: { userId: true, ratedAt: true }, take: 200000 }),
       prisma.usageCounter.findMany({ where: { key: isStepKey }, select: { key: true, count: true } }),
+      // Null until `npx prisma db push` has made the tables.
+      emailCounts().catch(() => null),
     ])
 
     const days = new Map<string, number>()
@@ -57,6 +61,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       steps: stepTable(steps, sources),
       firstWeeks: firstWeeks(recent, theirRatings),
       totals: { members, ratingsWeek, lists, fives, nominations },
+      emails: { missing: mailMissing(), counts: emails },
       // Names and yes/no only: no values, so nothing secret reaches the page.
       setup: {
         sharedLimits: limits,

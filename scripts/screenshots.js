@@ -442,6 +442,7 @@ const STARTERS = [
 ].map(([id, title, channel]) => ({ id, title, channel }));
 const ADMIN_OVERVIEW = {
   setup: { sharedLimits: { state: 'working', via: 'KV_REST_API_*', ms: 21 }, turnstile: { state: 'working' }, host: 'example.com', cron: true, siteUrl: 'https://example.com' },
+  emails: { missing: [], counts: { poll: 31, picks: 44, sentWeek: 58 } },
   joined30: 87,
   steps: {
     started: '2026-12-31',
@@ -463,7 +464,7 @@ const ADMIN_OVERVIEW = {
 };
 
 // ---------- routing ----------
-async function wire(context, { yearEmpty = false, fullMine = false, signedIn = true, ratedCount = 14, locked = false, phase = 'upcoming', sealed = false, voted = false, savedEmpty = false, admin = false, fiveEmpty = false, listMine = true, shelfEmpty = false }) {
+async function wire(context, { yearEmpty = false, fullMine = false, signedIn = true, ratedCount = 14, locked = false, phase = 'upcoming', sealed = false, voted = false, savedEmpty = false, admin = false, fiveEmpty = false, listMine = true, shelfEmpty = false, emails = false }) {
   if (signedIn) {
     const token = { name: 'Alex Moreau', email: 'alex@example.com', sub: 'g-me', uid: 'u-me' };
     await context.addCookies([{ name: 'next-auth.session-token', value: await encode({ token, secret: SECRET }), url: BASE }]);
@@ -538,6 +539,12 @@ async function wire(context, { yearEmpty = false, fullMine = false, signedIn = t
     if (/^\/api\/lists\/[^/]+\/save$/.test(p)) return json({ saved: true, saveCount: 5 });
     if (p === '/api/admin/overview') return json(ADMIN_OVERVIEW);
     if (/^\/api\/video\/[^/]+\/similar$/.test(p)) return json({ items: ['saved000004', 'saved000005', 'saved000007', 'mine0000003'].map((vid, i) => ({ ...video(vid), duration: 'PT14M0S', reason: i < 3 ? `${4 - i} people who loved this also loved it` : 'More from Every Frame a Painting' })) });
+    if (p === '/api/email') {
+      const on = route.request().method() === 'PUT' ? JSON.parse(route.request().postData() || '{}') : {};
+      return json({ available: emails, poll: false, picks: false, ...on });
+    }
+    if (p === '/api/email/stop') return json({ ok: true });
+    if (p === '/api/admin/emails') return json({ outcome: 'sent', problem: null });
     if (p === '/api/privacy') return json({ discoverable: true, publicProfile: true, showActivity: true, allowRecommendations: true });
     if (p === '/api/profile/u-sam') return json(SAM);
     if (p === '/api/profile/u-sam-0001') return json({ ...SAM, id: 'u-sam-0001', isFollowing: false });
@@ -611,6 +618,15 @@ const SCENARIOS = {
   'poll-nominations': { path: '/polls/2026', theme: 'light', phase: 'nominations', clock: '2026-12-05T18:00:00Z', wait: '.slots' },
   'poll-nominations-dark': { path: '/polls/2026', theme: 'dark', phase: 'nominations', clock: '2026-12-05T18:00:00Z', wait: '.slots' },
   'poll-nominate-open': { path: '/polls/2026', theme: 'light', phase: 'nominations', clock: '2026-12-05T18:00:00Z', wait: '.slots', act: async (page) => { await page.click('#video-essay .slot__empty:not([disabled])'); await page.waitForSelector('.nominate'); } },
+  // Offers of an email, and the page that stops them.
+  'email-ask-poll': { path: '/polls/2026', theme: 'light', emails: true, phase: 'nominations', clock: '2027-01-05T18:00:00Z', wait: '.email-ask' },
+  'email-ask-poll-mobile': { path: '/polls/2026', theme: 'dark', emails: true, phase: 'nominations', clock: '2027-01-05T18:00:00Z', wait: '.email-ask', mobile: true },
+  'email-ask-today': { path: '/', theme: 'light', emails: true, history: true, wait: '.email-ask' },
+  'email-ask-today-yes': { path: '/', theme: 'dark', emails: true, history: true, mobile: true, wait: '.email-ask', act: async (page) => { await page.click('text=Yes, email me'); await page.waitForSelector('.email-ask[role="status"]'); } },
+  'email-settings': { path: '/settings', theme: 'light', emails: true, wait: '#email-poll' },
+  'email-stop': { path: '/stop-emails?t=u.picks.sig', signedIn: false, theme: 'light', wait: '.stop-emails' },
+  'email-stop-done': { path: '/stop-emails?t=u.picks.sig', signedIn: false, theme: 'dark', mobile: true, wait: '.stop-emails', act: async (page) => { await page.click('.stop-emails .btn'); await page.waitForSelector('text=Stopped.'); } },
+  'email-stop-broken': { path: '/stop-emails', signedIn: false, theme: 'light', wait: 'text=isn’t complete' },
   'poll-incoming': { path: '/polls/2026?nominate=mine0000001', theme: 'light', phase: 'nominations', clock: '2026-12-05T18:00:00Z', wait: '.incoming' },
   'poll-nominations-mobile': { path: '/polls/2026', theme: 'light', phase: 'nominations', clock: '2026-12-05T18:00:00Z', wait: '.slots', mobile: true },
   'poll-voting': { path: '/polls/2026', theme: 'light', phase: 'voting', voted: true, clock: '2027-02-12T18:00:00Z', wait: '.ballot-row' },

@@ -60,6 +60,12 @@ export async function picksForDay(userId: string, ranked: string[], day: string)
   return picks
 }
 
+/** The same picks, only looked at: for the weekly email, which shouldn't use up what Today would show. */
+export async function peekDay(userId: string, ranked: string[], day: string): Promise<string[]> {
+  const past = await prisma.pick.findMany({ where: { userId, answer: null }, select: { videoId: true, day: true, place: true, ledOn: true } })
+  return chooseDay(ranked, past, day)
+}
+
 /** Wave a pick away, or (null) bring it back. False if we don't hold that video. */
 export async function answerPick(userId: string, videoId: string, answer: PickAnswer | null): Promise<boolean> {
   if (answer === null) {

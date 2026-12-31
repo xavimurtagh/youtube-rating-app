@@ -8,7 +8,7 @@ export default function Privacy() {
   return (
     <LegalPage
       title="Privacy"
-      updated="30 December 2026"
+      updated="31 December 2026"
       intro={`What ${n} keeps, why, and how to remove it. In short: we keep what you choose to add, we never see your password, your imported watch history stays in your browser, and you can delete everything at any time.`}
     >
       <section>
@@ -26,6 +26,11 @@ export default function Privacy() {
             after rating, which videos we’ve suggested to you and any you marked “Seen it” or “Not for me”, your poll
             nominations, the people you follow, your bio if you write one, and your privacy
             settings.
+          </li>
+          <li>
+            <strong>Emails, if you ask for them:</strong> which kinds you turned on and when, and a note of which ones
+            we’ve sent you, so nothing arrives twice. They’re all off until you turn them on. We don’t track whether you
+            open them; links in them say only that you came from an email.
           </li>
           <li>
             <strong>Where you joined from:</strong> when you make an account we note where you came from, as one word
@@ -106,6 +111,10 @@ export default function Privacy() {
             Show activity is on and your profile is public.
           </li>
           <li>
+            To send the emails you’ve asked for: news of the poll, or three picks a week chosen the way your picks here
+            are. Your name is only used to say hello. Each email has a link that stops it, and so does Settings.
+          </li>
+          <li>
             Your five appears on your profile if your profile is public. A list you mark public can be opened by
             anyone with its link, and shows your name only if your profile is public; a private list is yours alone.
             When someone saves your list, they see it in their lists; you see how many people saved it, not who.
@@ -162,7 +171,8 @@ export default function Privacy() {
         <p>
           Our hosting and database providers store your data for us, and a cache provider keeps the short-lived
           counters described above. Vercel, our host, also counts visits as described above. Google handles
-          sign-in, YouTube serves the videos and their details, and Cloudflare runs the “are you a person?” check.
+          sign-in, YouTube serves the videos and their details, and Cloudflare runs the “are you a person?” check. If you
+          turn on emails, Resend delivers them, so it handles your address and what those emails say.
           Nobody else receives it.
         </p>
       </section>
@@ -171,7 +181,8 @@ export default function Privacy() {
         <h2 className="h3">How long we keep it</h2>
         <p>
           Your account, ratings, saves and moods stay until you delete them. A video leaves your Saved list when you
-          rate it. We forget a suggestion you didn’t answer after about 90 days. Video details from YouTube are refreshed or deleted within 30 days, as YouTube’s rules require,
+          rate it. We forget a suggestion you didn’t answer after about 90 days, and which emails we sent you after about
+          six months. Video details from YouTube are refreshed or deleted within 30 days, as YouTube’s rules require,
           and search results are kept for a day. Limit counters last minutes to a day.
         </p>
       </section>
@@ -180,7 +191,7 @@ export default function Privacy() {
         <h2 className="h3">Your choices</h2>
         <p>
           In <Link className="link" href="/settings">Settings</Link> you can hide your profile, stop appearing in
-          search, hide your activity, turn off personalised recommendations, download your data, and delete your
+          search, hide your activity, turn off personalised recommendations, turn emails on or off, download your data, and delete your
           account. Deleting removes your account, ratings, favourites, saves, moods, suggestions, poll nominations, follows and
           activity from our database straight away.
         </p>

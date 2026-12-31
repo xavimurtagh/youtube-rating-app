@@ -92,7 +92,7 @@ export async function entriesWithCounts(poll: LoadedPoll) {
       removedAt: true,
       onBallot: true,
       createdAt: true,
-      nominations: { select: { userId: true } },
+      nominations: { select: { userId: true, createdAt: true } },
       video: { select: { id: true, title: true, channel: true, duration: true, publishedAt: true, available: true } },
     },
     orderBy: { createdAt: 'asc' },

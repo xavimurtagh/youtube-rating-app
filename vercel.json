@@ -8,6 +8,10 @@
     {
       "path": "/api/cron/refresh-videos",
       "schedule": "23 9 * * *"
+    },
+    {
+      "path": "/api/cron/send-emails",
+      "schedule": "37 16 * * *"
     }
   ]
 }

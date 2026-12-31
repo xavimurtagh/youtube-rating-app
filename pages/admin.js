@@ -106,6 +106,78 @@ function Steps({ started, bySource, inapp, rooms }) {
   );
 }
 
+const EMAILS = [
+  ['seconded', 'Someone else nominated yours too'],
+  ['voting', 'Voting is open'],
+  ['results', 'The results'],
+  ['picks', 'Weekly picks'],
+];
+
+/** Whether emails can go, how many want them, and a way to see and try each one. */
+function Emails({ missing, counts }) {
+  const [state, setState] = useState(null);
+  const send = async () => {
+    setState('Sending…');
+    try {
+      const res = await fetch('/api/admin/emails', { method: 'POST' });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.error);
+      setState(body.problem || (body.outcome === 'sent' ? 'Sent. They should reach your inbox in a minute.' : 'They didn’t go.'));
+    } catch (e) {
+      setState(e.message || 'They didn’t go.');
+    }
+  };
+  const ready = missing.length === 0 && counts;
+  return (
+    <section className="section">
+      <div className="section__head">
+        <h2 className="h2">Emails</h2>
+        <span className="meta">{ready ? 'set up' : 'not set up'}</span>
+      </div>
+      {missing.length > 0 && <p className="note">Still to set in Vercel: {missing.join(', ')}. Until then nobody is offered emails.</p>}
+      {!counts && <p className="note">The database needs the new tables: run npx prisma db push.</p>}
+      <ol className="tally">
+        {counts && (
+          <>
+            <li>
+              <span>Want poll news</span>
+              <span className="meta">{counts.poll}</span>
+            </li>
+            <li>
+              <span>Want weekly picks</span>
+              <span className="meta">{counts.picks}</span>
+            </li>
+            <li>
+              <span>Sent this week</span>
+              <span className="meta">{counts.sentWeek}</span>
+            </li>
+          </>
+        )}
+        {EMAILS.map(([key, title]) => (
+          <li key={key}>
+            <span>{title}</span>
+            <a className="link" href={`/api/admin/emails?show=${key}`} target="_blank" rel="noopener noreferrer">
+              See it
+            </a>
+          </li>
+        ))}
+      </ol>
+      {missing.length === 0 && (
+        <p>
+          <button type="button" className="btn btn--small btn--ghost" onClick={send} disabled={state === 'Sending…'}>
+            Send me all four
+          </button>
+        </p>
+      )}
+      {state && (
+        <p className="note" role="status">
+          {state}
+        </p>
+      )}
+    </section>
+  );
+}
+
 /** For admins: who's joining, and from where. Everyone else sees nothing here. */
 export default function Admin() {
   const [data, setData] = useState(null);
@@ -194,6 +266,7 @@ export default function Admin() {
               </section>
             )}
 
+            {data.emails && <Emails {...data.emails} />}
             {data.steps && <Steps {...data.steps} />}
             {data.firstWeeks && <FirstWeeks {...data.firstWeeks} />}
 

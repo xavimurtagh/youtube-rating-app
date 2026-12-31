@@ -38,6 +38,8 @@ Docs: [design guide](docs/DESIGN.md) · [YouTube API use and quota](docs/YOUTUBE
 - **People and profiles** — follow people, see their five, their lists, their
   favourites and rating spread, and your taste match with them.
 - **Settings** — privacy controls enforced server-side, theme, export, delete.
+- **Emails** — opt-in and off by default: news of the poll, and three picks each
+  Friday with their reasons. One click stops them.
 - **How it works** — the recommendation method, stated plainly.
 
 ## Design system
@@ -165,7 +167,9 @@ Copy `.env.example` to `.env` and fill in the values:
 | `NEXTAUTH_URL` | Base URL of the app (e.g. `http://localhost:3000`) |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google OAuth credentials |
 | `YOUTUBE_API_KEY` | Server-side YouTube Data API key (video details and search) |
-| `CRON_SECRET` | Shared secret for the daily refresh job (Vercel sends it automatically) |
+| `CRON_SECRET` | Shared secret for the daily jobs: the refresh and the emails (Vercel sends it automatically) |
+| `RESEND_API_KEY`, `MAIL_FROM` | Optional: sending the opt-in emails through Resend. Nobody is offered emails without them |
+| `MAIL_POSTAL_ADDRESS`, `MAIL_DAILY` | Optional: an address for the foot of each email, and the most to send in a day (default 100) |
 | `NEXT_PUBLIC_CONTACT_EMAIL` | Optional. Overrides the support address in `lib/brand.js`, shown on the privacy, terms, security and How it works pages and in `/.well-known/security.txt` |
 | `GOOGLE_SITE_VERIFICATION` | Optional. The code (or whole tag) from Google Search Console's "HTML tag" method |
 | `ADMIN_EMAILS` | Comma-separated admins, who can take poll entries off the ballot |

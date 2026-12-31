@@ -5,6 +5,7 @@ import { useLook } from '../contexts/LookContext';
 import { useToast } from './Toast';
 import FollowHost from './FollowHost';
 import { FeatureEntry, CardEntry, RowEntry, FriendEntry } from './Entry';
+import EmailAsk from './EmailAsk';
 import PollNote from './PollNote';
 import { FiveNudge, HomeScreenTip, SinceLastVisit, YearNote } from './Return';
 import RatingStrip from './RatingStrip';
@@ -650,6 +651,11 @@ export default function Today() {
               </Link>
               .
             </p>
+          )}
+          {recs.length > 0 && (
+            <EmailAsk kind="picks" done="Done. The first comes on Friday.">
+              Want three of these by email, every Friday?
+            </EmailAsk>
           )}
         </footer>
       )}

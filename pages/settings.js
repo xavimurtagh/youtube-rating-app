@@ -5,6 +5,7 @@ import { useTheme } from 'next-themes';
 import { Loading, SignInPrompt } from '../components/Layout';
 import { useToast } from '../components/Toast';
 import { useLibrary } from '../contexts/LibraryContext';
+import { saveEmail } from '../components/EmailAsk';
 import { BRAND } from '../lib/brand';
 
 const PRIVACY = [
@@ -19,6 +20,19 @@ const PRIVACY = [
     key: 'allowRecommendations',
     title: 'Personalised recommendations',
     desc: 'Use your ratings to choose your picks and to help choose picks for people with similar taste. With a public profile they may see your name and score as the reason; with a private one, you stay anonymous.',
+  },
+];
+
+const EMAILS = [
+  {
+    key: 'poll',
+    title: 'Poll news',
+    desc: 'When someone else nominates a video you put forward, when voting opens, and when the results are out.',
+  },
+  {
+    key: 'picks',
+    title: 'Weekly picks',
+    desc: 'Three videos chosen for you, on Fridays. For this you need five ratings, and personalised recommendations on.',
   },
 ];
 
@@ -45,6 +59,7 @@ export default function Settings() {
   const lib = useLibrary();
   const toast = useToast();
   const [privacy, setPrivacy] = useState(null);
+  const [emails, setEmails] = useState(null); // Null until loaded, and where emails can't be sent.
   const [confirmText, setConfirmText] = useState('');
   const [deleting, setDeleting] = useState(false);
 
@@ -60,6 +75,10 @@ export default function Settings() {
       .then((r) => (r.ok ? r.json() : null))
       .then(setPrivacy)
       .catch(() => setPrivacy(null));
+    fetch('/api/email', { credentials: 'include' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then(setEmails)
+      .catch(() => {});
   }, [status]);
 
   if (status === 'loading') return <Loading />;
@@ -84,6 +103,18 @@ export default function Settings() {
     }
   };
 
+  const updateEmail = async (key, value) => {
+    const previous = emails;
+    setEmails({ ...emails, [key]: value });
+    try {
+      setEmails(await saveEmail(key, value));
+      toast('Saved.');
+    } catch (e) {
+      setEmails(previous);
+      toast(e.message, { tone: 'error' });
+    }
+  };
+
   const exportData = () => {
     const data = {
       exportedAt: new Date().toISOString(),
@@ -91,6 +122,7 @@ export default function Settings() {
       saved: Object.entries(lib.saved).map(([id, savedAt]) => ({ videoId: id, title: lib.videoById.get(id)?.title || null, savedAt })),
       history: lib.videos.filter((v) => v.watchedAt),
       privacy,
+      emails: emails && { poll: emails.poll, picks: emails.picks },
     };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -191,6 +223,26 @@ export default function Settings() {
           )}
         </Group>
 
+        {emails && (emails.available || emails.poll || emails.picks) && (
+          <Group title="Email" intro="Off unless you turn them on. Every email has a link to stop it.">
+            {EMAILS.map((s) => (
+              <div key={s.key} className="setting">
+                <label className="setting__text" htmlFor={`email-${s.key}`}>
+                  <span className="setting__title">{s.title}</span>
+                  <span className="setting__desc">{s.desc}</span>
+                </label>
+                <input
+                  id={`email-${s.key}`}
+                  type="checkbox"
+                  className="switch"
+                  checked={!!emails[s.key]}
+                  onChange={(e) => updateEmail(s.key, e.target.checked)}
+                />
+              </div>
+            ))}
+          </Group>
+        )}
+
         <Group title="Rate while on YouTube" intro="On a computer, drag this to your bookmarks bar. Click it on any YouTube video to rate it here.">
           <a ref={bookmarkletRef} className="bookmarklet" onClick={(e) => e.preventDefault()}>
             Rate on {BRAND.name}
@@ -201,7 +253,7 @@ export default function Settings() {
           <div className="setting">
             <div className="setting__text">
               <span className="setting__title">Export</span>
-              <span className="setting__desc">Download your ratings, saved videos and history as a JSON file.</span>
+              <span className="setting__desc">Download your ratings, saved videos, history and settings as a JSON file.</span>
             </div>
             <button type="button" className="btn btn--small btn--ghost" onClick={exportData}>
               Export

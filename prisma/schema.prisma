@@ -44,6 +44,8 @@ model User {
   lists          List[]
   savedLists     SavedList[]
   picks          Pick[]
+  emailPreference EmailPreference?
+  emailsSent     EmailSent[]
 
   // Which tagged link a new member joined from (lib/source.ts): one of a fixed
   // set of words, recorded once, in the account's first half hour.
@@ -150,6 +152,29 @@ model Pick {
 
   @@id([userId, videoId])
   @@index([videoId])
+}
+
+/// Which emails a member has asked for (lib/email.ts). No row, or a null date,
+/// means none: they're off until someone turns them on. The date is when they did.
+/// Its own table, so nothing else on the site depends on it being there.
+model EmailPreference {
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId     String    @id
+  pollSince  DateTime?
+  picksSince DateTime?
+  updatedAt  DateTime  @updatedAt
+}
+
+/// What has been emailed to whom, so nothing goes twice: a key per piece of
+/// news, never the text. Cleared after six months.
+model EmailSent {
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String
+  key    String   @db.VarChar(80)
+  sentAt DateTime @default(now())
+
+  @@id([userId, key])
+  @@index([sentAt])
 }
 
 /// One member's one-tap description of a video after rating it, up to two

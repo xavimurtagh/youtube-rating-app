@@ -184,7 +184,15 @@ Music video is a poll category. Next: a Music filter on Saved and Today (`Video.
 
 ### Coming back (built Dec 2026)
 
-A calendar file of the poll's dates (`/api/polls/[slug]/calendar`), "since you were last here" on Today (from friends' activity, with the last visit kept in the browser), Your five as a first step for new members, and a tip to keep the app on the home screen. Next: opt-in email reminders.
+A calendar file of the poll's dates (`/api/polls/[slug]/calendar`), "since you were last here" on Today (from friends' activity, with the last visit kept in the browser), Your five as a first step for new members, and a tip to keep the app on the home screen. 
+
+**Emails** (built 31 December 2026, off until the owner sets up a domain and a mail service). Every one is opt-in, off by default, and can be stopped in one click without signing in.
+- **Poll news:** someone else nominated your video too (so it's heading for the ballot), voting is open (with which of yours are on the ballot), and the results.
+- **Weekly picks:** three of the day's picks on Friday, each with its reason. Whoever the daily limit leaves out gets theirs on Saturday or Sunday.
+- **Where we ask:** by your nominations on the poll page, at the end of the ballot and at the foot of Today, once; and in Settings.
+- **How:** `lib/email.ts` has the rules, `lib/emailTemplates.ts` the words, `lib/mailer.ts` sends through Resend, `lib/emailStore.ts` decides who gets what. A daily job sends them (`/api/cron/send-emails`, 16:37 UTC). Nobody is offered emails until `RESEND_API_KEY` and `MAIL_FROM` are set; `/admin` shows what's missing, shows each email, and can send all four to the admin.
+- **Not tracked:** no open tracking and no counted links. Links carry `utm_source=email`.
+- **Needs:** `npx prisma db push` (two new tables; the rest of the site works without them), a verified domain, and, for members in countries that ask for it, `MAIL_POSTAL_ADDRESS`.
 
 ### Saved: watch later, from anywhere
 
@@ -298,7 +306,6 @@ Members enter a code to get a badge, for things like supporting the project, fin
 - Short reviews and member lists, with moderation tools (report, block).
 - "Best moment" timestamps: members pin the moment that made a video, and long videos get a "start here" hint.
 - Following channels inside the app, to get their best-rated new uploads rather than every upload.
-- A weekly email of your picks, and opt-in reminders (for example when a poll's voting opens). This needs a mail service and an update to `/privacy`.
 - A private "send to a friend" link for one video, for members with private profiles.
 - Friends' nominations on profiles, following the privacy flags.
 - Cookieless analytics, to see where new members come from. Update `/privacy` and the CSP in `next.config.js` first.
